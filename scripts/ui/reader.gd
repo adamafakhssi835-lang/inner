@@ -170,7 +170,7 @@ func _build_recording() -> void:
 		lbl.modulate.a = 0.0
 		lines_box.add_child(lbl)
 		var tw := create_tween()
-		tw.tween_interval(0.45 + i * 0.85)
-		tw.tween_property(lbl, "modulate:a", 1.0, 0.5)
+		tw.tween_interval(0.25 + i * 0.55)
+		tw.tween_property(lbl, "modulate:a", 1.0, 0.4)
 	var foot := UiTheme.body_label("Transcribed from the wire recording. The spool is cold.", 13, GameSettings.COL_TEXT_FAINT)
 	v.add_child(foot)

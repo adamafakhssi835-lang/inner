@@ -275,7 +275,9 @@ func _run() -> void:
 	_log(focus == rec, "crosshair targets the wire recorder", str(focus))
 	await _press_interact()
 	_log(main.mode == main.Mode.READER and DocumentLibrary.is_discovered("rec_reel4"), "recording opens as a transcript", "mode=%s" % str(main.mode))
-	await _frames(2)
+	# the transcript lines reveal one by one; let the whole reel "play" before the shot
+	await _frames(5)
+	await get_tree().create_timer(5.0, true, false, true).timeout
 	await _shot("reader_recording")
 	await _input_action("interact")
 	await _frames(2)
