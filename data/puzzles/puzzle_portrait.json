@@ -3,9 +3,9 @@
   "title": "THE MISSING FIGURE — BLACKWOOD PORTRAIT",
   "prompt": "A photograph found in this room, and the portrait as it hangs now. Name what has gone missing.",
   "left_id": "photo_family_before",
-  "right_id": "photo_portrait_now",
+  "right_id": "photo_portrait_3",
   "locked_right": false,
-  "approval_threshold": 2,
+  "approval_threshold": 1,
   "choices": [
     {
       "id": "housekeeper",

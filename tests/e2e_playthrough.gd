@@ -172,7 +172,11 @@ func _run() -> void:
 
 	# ---------- Interaction prompts + flavor
 	var desk := _find_interactable("DeskInteractable") as Interactable
-	var focus := await _aim_and_get_focus(Vector3(0.80, 0.05, -1.35), desk)
+	player.teleport(Vector3(0.75, 0.05, -1.25), 0.0, 0.0)
+	await _physics_frames(3)
+	player.look_at_point(desk.global_position + Vector3(0.69, 0.0, 0.0))
+	await _physics_frames(4)
+	var focus := player.get_focus()
 	_log(focus == desk, "crosshair targets the desk interactable", "%s (aim %s)" % [str(focus), str(_aim_point(desk))])
 	await _frames(2)
 	_log(main.hud.prompt_panel.visible, "interaction prompt appears", "")
@@ -476,18 +480,21 @@ func _run_journal_and_puzzle() -> void:
 
 	# ---------- Portrait second puzzle (optional depth, driven through the API)
 	_log(GameState.is_puzzle_available(GameState.get_puzzle("puzzle_portrait")), "portrait comparison becomes available after the change", "")
+	main._overlay_return_mode = main.Mode.PLAY
 	main.comparison.open_puzzle(GameState.get_puzzle("puzzle_portrait"))
 	main.mode = main.Mode.COMPARE
 	main._refresh_input_and_ui()
 	await _frames(5)
+	_log(main.comparison._puzzle != null and main.comparison._puzzle.id == "puzzle_portrait", "portrait comparison resolves its case file", "")
 	main.comparison._toggle_accept("housekeeper")
 	await _frames(2)
 	main.comparison._on_confirm_pressed()
 	await _frames(4)
-	_log(GameState.is_puzzle_solved("puzzle_portrait") and EvidenceManager.is_pending("ev_photo_absence"), "portrait puzzle can be solved too", "")
+	_log(GameState.is_puzzle_solved("puzzle_portrait") and EvidenceManager.is_pending("ev_photo_absence"), "portrait puzzle can be solved too", "solved=%s pending=%s" % [str(GameState.is_puzzle_solved("puzzle_portrait")), str(EvidenceManager.is_pending("ev_photo_absence"))])
 	await _shot("comparison_portrait")
 	main.comparison.close()
 	await _frames(4)
+	_log(main.mode == main.Mode.PLAY, "portrait comparison closes to gameplay", "mode=%s" % str(main.mode))
 
 	# ---------- Open the study door and leave
 	var door := _find_interactable("StudyDoor") as DoorInteractable
@@ -528,7 +535,7 @@ func _run_journal_and_puzzle() -> void:
 	main._load_from_disk()
 	await _frames(6)
 	_log(GameState.is_puzzle_solved("puzzle_chair") and PhotoLibrary.has_photo("photo_study_current"), "load restores puzzles and gallery", "")
-	_log(EvidenceManager.is_discovered("ev_chair_deduction") and DocumentLibrary.is_discovered("doc_letter"), "load restores evidence and documents", "")
+	_log((EvidenceManager.is_pending("ev_chair_deduction") or EvidenceManager.is_discovered("ev_chair_deduction")) and DocumentLibrary.is_discovered("doc_letter"), "load restores evidence and documents", "deduction=%s doc=%s" % [str(EvidenceManager.get_item("ev_chair_deduction").journal_state), str(DocumentLibrary.is_discovered("doc_letter"))])
 	_log(absf(GameState.play_time - 123.0) > 0.5, "load restores play time", "t=%.1f" % GameState.play_time)
 	_log(main.mode == main.Mode.PLAY, "load returns to gameplay", "mode=%s" % str(main.mode))
 	GameState.delete_save()

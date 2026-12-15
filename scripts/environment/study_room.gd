@@ -435,7 +435,15 @@ func _build_furniture() -> void:
 	desk_i.evidence_id = ""
 	desk_i.sound_file = ""
 	furn.add_child(desk_i)
-	_attach_area(desk_i, Vector3(1.5, 0.44, 0.2))
+	# Two volumes in front of the pedestals (the chair stands in the knee-hole,
+	# so a single centre volume would always be occluded by the chair's area).
+	_attach_area(desk_i, Vector3(0.46, 0.42, 0.2), Vector3(-0.69, 0.0, 0.0))
+	var desk_cs2 := CollisionShape3D.new()
+	var desk_shape2 := BoxShape3D.new()
+	desk_shape2.size = Vector3(0.46, 0.42, 0.2)
+	desk_cs2.shape = desk_shape2
+	desk_cs2.position = Vector3(0.69, 0.0, 0.0)
+	desk_i.add_child(desk_cs2)
 
 	# Reading lamp (green shade) emitting a warm pool of light on the desk
 	var lamp_x := 0.52
