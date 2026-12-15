@@ -150,7 +150,3 @@ E2E PASS: load restores evidence and documents
 E2E PASS: load restores play time
 E2E PASS: load returns to gameplay
 E2E SUMMARY: 89 checks, 0 failed
-WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
-     at: cleanup (core/object/object.cpp:2284)
-ERROR: 3 resources still in use at exit (run with --verbose for details).
-   at: clear (core/io/resource.cpp:604)
