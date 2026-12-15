@@ -63,8 +63,6 @@ E2E PASS: recording opens as a transcript
 E2E SHOT: res://ci_out/shots/10_reader_recording.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: F enters photography mode with viewfinder
 E2E PASS: study corner is in the viewfinder
 E2E SHOT: res://ci_out/shots/11_viewfinder.png err=0
@@ -80,16 +78,18 @@ E2E PASS: capture stores photo_portrait_4
 E2E SHOT: res://ci_out/shots/13_viewfinder_portrait.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: viewfinder frames cp_clock
 E2E PASS: capture stores photo_clock
 E2E PASS: viewfinder frames cp_window
 E2E PASS: capture stores photo_window
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E PASS: gallery holds six photographs (2 prints + 4 exposures)
 E2E PASS: F lowers the camera back to exploration
 E2E PASS: TAB opens the journal
 E2E SHOT: res://ci_out/shots/14_journal_evidence.png err=0
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E SHOT: res://ci_out/shots/15_journal_photographs.png err=0
 E2E PASS: journal lists photographs
 E2E PASS: journal lists four documents and the recording
@@ -132,12 +132,16 @@ E2E PASS: changed portrait surfaces evidence
 E2E PASS: re-shooting the portrait updates the exposure
 E2E PASS: portrait comparison becomes available after the change
 E2E PASS: portrait comparison resolves its case file
-E2E FAIL: portrait puzzle can be solved too :: solved=false pending=false
+E2E PASS: portrait puzzle needs one detail
+E2E PASS: portrait confirm unlocks after one tick
+E2E FAIL: portrait puzzle can be solved too :: solved=false pending=false verdict=
+
+The deduction was not accepted. That detail is ruled out. (Attempt 5)
 E2E SHOT: res://ci_out/shots/27_comparison_portrait.png err=0
 E2E PASS: portrait comparison closes to gameplay
 E2E PASS: unlocked door is targetable
 E2E SHOT: res://ci_out/shots/28_door_unlocked_prompt.png err=0
-E2E PASS: E opens the unlocked door
+E2E FAIL: E opens the unlocked door :: 
 E2E SHOT: res://ci_out/shots/29_door_open.png err=0
 E2E PASS: walking through the open door reaches the ending
 E2E PASS: game completion flag set
@@ -147,7 +151,7 @@ E2E PASS: load restores puzzles and gallery
 E2E PASS: load restores evidence and documents
 E2E PASS: load restores play time
 E2E PASS: load returns to gameplay
-E2E SUMMARY: 87 checks, 1 failed
+E2E SUMMARY: 89 checks, 2 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 3 resources still in use at exit (run with --verbose for details).
