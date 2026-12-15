@@ -285,11 +285,12 @@ data/
   documents/*.json                 4 documents     recordings/rec_reel4.json  wire recorder transcript
   puzzles/puzzle_chair.json, puzzle_portrait.json
 tests/
-  e2e_playthrough.gd / .tscn    automated end-to-end playthrough (89 checks + screenshots)
+  e2e_playthrough.gd / .tscn    automated end-to-end playthrough (90 checks + 30 screenshots)
   gd_parse_check.py             gdtoolkit parse check over every .gd
 tools/asset_sources/            the Python generators that produced the audio, textures and photo grades
 docs/
-  TESTING_REPORT.md, KNOWN_LIMITATIONS.md, NEXT_STEPS.md, screenshots/ (real captures from CI)
+  TESTING_REPORT.md, KNOWN_LIMITATIONS.md, NEXT_STEPS.md,
+  screenshots/ (20 real captures from CI), verification/ (logs of the final green run)
 .github/workflows/ci.yml        headless import → parse check → e2e (xvfb + llvmpipe) → boot smoke
 ci_out/                         (git-ignored locally; CI publishes its run output here on the branch)
 ```
@@ -304,7 +305,7 @@ Autoloads are used only for systems that must be global and survive `reload_curr
 - **Verified in CI on Godot 4.3** (Linux, Xvfb + Mesa llvmpipe software GL, 1280×720):
   - headless import: OK (no import errors),
   - gdtoolkit parse check: 34 files, 0 parse errors,
-  - **end-to-end playthrough: 89 checks, 0 failed**, exit code 0 (`ci_out/e2e_results.txt`),
+  - **end-to-end playthrough: 90 checks, 0 failed**, exit code 0 (`docs/verification/e2e_results.txt`),
   - normal boot smoke (main scene, 240 frames): exit code 0, no script errors.
 - The e2e test drives the **real** `main.tscn`: title → intro → movement → collision →
   mouse look → every document / pickup → photography mode → 6 photographs in the gallery
@@ -312,6 +313,9 @@ Autoloads are used only for systems that must be global and survive `reload_curr
   rule-outs, threshold shrink, correct deduction) → environmental change → portrait
   texture swap → second compare puzzle → door open → ending → save/load round-trip.
   30 screenshots are written to `ci_out/shots/`; a curated copy is in `docs/screenshots/`.
+- A verbatim snapshot of the final run's logs (version, parse check, full e2e transcript
+  and results, boot smoke) is kept in `docs/verification/`, and the curated screenshots
+  from that same run are in `docs/screenshots/`.
 - **Not verified:** Windows hardware, real GPU frame rate, audio *output* (CI has no sound
   card, so the audio driver falls back to a dummy device, and frame rate under llvmpipe is
   not representative). See `docs/KNOWN_LIMITATIONS.md`.
