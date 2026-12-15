@@ -1,36 +1,36 @@
-checks=84 failed=8
+checks=87 failed=1
 PASS | boots to title screen | mode=0
 PASS | new game shows intro card | mode=1
 PASS | intro closes into gameplay | mode=2
 PASS | WASD movement moves the player | moved=1.70
 PASS | walls / furniture block movement | z=-3.08
 PASS | mouse motion rotates the view | dyaw=-0.264
-FAIL | crosshair targets the desk interactable | ChairInteractable:<Area3D#61371057840> (aim (0, 0.44, -2.66))
+PASS | crosshair targets the desk interactable | DeskInteractable:<Area3D#60481865329> (aim (-0.69, 0.44, -2.66))
 PASS | interaction prompt appears | 
 PASS | E opens the observation note | mode=3
 PASS | E closes the observation note | mode=2
 PASS | prompt hides with no target | 
-PASS | crosshair targets the study door | StudyDoor:<Area3D#58787366448>
+PASS | crosshair targets the study door | StudyDoor:<Area3D#58955138608>
 PASS | locked door explains itself | mode=3
-PASS | crosshair targets the pinned notice | NoticePickup:<Area3D#58837698099>
+PASS | crosshair targets the pinned notice | NoticePickup:<Area3D#59005470259>
 PASS | reading a document opens the reader | mode=7
 PASS | reader closes back to gameplay | mode=2
 PASS | notice surfaces evidence as NEW | pending=true
 PASS | notice recorded in documents | 
-PASS | crosshair targets the archive print | ArchivePrintPickup:<Area3D#71403833564>
+PASS | crosshair targets the archive print | ArchivePrintPickup:<Area3D#71605160158>
 PASS | archive print enters the gallery | 
 PASS | picking up a print shows its note | mode=3
 PASS | archive print surfaces evidence | 
 PASS | picked-up print leaves the desk | 
-PASS | crosshair targets the letter | LetterPickup:<Area3D#71554828517>
+PASS | crosshair targets the letter | LetterPickup:<Area3D#71756155111>
 PASS | letter opens in the reader | 
-PASS | crosshair targets the photo under the ledge | CorridorPhotoPickup:<Area3D#72175585544>
+PASS | crosshair targets the photo under the ledge | CorridorPhotoPickup:<Area3D#72376912138>
 PASS | corridor photo enters the gallery | 
-PASS | crosshair targets LedgerPickup | LedgerPickup:<Area3D#71739377904>
+PASS | crosshair targets LedgerPickup | LedgerPickup:<Area3D#71940704498>
 PASS | LedgerPickup opens in the reader | mode=7
-PASS | crosshair targets SlipPickup | SlipPickup:<Area3D#71856818423>
+PASS | crosshair targets SlipPickup | SlipPickup:<Area3D#72058145017>
 PASS | SlipPickup opens in the reader | mode=7
-PASS | crosshair targets the wire recorder | RecorderPickup:<Area3D#71907150074>
+PASS | crosshair targets the wire recorder | RecorderPickup:<Area3D#72108476668>
 PASS | recording opens as a transcript | mode=7
 PASS | F enters photography mode with viewfinder | mode=4
 PASS | study corner is in the viewfinder | cp_study
@@ -66,20 +66,23 @@ PASS | deduction evidence is filed |
 PASS | comparison stays open after confirming | mode=6
 PASS | environmental change triggers after the deduction | waited=0.4s
 PASS | door unlocks with the environmental change | 
+PASS | framed portrait texture actually swapped to three figures | res://assets/photographs/photo_family_after.jpg
 PASS | comparison returns to the journal | mode=5
 PASS | returns to gameplay after the journal | mode=2
-PASS | changed portrait is targetable | FramedPortrait:<Area3D#70229428402>
+PASS | changed portrait is targetable | FramedPortrait:<Area3D#70430754996>
 PASS | changed portrait describes the change | mode=3
 PASS | changed portrait surfaces evidence | 
 PASS | re-shooting the portrait updates the exposure | 
-FAIL | portrait comparison becomes available after the change | 
-FAIL | portrait puzzle can be solved too | 
-FAIL | unlocked door is targetable | FramedPortrait:<Area3D#70229428402>
-FAIL | E opens the unlocked door | 
-FAIL | walking through the open door reaches the ending | mode=5 frames=420 pos=(0, 0.000684, 2.3)
-FAIL | game completion flag set | 
+PASS | portrait comparison becomes available after the change | 
+PASS | portrait comparison resolves its case file | 
+FAIL | portrait puzzle can be solved too | solved=false pending=false
+PASS | portrait comparison closes to gameplay | mode=2
+PASS | unlocked door is targetable | StudyDoor:<Area3D#58955138608>
+PASS | E opens the unlocked door | 
+PASS | walking through the open door reaches the ending | mode=9 frames=60 pos=(0.001536, 0.000822, 4.459403)
+PASS | game completion flag set | 
 PASS | save writes a file | true
 PASS | load restores puzzles and gallery | 
-FAIL | load restores evidence and documents | 
-PASS | load restores play time | t=18.4
+PASS | load restores evidence and documents | deduction=pending doc=true
+PASS | load restores play time | t=26.1
 PASS | load returns to gameplay | mode=2

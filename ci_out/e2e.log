@@ -27,7 +27,7 @@ E2E SHOT: res://ci_out/shots/03_spawn_view.png err=0
 E2E PASS: WASD movement moves the player
 E2E PASS: walls / furniture block movement
 E2E PASS: mouse motion rotates the view
-E2E FAIL: crosshair targets the desk interactable :: ChairInteractable:<Area3D#61371057840> (aim (0, 0.44, -2.66))
+E2E PASS: crosshair targets the desk interactable
 E2E PASS: interaction prompt appears
 E2E SHOT: res://ci_out/shots/04_prompt_desk.png err=0
 E2E PASS: E opens the observation note
@@ -80,9 +80,9 @@ E2E PASS: capture stores photo_portrait_4
 E2E SHOT: res://ci_out/shots/13_viewfinder_portrait.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E PASS: viewfinder frames cp_clock
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E PASS: viewfinder frames cp_clock
 E2E PASS: capture stores photo_clock
 E2E PASS: viewfinder frames cp_window
 E2E PASS: capture stores photo_window
@@ -121,6 +121,7 @@ E2E PASS: comparison stays open after confirming
 E2E SHOT: res://ci_out/shots/24_comparison_solved_read.png err=0
 E2E PASS: environmental change triggers after the deduction
 E2E PASS: door unlocks with the environmental change
+E2E PASS: framed portrait texture actually swapped to three figures
 E2E PASS: comparison returns to the journal
 E2E PASS: returns to gameplay after the journal
 E2E SHOT: res://ci_out/shots/25_portrait_changed.png err=0
@@ -129,23 +130,25 @@ E2E SHOT: res://ci_out/shots/26_portrait_note.png err=0
 E2E PASS: changed portrait describes the change
 E2E PASS: changed portrait surfaces evidence
 E2E PASS: re-shooting the portrait updates the exposure
-E2E FAIL: portrait comparison becomes available after the change :: 
-E2E FAIL: portrait puzzle can be solved too :: 
+E2E PASS: portrait comparison becomes available after the change
+E2E PASS: portrait comparison resolves its case file
+E2E FAIL: portrait puzzle can be solved too :: solved=false pending=false
 E2E SHOT: res://ci_out/shots/27_comparison_portrait.png err=0
-E2E FAIL: unlocked door is targetable :: FramedPortrait:<Area3D#70229428402>
+E2E PASS: portrait comparison closes to gameplay
+E2E PASS: unlocked door is targetable
 E2E SHOT: res://ci_out/shots/28_door_unlocked_prompt.png err=0
-E2E FAIL: E opens the unlocked door :: 
+E2E PASS: E opens the unlocked door
 E2E SHOT: res://ci_out/shots/29_door_open.png err=0
-E2E FAIL: walking through the open door reaches the ending :: mode=5 frames=420 pos=(0, 0.000684, 2.3)
-E2E FAIL: game completion flag set :: 
+E2E PASS: walking through the open door reaches the ending
+E2E PASS: game completion flag set
 E2E SHOT: res://ci_out/shots/30_ending.png err=0
 E2E PASS: save writes a file
 E2E PASS: load restores puzzles and gallery
-E2E FAIL: load restores evidence and documents :: 
+E2E PASS: load restores evidence and documents
 E2E PASS: load restores play time
 E2E PASS: load returns to gameplay
-E2E SUMMARY: 84 checks, 8 failed
+E2E SUMMARY: 87 checks, 1 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
-ERROR: 2 resources still in use at exit (run with --verbose for details).
+ERROR: 3 resources still in use at exit (run with --verbose for details).
    at: clear (core/io/resource.cpp:604)
