@@ -1,0 +1,101 @@
+{
+  "fixed": [
+    {
+      "id": "photo_study_1974",
+      "name": "Archive Print — The Study, 1974",
+      "description": "Plate 17. A silver print from the desk drawer. The chair is drawn up to the desk with its back to the door, facing the window. Written on the back: 'The study, the night we sealed it. The chair was not to be moved.'",
+      "location": "The desk — archive drawer",
+      "evidence_id": "ev_archive_print",
+      "image_path": "res://assets/photographs/photo_study_1974.jpg",
+      "source": "archive",
+      "swap_on_change": false
+    },
+    {
+      "id": "photo_family_before",
+      "name": "Corridor Photograph — 12 November 1974",
+      "description": "Taped beneath the window ledge. Four people in the first-floor corridor: Edwin Blackwood, his wife, their daughter — and a housekeeper in a grey uniform standing by the open study door.",
+      "location": "Under the window ledge",
+      "evidence_id": "ev_hallway_photo",
+      "image_path": "res://assets/photographs/photo_family_before.jpg",
+      "source": "archive",
+      "swap_on_change": false
+    }
+  ],
+  "capture_points": [
+    {
+      "id": "cp_study",
+      "label": "the study corner",
+      "variants": [{"photo_id": "photo_study_current", "when": "always"}]
+    },
+    {
+      "id": "cp_portrait",
+      "label": "the framed portrait",
+      "variants": [
+        {"photo_id": "photo_portrait_4", "when": "environment_unchanged"},
+        {"photo_id": "photo_portrait_3", "when": "environment_changed"}
+      ]
+    },
+    {
+      "id": "cp_clock",
+      "label": "the wall clock",
+      "variants": [{"photo_id": "photo_clock", "when": "always"}]
+    },
+    {
+      "id": "cp_window",
+      "label": "the window",
+      "variants": [{"photo_id": "photo_window", "when": "always"}]
+    }
+  ],
+  "exposures": [
+    {
+      "id": "photo_study_current",
+      "name": "Exposure — The Study, Tonight",
+      "description": "My own exposure of the study corner, taken from near the door. The chair is turned to face me — to face the door. That is not how the archive print shows it.",
+      "location": "Study — from the doorway",
+      "evidence_id": "",
+      "image_path": "res://assets/photographs/photo_study_chair_turned.jpg",
+      "source": "capture",
+      "capture_point_id": "cp_study"
+    },
+    {
+      "id": "photo_portrait_4",
+      "name": "Exposure — The Framed Portrait (Four Figures)",
+      "description": "The framed portrait on the study wall, as it hangs tonight: Edwin and Margaret Blackwood, their daughter Eleanor — and a housekeeper in a grey uniform by the doorway.",
+      "location": "Study — right wall",
+      "evidence_id": "",
+      "image_path": "res://assets/photographs/photo_family_before.jpg",
+      "source": "capture",
+      "capture_point_id": "cp_portrait"
+    },
+    {
+      "id": "photo_portrait_3",
+      "name": "Exposure — The Framed Portrait (Three Figures)",
+      "description": "The framed portrait after the study door opened. Three figures now: the Blackwoods. The housekeeper who stood by the doorway is gone.",
+      "location": "Study — right wall",
+      "evidence_id": "ev_family_absent",
+      "image_path": "res://assets/photographs/photo_family_after.jpg",
+      "source": "capture",
+      "capture_point_id": "cp_portrait"
+    },
+    {
+      "id": "photo_clock",
+      "name": "Exposure — The Wall Clock",
+      "description": "The study clock. It has stopped at 3:17 — the minute the ledger says the room was sealed.",
+      "location": "Study — right wall",
+      "evidence_id": "ev_clock",
+      "image_path": "res://assets/photographs/photo_clock.jpg",
+      "source": "capture",
+      "capture_point_id": "cp_clock"
+    },
+    {
+      "id": "photo_window",
+      "name": "Exposure — The Window",
+      "description": "The study window, looking down the wet path to the gate. The gate is chained.",
+      "location": "Study — north wall",
+      "evidence_id": "ev_window",
+      "image_path": "res://assets/photographs/photo_window.jpg",
+      "source": "capture",
+      "capture_point_id": "cp_window"
+    }
+  ]
+}

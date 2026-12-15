@@ -1,0 +1,598 @@
+class_name ComparisonScreen
+extends Control
+## Photograph comparison interface (puzzle screen).
+##
+## Flow:
+##  1. Two photographs side by side (A = archive / gallery, B = comparison
+##     exposure). Either side can be replaced via "CHANGE…" so any two gallery
+##     photographs can be laid together.
+##  2. A list of candidate details. Selecting one shows a NEUTRAL observation
+##     (it points the eye at the feature but never reveals the answer). The
+##     player must ACCEPT at least `approval_threshold` details; only then does
+##     "CONFIRM DEDUCTION" unlock — so the puzzle cannot be brute-forced with a
+##     single guess.
+##  3. Confirming checks the accepted set against the puzzle definition in
+##     data/puzzles/*.json. A wrong detail is ruled out with its verdict; when
+##     every accepted detail is correct the deduction is filed as evidence and
+##     `deduction_confirmed` is emitted so main.gd can trigger world events.
+
+signal closed()
+signal deduction_confirmed(puzzle: PuzzleDefinition, result: Dictionary)
+
+var _root: Control
+var _open: bool = false
+var _left_id: String = ""
+var _right_id: String = ""
+var _puzzle: PuzzleDefinition = null
+
+var _left_image: TextureRect
+var _right_image: TextureRect
+var _left_name: Label
+var _right_name: Label
+var _left_caption: Label
+var _right_caption: Label
+var _choice_list: VBoxContainer
+var _choice_rows: Dictionary = {}     # choice_id -> {button, accept_button, label}
+var _verdict_title: Label
+var _verdict_body: Label
+var _requirement: Label
+var _confirm_button: Button
+var _extra_holder: VBoxContainer
+
+var _accepted: Dictionary = {}       # choice_id -> true
+var _ruled_out: Dictionary = {}      # choice_id -> true
+var _shown_verdict: String = ""      # text for the "verdict" presentation mode
+var _shown_verdict_is_error: bool = false
+var _last_verdict_text: String = ""
+var _attempts: int = 0
+
+var _picker_open: bool = false
+var _picker_slot: String = ""
+var _picker_overlay: Control = null
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+
+
+func is_open() -> bool:
+	return _open
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _open:
+		return
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _picker_open:
+			_close_picker()
+		else:
+			close()
+
+
+## Opens the comparison for a specific pair of photographs.
+func open_pair(left_id: String, right_id: String) -> void:
+	_left_id = left_id
+	_right_id = right_id
+	_open_screen()
+
+
+## Opens the comparison for a puzzle definition (respecting its canonical sides).
+func open_puzzle(puzzle: PuzzleDefinition) -> void:
+	_left_id = puzzle.left_id
+	_right_id = puzzle.right_id
+	_open_screen()
+
+
+func _open_screen() -> void:
+	_open = true
+	visible = true
+	_verdict_title.text = ""
+	_verdict_body.text = ""
+	_shown_verdict = ""
+	_shown_verdict_is_error = false
+	AudioManager.play("ui_open.wav", -6.0)
+	_resolve_puzzle()
+	_rebuild()
+
+
+func _resolve_puzzle() -> void:
+	_puzzle = null
+	for p in GameState.puzzles.values():
+		var pd := p as PuzzleDefinition
+		if (pd.left_id == _left_id and pd.right_id == _right_id) or (pd.left_id == _right_id and pd.right_id == _left_id):
+			_puzzle = pd
+			return
+
+
+func close() -> void:
+	if not _open:
+		return
+	_open = false
+	visible = false
+	AudioManager.play("ui_click.wav", -6.0)
+	closed.emit()
+
+
+# =============================================================================
+# Layout
+# =============================================================================
+
+func _rebuild() -> void:
+	for c in _root.get_children():
+		c.queue_free()
+	_choice_rows.clear()
+	_left_image = null
+	_right_image = null
+	_left_name = null
+	_right_name = null
+	_left_caption = null
+	_right_caption = null
+	_picker_overlay = null
+	_picker_open = false
+	_root.add_child(UiTheme.scrim(0.95))
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 40)
+	margin.add_theme_constant_override("margin_right", 40)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(margin)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 8)
+	margin.add_child(outer)
+	# --- header
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 16)
+	outer.add_child(header)
+	var title_text := "PHOTOGRAPH COMPARISON"
+	var sub_text := "Two photographs side by side. Any two gallery photographs can be brought here."
+	if _puzzle != null:
+		title_text = _puzzle.title
+		sub_text = _puzzle.prompt
+	header.add_child(UiTheme.title_label(title_text, 24, GameSettings.COL_TEXT))
+	header.add_child(UiTheme.spacer())
+	header.add_child(UiTheme.body_label("[ESC] close", 13, GameSettings.COL_TEXT_FAINT))
+	var prompt_lbl := UiTheme.body_label(sub_text, 14, GameSettings.COL_TEXT_DIM)
+	prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outer.add_child(prompt_lbl)
+	outer.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
+	# --- main columns
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(cols)
+	cols.add_child(_build_photo_column("A", true))
+	cols.add_child(_build_photo_column("B", false))
+	var analysis := UiTheme.panel(Color(0.075, 0.075, 0.085, 0.98), GameSettings.COL_BORDER_SOFT, 1, 16)
+	analysis.custom_minimum_size = Vector2(392, 0)
+	analysis.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_child(analysis)
+	_build_analysis(analysis)
+	# --- footer
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	outer.add_child(footer)
+	footer.add_child(UiTheme.body_label("Nothing is marked until you confirm it. Both photographs stay in your journal.", 12, GameSettings.COL_TEXT_FAINT))
+	footer.add_child(UiTheme.spacer())
+	var swap_btn := UiTheme.button("SWAP  A ⇄ B", Vector2(150, 36), 13)
+	swap_btn.pressed.connect(_swap_sides)
+	footer.add_child(swap_btn)
+	var back_btn := UiTheme.button("CLOSE", Vector2(110, 36), 13)
+	back_btn.pressed.connect(close)
+	footer.add_child(back_btn)
+	_refresh_photo_labels()
+	_refresh_analysis()
+
+
+func _build_photo_column(slot: String, is_left: bool) -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 5)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	col.add_child(top)
+	var side_title := "A — FIXED REFERENCE" if is_left else "B — COMPARISON"
+	var side_lbl := UiTheme.body_label(side_title, 12, GameSettings.COL_ACCENT_DIM)
+	side_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(side_lbl)
+	top.add_child(UiTheme.spacer())
+	var change_btn := UiTheme.button("CHANGE…", Vector2(96, 30), 12)
+	change_btn.pressed.connect(_open_picker.bind("A" if is_left else "B"))
+	top.add_child(change_btn)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", GameSettings.make_panel_style(Color(0.025, 0.025, 0.03, 1.0), GameSettings.COL_BORDER, 1, 5))
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(frame)
+	var tr := TextureRect.new()
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(tr)
+	var name_lbl := UiTheme.body_label("", 15, GameSettings.COL_TEXT)
+	name_lbl.clip_text = true
+	col.add_child(name_lbl)
+	var cap := UiTheme.body_label("", 12, GameSettings.COL_TEXT_FAINT)
+	cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cap.custom_minimum_size = Vector2(0, 36)
+	col.add_child(cap)
+	if is_left:
+		_left_image = tr
+		_left_name = name_lbl
+		_left_caption = cap
+	else:
+		_right_image = tr
+		_right_name = name_lbl
+		_right_caption = cap
+	return col
+
+
+func _texture_for(rec: PhotoRecord) -> Texture2D:
+	if rec == null:
+		return null
+	var path := rec.resolve_image_path(GameState.get_flag("environment_changed"))
+	if path != "" and ResourceLoader.exists(path):
+		return load(path) as Texture2D
+	return null
+
+
+func _refresh_photo_labels() -> void:
+	var left := PhotoLibrary.get_photo(_left_id)
+	var right := PhotoLibrary.get_photo(_right_id)
+	if _left_image != null:
+		_left_image.texture = _texture_for(left)
+	if _right_image != null:
+		_right_image.texture = _texture_for(right)
+	if _left_name != null:
+		_left_name.text = left.name if left != null else "—"
+	if _right_name != null:
+		_right_name.text = right.name if right != null else "—"
+	if _left_caption != null:
+		_left_caption.text = _caption_for(left, true)
+	if _right_caption != null:
+		_right_caption.text = _caption_for(right, false)
+
+
+func _caption_for(rec: PhotoRecord, is_left: bool) -> String:
+	if rec == null:
+		return ""
+	var lines: Array[String] = []
+	if rec.capture_point_id != "":
+		lines.append("Your exposure" + ((" · " + rec.captured_time) if rec.captured_time != "" else ""))
+	elif rec.source == "archive":
+		lines.append("Print found in the study")
+	else:
+		lines.append("Gallery photograph")
+	if rec.location != "":
+		lines.append(rec.location)
+	if _puzzle != null:
+		var in_puzzle := rec.id == _puzzle.left_id or rec.id == _puzzle.right_id
+		if not in_puzzle:
+			lines.append("Not the photograph this case file calls for.")
+	return "  ·  ".join(lines)
+
+
+func _build_analysis(panel: PanelContainer) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	panel.add_child(v)
+	v.add_child(UiTheme.body_label("ANALYSIS", 12, GameSettings.COL_ACCENT_DIM))
+	_verdict_title = UiTheme.body_label("Select a detail to inspect it.", 14, GameSettings.COL_ACCENT)
+	_verdict_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_verdict_title)
+	_verdict_body = UiTheme.body_label("", 14, GameSettings.COL_TEXT)
+	_verdict_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_verdict_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_verdict_body.custom_minimum_size = Vector2(0, 64)
+	v.add_child(_verdict_body)
+	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
+	var hint := UiTheme.body_label("Tick the details that changed. Tick at least %d, then confirm." % max(1, _approval_threshold()), 12, GameSettings.COL_TEXT_FAINT)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.name = "AnalysisHint"
+	v.add_child(hint)
+	_choice_list = VBoxContainer.new()
+	_choice_list.add_theme_constant_override("separation", 3)
+	v.add_child(_choice_list)
+	_extra_holder = VBoxContainer.new()
+	_extra_holder.add_theme_constant_override("separation", 4)
+	v.add_child(_extra_holder)
+	v.add_child(UiTheme.spacer(false, true))
+	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
+	_requirement = UiTheme.body_label("", 12, GameSettings.COL_TEXT_FAINT)
+	_requirement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_requirement.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(_requirement)
+	_confirm_button = UiTheme.button("CONFIRM DEDUCTION", Vector2(0, 44), 15)
+	_confirm_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_confirm_button.pressed.connect(_on_confirm_pressed)
+	v.add_child(_confirm_button)
+
+
+func _approval_threshold() -> int:
+	if _puzzle == null:
+		return 1
+	return max(1, _puzzle.approval_threshold)
+
+
+## Rebuilds the candidate-detail rows and the confirm button state from the
+## current puzzle / selection / verdict state.
+func _refresh_analysis() -> void:
+	if _choice_list == null:
+		return
+	for c in _choice_list.get_children():
+		c.queue_free()
+	_choice_rows.clear()
+	for c in _extra_holder.get_children():
+		c.queue_free()
+	# --- no puzzle matched
+	if _puzzle == null:
+		var none := UiTheme.body_label("No case file matches this pair.\n\nLook for a contradiction yourself: check the clock, the portrait, the chair, the desk. If one of your own exposures disagrees with a fixed print or with the room, bring the pair that proves it here.", 13, GameSettings.COL_TEXT_DIM)
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_choice_list.add_child(none)
+		_confirm_button.disabled = true
+		_confirm_button.text = "NO DEDUCTION REGISTERED FOR THIS PAIR"
+		_requirement.text = ""
+		return
+	# --- solved: read-only summary
+	if _puzzle.solved:
+		var correct := _puzzle.get_correct_choice()
+		var solved_lbl := UiTheme.body_label("■  %s   ✓" % str(correct.get("label", "—")), 15, GameSettings.COL_OK)
+		solved_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_choice_list.add_child(solved_lbl)
+		var verdict_lbl := UiTheme.body_label(str(correct.get("verdict", "")), 13, GameSettings.COL_TEXT_DIM)
+		verdict_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		verdict_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_choice_list.add_child(verdict_lbl)
+		_verdict_title.text = "DEDUCTION CONFIRMED"
+		_verdict_title.add_theme_color_override("font_color", GameSettings.COL_OK)
+		if _verdict_body.text == "":
+			_verdict_body.text = "This comparison is already filed. Nothing further can be taken from these two photographs."
+		_confirm_button.disabled = true
+		_confirm_button.text = "CONFIRMED"
+		_requirement.text = "Filed in the journal under DEDUCTION."
+		return
+	# --- active puzzle: selectable detail rows
+	for ch in _puzzle.choices:
+		var cid := str(ch.get("id", ""))
+		var label := str(ch.get("label", cid))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		_choice_list.add_child(row)
+		var ruled := _ruled_out.has(cid)
+		var accepted := _accepted.has(cid)
+		var mark := "□"
+		var col := GameSettings.COL_TEXT_DIM
+		if accepted:
+			mark = "■"
+			col = GameSettings.COL_ACCENT
+		elif ruled:
+			mark = "×"
+			col = GameSettings.COL_TEXT_FAINT
+		var b := UiTheme.text_button("%s  %s" % [mark, label], 15, col)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.disabled = ruled
+		b.pressed.connect(_inspect_choice.bind(cid))
+		b.focus_entered.connect(_inspect_choice.bind(cid))
+		row.add_child(b)
+		var acc_btn := UiTheme.text_button("TICK  ✓" if not accepted else "UNTICK", 12, GameSettings.COL_TEXT_FAINT if not accepted else GameSettings.COL_ACCENT)
+		acc_btn.custom_minimum_size = Vector2(76, 0)
+		acc_btn.disabled = ruled
+		acc_btn.pressed.connect(_toggle_accept.bind(cid))
+		row.add_child(acc_btn)
+		_choice_rows[cid] = {"button": b, "accept": acc_btn}
+	# --- verdict text takes priority over the inspection text once one exists
+	if _shown_verdict != "":
+		_verdict_title.text = _verdict_title_text
+		_verdict_title.add_theme_color_override("font_color", GameSettings.COL_DANGER if _shown_verdict_is_error else GameSettings.COL_ACCENT)
+		_verdict_body.text = _shown_verdict
+	# --- requirement + confirm
+	var threshold := _approval_threshold()
+	_confirm_button.disabled = _accepted.size() < threshold
+	_confirm_button.text = "CONFIRM DEDUCTION"
+	if _accepted.is_empty():
+		_requirement.text = "Ticked: 0 of %d required before you can confirm." % threshold
+	else:
+		var names: Array[String] = []
+		for cid in _accepted.keys():
+			names.append(str(_puzzle.get_choice(str(cid)).get("label", cid)))
+		_requirement.text = "Your notes: %s\nTicked %d / %d minimum." % [", ".join(names), _accepted.size(), threshold]
+
+var _verdict_title_text: String = ""
+
+
+func _inspect_choice(choice_id: String) -> void:
+	if _puzzle == null or _puzzle.solved:
+		return
+	if _ruled_out.has(choice_id):
+		return
+	AudioManager.play("ui_click.wav", -10.0)
+	var ch := _puzzle.get_choice(choice_id)
+	_shown_verdict = ""
+	_shown_verdict_is_error = false
+	_verdict_title_text = "OBSERVATION — " + str(ch.get("label", choice_id)).to_upper()
+	_verdict_title.text = _verdict_title_text
+	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
+	_verdict_body.text = _neutral_observation(ch)
+
+
+## Neutral pointer text: names where to look, never whether it changed.
+func _neutral_observation(ch: Dictionary) -> String:
+	var hint := str(ch.get("hint", "")).strip_edges()
+	var text := "Where to look: %s\nKeep both exposures in view before you tick this detail." % hint
+	if _accepted.has(str(ch.get("id", ""))):
+		text += "\n\nTicked in your notes. Untick it if you change your mind."
+	return text
+
+
+func _toggle_accept(choice_id: String) -> void:
+	if _puzzle == null or _puzzle.solved or _ruled_out.has(choice_id):
+		return
+	AudioManager.play("ui_click.wav", -8.0)
+	if _accepted.has(choice_id):
+		_accepted.erase(choice_id)
+	else:
+		_accepted[choice_id] = true
+	_refresh_analysis()
+
+
+func _on_confirm_pressed() -> void:
+	if _puzzle == null or _puzzle.solved:
+		return
+	if _accepted.size() < _approval_threshold():
+		return
+	_attempts += 1
+	var wrong: Array[String] = []
+	var right: Array[String] = []
+	for cid in _accepted.keys():
+		var c := str(cid)
+		if bool(_puzzle.get_choice(c).get("correct", false)):
+			right.append(c)
+		else:
+			wrong.append(c)
+	if wrong.is_empty() and not right.is_empty():
+		var correct_id: String = right[0]
+		# File the deduction in the central state first (this unlocks the journal
+		# entry and marks the puzzle solved), then register evidence and notify.
+		var res := GameState.submit_choice(_puzzle.id, correct_id)
+		var ev_id := str(res.get("evidence_id", ""))
+		if ev_id != "":
+			EvidenceManager.surface(ev_id)
+		_shown_verdict = str(res.get("verdict", ""))
+		_shown_verdict_is_error = false
+		_verdict_title_text = "DEDUCTION CONFIRMED"
+		_verdict_body.text = _shown_verdict
+		AudioManager.play("discovery_cue.wav", -3.0)
+		_refresh_analysis()
+		# reaction line + new evidence note under the list
+		var reaction := str(res.get("reaction", ""))
+		if reaction != "":
+			var rl := UiTheme.label(reaction, GameSettings.FONT_BODY_ITALIC, 14, GameSettings.COL_ACCENT)
+			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_extra_holder.add_child(rl)
+		if ev_id != "" and EvidenceManager.exists(ev_id):
+			var note := UiTheme.body_label("✎ New evidence filed: " + EvidenceManager.get_item(ev_id).title, 13, GameSettings.COL_TEXT_DIM)
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_extra_holder.add_child(note)
+		deduction_confirmed.emit(_puzzle, res)
+		return
+	# Wrong deduction: rule out every wrongly ticked detail.
+	for cid in wrong:
+		_ruled_out[cid] = true
+	_accepted.clear()
+	var first_wrong := _puzzle.get_choice(wrong[0])
+	_shown_verdict = str(first_wrong.get("verdict", "")) + "\n\nThe deduction was not accepted. That detail is ruled out. (Attempt %d)" % _attempts
+	_shown_verdict_is_error = true
+	_verdict_title_text = "NOT PROVEN — " + str(first_wrong.get("label", "")).to_upper()
+	AudioManager.play("ui_click.wav", -14.0)
+	_refresh_analysis()
+
+
+func _swap_sides() -> void:
+	var tmp := _left_id
+	_left_id = _right_id
+	_right_id = tmp
+	_accepted.clear()
+	_ruled_out.clear()
+	_shown_verdict = ""
+	_verdict_body.text = ""
+	_verdict_title.text = "Select a detail to inspect it."
+	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
+	_resolve_puzzle()
+	_rebuild()
+
+
+# =============================================================================
+# Photograph picker overlay ("CHANGE…")
+# =============================================================================
+
+func _open_picker(slot: String) -> void:
+	if _picker_open:
+		return
+	_picker_slot = slot
+	_picker_open = true
+	AudioManager.play("ui_click.wav", -8.0)
+	_picker_overlay = Control.new()
+	_picker_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_picker_overlay)
+	_picker_overlay.add_child(UiTheme.scrim(0.93))
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_picker_overlay.add_child(center)
+	var panel := UiTheme.panel(Color(0.08, 0.08, 0.09, 0.99), GameSettings.COL_BORDER, 1, 24)
+	panel.custom_minimum_size = Vector2(600, 430)
+	center.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	panel.add_child(v)
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var t := UiTheme.title_label("CHOOSE A PHOTOGRAPH FOR SIDE %s" % _picker_slot, 20, GameSettings.COL_ACCENT)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	var x := UiTheme.button("CANCEL", Vector2(90, 30), 12)
+	x.pressed.connect(_close_picker)
+	head.add_child(x)
+	v.add_child(UiTheme.body_label("Photographs currently in the journal:", 13, GameSettings.COL_TEXT_FAINT))
+	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for rec in PhotoLibrary.get_all():
+		var current := (rec.id == _left_id) if _picker_slot == "A" else (rec.id == _right_id)
+		var other := (rec.id == _right_id) if _picker_slot == "A" else (rec.id == _left_id)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		list.add_child(row)
+		var thumb := TextureRect.new()
+		thumb.texture = _texture_for(rec)
+		thumb.custom_minimum_size = Vector2(88, 66)
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		row.add_child(thumb)
+		var b := UiTheme.text_button(rec.name + ("   · in this slot" if current else ""), 14, GameSettings.COL_ACCENT if current else GameSettings.COL_TEXT)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.disabled = other
+		b.pressed.connect(_pick_photo.bind(rec.id))
+		row.add_child(b)
+
+
+func _pick_photo(photo_id: String) -> void:
+	AudioManager.play("ui_click.wav", -8.0)
+	if _picker_slot == "A":
+		_left_id = photo_id
+	else:
+		_right_id = photo_id
+	_close_picker()
+	if _left_id == _right_id:
+		return
+	_resolve_puzzle()
+	_accepted.clear()
+	_ruled_out.clear()
+	_shown_verdict = ""
+	_verdict_body.text = ""
+	_verdict_title.text = "Select a detail to inspect it."
+	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
+	_rebuild()
+
+
+func _close_picker() -> void:
+	_picker_open = false
+	if _picker_overlay != null and is_instance_valid(_picker_overlay):
+		_picker_overlay.queue_free()
+	_picker_overlay = null

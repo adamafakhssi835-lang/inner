@@ -1,0 +1,144 @@
+{
+  "items": [
+    {
+      "id": "ev_notice",
+      "title": "Notice of Demolition",
+      "description": "Form 14, pinned inside the study door. The house is condemned; the study is to be photographed 'as found'. A hand has added a warning: trust the archive print, not the room.",
+      "type": "document",
+      "source_kind": "document",
+      "source_id": "doc_notice",
+      "related_ids": ["ev_letter"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_letter",
+      "title": "Unsigned Letter",
+      "description": "Found on the desk. 'Leave the chair as it was left… The room does not agree with itself after dark… believe the photograph with the man in it.' Whoever wrote this knew the study would change.",
+      "type": "document",
+      "source_kind": "document",
+      "source_id": "doc_letter",
+      "related_ids": ["ev_notice", "ev_archive_print", "ev_chair_deduction"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_ledger",
+      "title": "Ledger — Plate 17",
+      "description": "Plate 17: 'The Study, 1974. One exposure. Taken at 3:17 a.m. on the night the room was sealed. The chair faces the window and was not to be moved.' The remaining entries are crossed out.",
+      "type": "document",
+      "source_kind": "document",
+      "source_id": "doc_ledger",
+      "related_ids": ["ev_archive_print", "ev_chair_deduction"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_missing",
+      "title": "Coroner's Slip — Persons Unaccounted For",
+      "description": "One servant, female, 40–50, in a grey uniform with a white collar. Not named in the household record. Not among the deceased. Not among the living. Handwritten at the bottom: 'Count them.'",
+      "type": "document",
+      "source_kind": "document",
+      "source_id": "doc_missing",
+      "related_ids": ["ev_hallway_photo", "ev_photo_absence"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_recording",
+      "title": "Reel 4 — Unlabelled",
+      "description": "A wire recording from the bookshelf. A woman says the picture has changed — 'there are only three of us now.' A man insists the chair faces the window and always has. Then the tape runs out.",
+      "type": "audio",
+      "source_kind": "recording",
+      "source_id": "rec_reel4",
+      "related_ids": ["ev_letter", "ev_chair_deduction"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_archive_print",
+      "title": "Archive Print — The Study, 1974",
+      "description": "An old silver print found on the desk. The study, photographed on the night it was sealed: the chair is drawn up to the desk, its back to the door, facing the window.",
+      "type": "photograph",
+      "source_kind": "photograph",
+      "source_id": "photo_study_1974",
+      "related_ids": ["ev_ledger", "ev_letter", "ev_chair_deduction"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_hallway_photo",
+      "title": "Photograph — The Corridor, 12 November 1974",
+      "description": "Found taped beneath the window ledge. Four people outside this room: Edwin Blackwood, his wife Margaret, their daughter Eleanor — and a housekeeper in a grey uniform standing near the open door.",
+      "type": "photograph",
+      "source_kind": "photograph",
+      "source_id": "photo_family_before",
+      "related_ids": ["ev_missing", "ev_photo_absence"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_clock",
+      "title": "The Clock Stopped at 3:17",
+      "description": "My exposure of the wall clock. The hands have not moved: 3:17 — the minute the ledger says the study was sealed. It did not run down. It was stopped.",
+      "type": "photograph",
+      "source_kind": "photograph",
+      "source_id": "photo_clock",
+      "related_ids": ["ev_ledger"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_window",
+      "title": "The Gate Is Chained",
+      "description": "My exposure of the window. The iron gate at the end of the wet path is shut and chained from this side of the frame. Nothing has come in or gone out of Blackwood House tonight.",
+      "type": "photograph",
+      "source_kind": "photograph",
+      "source_id": "photo_window",
+      "related_ids": [],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_chair_contradiction",
+      "title": "Contradiction — The Chair Does Not Match",
+      "description": "The archive print shows the chair drawn up to the desk, back to the door. My own exposure of the same corner shows the chair turned to face the door. One of them is lying.",
+      "type": "contradiction",
+      "source_kind": "system",
+      "source_id": "puzzle_chair",
+      "related_ids": ["ev_archive_print", "ev_ledger", "ev_chair_deduction"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_chair_deduction",
+      "title": "Deduction — The Chair Was Turned",
+      "description": "The 1974 print places the chair against the desk, facing the window. The room now shows it turned to face the door. The house has rearranged the study to point at whoever comes in.",
+      "type": "deduction",
+      "source_kind": "deduction",
+      "source_id": "puzzle_chair",
+      "related_ids": ["ev_archive_print", "ev_chair_contradiction", "ev_letter"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_family_absent",
+      "title": "Observation — The Portrait Has Three Figures",
+      "description": "The framed family portrait on the study wall now shows three people. I have seen a photograph of that household, taken in this corridor, with four. Someone has been taken out of the picture.",
+      "type": "observation",
+      "source_kind": "photograph",
+      "source_id": "photo_portrait_3",
+      "related_ids": ["ev_hallway_photo", "ev_missing", "ev_photo_absence"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_photo_absence",
+      "title": "Deduction — The Missing Figure",
+      "description": "The housekeeper in the grey uniform is in the corridor photograph and not in the portrait. The room removed her from the picture — and only from the picture.",
+      "type": "deduction",
+      "source_kind": "deduction",
+      "source_id": "puzzle_portrait",
+      "related_ids": ["ev_hallway_photo", "ev_missing", "ev_family_absent"],
+      "journal_state": "hidden"
+    },
+    {
+      "id": "ev_door_open",
+      "title": "The Study Let Me Out",
+      "description": "After the deduction the study door shuddered and swung open on its own. Whatever sealed this room in 1974 has decided I am meant to leave — or meant to walk further in.",
+      "type": "deduction",
+      "source_kind": "system",
+      "source_id": "door",
+      "related_ids": ["ev_chair_deduction"],
+      "journal_state": "hidden"
+    }
+  ]
+}

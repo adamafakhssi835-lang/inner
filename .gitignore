@@ -1,0 +1,9 @@
+# Godot 4 cache / import data
+.godot/
+*.translation
+# CI verification output (committed only by the CI bot with -f)
+ci_out/
+# Local builds
+build/
+dist/
+*.zip

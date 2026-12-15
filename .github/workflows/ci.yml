@@ -16,13 +16,15 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-22.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - name: Install Godot + Xvfb + Mesa
+
+      - name: Install Godot 4.3 + Xvfb + Mesa (software GL)
         run: |
-          mkdir -p ci_out
+          mkdir -p ci_out/shots
           curl -sSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
@@ -30,19 +32,36 @@ jobs:
           echo "GODOT=$GODOT" >> $GITHUB_ENV
           $GODOT --version | tee ci_out/version.log
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-utils
-      - name: Import project
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl-mesa0
+
+      - name: Import project (headless)
         run: |
-          mkdir -p ci_out
           $GODOT --headless --path . --import > ci_out/import.log 2>&1 || true
-          tail -30 ci_out/import.log
-      - name: Screenshot probe
+          grep -iE "error|failed|warning" ci_out/import.log | head -40 || true
+          echo "--- import log tail"; tail -12 ci_out/import.log
+
+      - name: Static GDScript parse check (gdtoolkit)
         run: |
-          xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/screenshot_probe.tscn > ci_out/probe.log 2>&1 || true
-          cat ci_out/probe.log
-          cp -f screenshots/*.png ci_out/ 2>/dev/null || true
-          ls -la ci_out
-      - name: Publish CI output to branch
+          python3 -m pip install --quiet gdtoolkit==4.3.4 > /dev/null 2>&1 || true
+          python3 tests/gd_parse_check.py | tee ci_out/parse_check.log || true
+
+      - name: End-to-end playthrough (xvfb + llvmpipe)
+        run: |
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn > ci_out/e2e.log 2>&1
+          echo "e2e exit code: $?" | tee ci_out/e2e_exit.log
+          grep -E "E2E (PASS|FAIL|SUMMARY|SHOT)" ci_out/e2e.log | head -120
+          echo "--- script errors (if any)"
+          grep -nE "SCRIPT ERROR|ERROR:|Parse Error|Invalid" ci_out/e2e.log | grep -v "alsa\|ALSA\|audio_driver" | head -40
+
+      - name: Normal boot smoke test (main scene, 6s)
+        run: |
+          set +e
+          timeout 25 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --rendering-driver opengl3 --resolution 1280x720 --quit-after 240 > ci_out/boot.log 2>&1
+          echo "boot exit code: $?" | tee ci_out/boot_exit.log
+          grep -nE "SCRIPT ERROR|ERROR:|Parse Error|Invalid" ci_out/boot.log | grep -v "alsa\|ALSA\|audio_driver" | head -40
+
+      - name: Publish verification output to branch
         if: always()
         run: |
           git config user.name "Arena CI"

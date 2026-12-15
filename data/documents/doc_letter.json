@@ -1,0 +1,21 @@
+{
+  "id": "doc_letter",
+  "title": "UNSIGNED LETTER",
+  "doc_type": "letter",
+  "subtitle": "Found on the desk, unopened",
+  "evidence_id": "ev_letter",
+  "paper": "grey",
+  "body": [
+    "To whoever comes to catalogue this room —",
+    "",
+    "Leave the desk as you find it. Leave the chair as it was left. I did not move it, and you must not.",
+    "",
+    "The room does not agree with itself after dark. If you take a picture of it, take care. The print will show what the house wants remembered; the room will show what it wants believed.",
+    "",
+    "Whatever the house shows you, believe the photograph with the man in it.",
+    "",
+    "Do not ask the house to explain itself. It will answer."
+  ],
+  "signature": "— The one who came before",
+  "handwritten": ""
+}
