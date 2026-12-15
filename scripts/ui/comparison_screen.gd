@@ -73,6 +73,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_picker()
 		else:
 			close()
+		return
+	if event.is_action_pressed("interact") and not _picker_open and _puzzle != null and _puzzle.solved:
+		# [E] reads the filed deduction back into the analysis column.
+		get_viewport().set_input_as_handled()
+		_read_solved_deduction()
 
 
 ## Opens the comparison for a specific pair of photographs.
@@ -372,13 +377,19 @@ func _refresh_analysis() -> void:
 		verdict_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		verdict_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_choice_list.add_child(verdict_lbl)
-		_verdict_title.text = "DEDUCTION CONFIRMED"
+		_verdict_title.text = _verdict_title_text if _shown_verdict != "" else "DEDUCTION CONFIRMED"
 		_verdict_title.add_theme_color_override("font_color", GameSettings.COL_OK)
+		if _shown_verdict != "":
+			_verdict_body.text = _shown_verdict
 		if _verdict_body.text == "":
-			_verdict_body.text = "This comparison is already filed. Nothing further can be taken from these two photographs."
+			_verdict_body.text = "This comparison is already filed. Press [E] to read the recorded deduction again."
+		elif _shown_verdict == "":
+			# solved before this screen open: restore the filed verdict text
+			_shown_verdict = _verdict_body.text
+			_verdict_title_text = "DEDUCTION CONFIRMED"
 		_confirm_button.disabled = true
 		_confirm_button.text = "CONFIRMED"
-		_requirement.text = "Filed in the journal under DEDUCTION."
+		_requirement.text = "Filed in the journal under DEDUCTION.  [E] read the deduction."
 		return
 	# --- active puzzle: selectable detail rows
 	for ch in _puzzle.choices:
@@ -440,9 +451,11 @@ func _inspect_choice(choice_id: String) -> void:
 		return
 	AudioManager.play("ui_click.wav", -10.0)
 	var ch := _puzzle.get_choice(choice_id)
-	_shown_verdict = ""
-	_shown_verdict_is_error = false
-	_verdict_title_text = "OBSERVATION — " + str(ch.get("label", choice_id)).to_upper()
+	# A standing verdict (confirmed deduction, rule-out) stays on screen until the
+	# player ticks or unticks something — pressing E to read it back must not wipe it.
+	if _shown_verdict == "":
+		_shown_verdict_is_error = false
+		_verdict_title_text = "OBSERVATION — " + str(ch.get("label", choice_id)).to_upper()
 	_verdict_title.text = _verdict_title_text
 	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
 	_verdict_body.text = _neutral_observation(ch)
@@ -467,7 +480,12 @@ func _toggle_accept(choice_id: String) -> void:
 		_accepted.erase(choice_id)
 	else:
 		_accepted[choice_id] = true
+	# changing the notes supersedes whatever verdict was standing
+	_shown_verdict = ""
+	_shown_verdict_is_error = false
+	_verdict_title_text = "Select a detail to inspect it."
 	_refresh_analysis()
+	_inspect_choice(choice_id)
 
 
 func _on_confirm_pressed() -> void:
@@ -524,6 +542,21 @@ func _on_confirm_pressed() -> void:
 	_verdict_title_text = "NOT PROVEN — " + str(first_wrong.get("label", "")).to_upper()
 	AudioManager.play("ui_click.wav", -14.0)
 	_refresh_analysis()
+
+
+## Shows the confirmed deduction again (the verdict text the puzzle filed).
+func _read_solved_deduction() -> void:
+	if _puzzle == null or not _puzzle.solved:
+		return
+	var correct := _puzzle.get_correct_choice()
+	var verdict := str(correct.get("verdict", ""))
+	_shown_verdict = verdict
+	_shown_verdict_is_error = false
+	_verdict_title_text = "DEDUCTION CONFIRMED — " + str(correct.get("label", "")).to_upper()
+	_verdict_title.text = _verdict_title_text
+	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_OK)
+	_verdict_body.text = _shown_verdict
+	AudioManager.play("ui_click.wav", -10.0)
 
 
 func _swap_sides() -> void:

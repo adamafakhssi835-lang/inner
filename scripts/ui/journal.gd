@@ -148,7 +148,7 @@ func _rebuild() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(body)
 	var left_scroll := ScrollContainer.new()
-	left_scroll.custom_minimum_size = Vector2(430, 0)
+	left_scroll.custom_minimum_size = Vector2(500, 0)
 	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(left_scroll)
 	_left_list = VBoxContainer.new()
@@ -477,15 +477,50 @@ func _section_label(text: String) -> Control:
 
 
 func _add_evidence_row(item: EvidenceItem, is_new: bool) -> void:
-	var marker := "● " if is_new else "  "
+	var marker := "●  " if is_new else "    "
 	var type_tag := _type_tag(item.type)
-	var b := UiTheme.text_button("%s%s  [%s]" % [marker, item.title, type_tag], 14, GameSettings.COL_TEXT if is_new else GameSettings.COL_TEXT_DIM)
+	# Two-line row: title on the first line, type tag underneath in smaller
+	# faint type. Long titles no longer collide with the tag or get clipped.
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.clip_text = true
+	b.custom_minimum_size = Vector2(0, 44)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	b.add_theme_stylebox_override("normal", sb)
+	b.add_theme_stylebox_override("hover", sb)
+	b.add_theme_stylebox_override("pressed", sb)
+	b.add_theme_stylebox_override("focus", sb)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 4
+	v.offset_right = -4
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var title_lbl := UiTheme.body_label(marker + item.title, 14, GameSettings.COL_TEXT if is_new else GameSettings.COL_TEXT_DIM)
+	title_lbl.clip_text = true
+	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(title_lbl)
+	var tag_lbl := UiTheme.body_label("      " + type_tag, 11, GameSettings.COL_ACCENT_DIM if is_new else GameSettings.COL_TEXT_FAINT)
+	tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(tag_lbl)
 	b.pressed.connect(_select_evidence.bind(item.id))
 	b.focus_entered.connect(func() -> void: _select_evidence(item.id))
 	_left_list.add_child(b)
-	_set_selected_highlight(b, item.id == _selected_evidence_id)
+	if item.id == _selected_evidence_id:
+		title_lbl.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
+		title_lbl.add_theme_font_override("font", GameSettings.load_ttf(GameSettings.FONT_BODY_BOLD))
 
 
 func _type_tag(t: String) -> String:

@@ -439,6 +439,7 @@ func _run_journal_and_puzzle() -> void:
 	await _press_interact()
 	await _frames(3)
 	_log(main.mode == main.Mode.COMPARE, "comparison stays open after confirming", "mode=%s" % str(main.mode))
+	_log(main.comparison._verdict_title.text.begins_with("DEDUCTION CONFIRMED") and main.comparison._verdict_body.text.contains("chair"), "solved deduction can be read back in the comparison screen", "title=%s" % main.comparison._verdict_title.text)
 	await _shot("comparison_solved_read")
 	# the environmental change is scheduled 1.9s later (always-processing timer)
 	var waited := 0.0
