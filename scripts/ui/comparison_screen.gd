@@ -290,7 +290,7 @@ func _build_analysis(panel: PanelContainer) -> void:
 	_verdict_body.custom_minimum_size = Vector2(0, 64)
 	v.add_child(_verdict_body)
 	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
-	var hint := UiTheme.body_label("Tick the details that changed. Tick at least %d, then confirm." % max(1, _approval_threshold()), 12, GameSettings.COL_TEXT_FAINT)
+	var hint := UiTheme.body_label("Tick the details that changed, then confirm. At least %d must be ticked." % max(1, _approval_threshold()), 12, GameSettings.COL_TEXT_FAINT)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.name = "AnalysisHint"
 	v.add_child(hint)
@@ -315,7 +315,15 @@ func _build_analysis(panel: PanelContainer) -> void:
 func _approval_threshold() -> int:
 	if _puzzle == null:
 		return 1
-	return max(1, _puzzle.approval_threshold)
+	# Never demand more ticked details than there are details still in play:
+	# once wrong ones are ruled out the requirement shrinks so the puzzle can
+	# always be completed by elimination.
+	var base := max(1, _puzzle.approval_threshold)
+	var remaining := 0
+	for ch in _puzzle.choices:
+		if not _ruled_out.has(str(ch.get("id", ""))):
+			remaining += 1
+	return clamp(min(base, remaining), 1, base)
 
 
 ## Rebuilds the candidate-detail rows and the confirm button state from the
@@ -393,6 +401,9 @@ func _refresh_analysis() -> void:
 		_verdict_body.text = _shown_verdict
 	# --- requirement + confirm
 	var threshold := _approval_threshold()
+	var hint_lbl := _root.find_child("AnalysisHint", true, false) as Label
+	if hint_lbl != null:
+		hint_lbl.text = "Tick the details that changed, then confirm. At least %d must be ticked." % threshold
 	_confirm_button.disabled = _accepted.size() < threshold
 	_confirm_button.text = "CONFIRM DEDUCTION"
 	if _accepted.is_empty():

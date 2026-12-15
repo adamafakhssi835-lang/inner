@@ -172,7 +172,7 @@ func _run() -> void:
 
 	# ---------- Interaction prompts + flavor
 	var desk := _find_interactable("DeskInteractable") as Interactable
-	var focus := await _aim_and_get_focus(Vector3(0.0, 0.05, -1.30), desk)
+	var focus := await _aim_and_get_focus(Vector3(0.80, 0.05, -1.35), desk)
 	_log(focus == desk, "crosshair targets the desk interactable", "%s (aim %s)" % [str(focus), str(_aim_point(desk))])
 	await _frames(2)
 	_log(main.hud.prompt_panel.visible, "interaction prompt appears", "")
@@ -377,19 +377,43 @@ func _run_journal_and_puzzle() -> void:
 	_log(main.comparison._puzzle != null and main.comparison._puzzle.id == "puzzle_chair", "comparison resolves the chair case file", "")
 	# confirm is blocked until the required number of details is ticked
 	_log(main.comparison._confirm_button.disabled, "confirm is locked before enough details are ticked", "")
-	# inspect a wrong detail and tick it
+	_log(main.comparison._approval_threshold() == 2, "puzzle asks for two ticked details at the start", str(main.comparison._approval_threshold()))
+	# tick one -> still locked
 	main.comparison._inspect_choice("lamp")
 	await _frames(2)
 	main.comparison._toggle_accept("lamp")
 	await _frames(2)
+	_log(main.comparison._confirm_button.disabled, "one ticked detail is not enough to confirm", "")
+	# tick a second wrong one -> confirm -> both ruled out
+	main.comparison._toggle_accept("clock")
+	await _frames(2)
 	_log(not main.comparison._confirm_button.disabled, "confirm unlocks after ticking the required details", "")
-	main.comparison._on_confirm_pressed()   # wrong -> ruled out
+	main.comparison._on_confirm_pressed()
 	await _frames(3)
-	_log(main.comparison._ruled_out.has("lamp") and not GameState.is_puzzle_solved("puzzle_chair"), "wrong detail is ruled out and the puzzle stays open", "")
+	_log(main.comparison._ruled_out.has("lamp") and main.comparison._ruled_out.has("clock") and not GameState.is_puzzle_solved("puzzle_chair"), "wrong details are ruled out and the puzzle stays open", "")
 	await _shot("comparison_wrong")
-	# tick the right one and confirm
+	# second wrong attempt: chair (right) + window (wrong) -> window ruled out, chair cleared
+	main.comparison._inspect_choice("window")
+	await _frames(2)
+	main.comparison._toggle_accept("chair_facing")
+	main.comparison._toggle_accept("window")
+	await _frames(2)
+	main.comparison._on_confirm_pressed()
+	await _frames(3)
+	_log(main.comparison._ruled_out.has("window") and not GameState.is_puzzle_solved("puzzle_chair"), "a mixed set is rejected and the wrong detail is ruled out", "")
+	# third wrong attempt: chair + portrait -> portrait ruled out; only the chair remains possible
+	main.comparison._toggle_accept("chair_facing")
+	main.comparison._toggle_accept("portrait")
+	await _frames(2)
+	main.comparison._on_confirm_pressed()
+	await _frames(3)
+	_log(main.comparison._ruled_out.has("portrait") and not GameState.is_puzzle_solved("puzzle_chair"), "portrait ruled out; one detail left in play", "")
+	_log(main.comparison._approval_threshold() == 1, "threshold shrinks to the details still in play", str(main.comparison._approval_threshold()))
+	await _shot("comparison_ruled_out")
+	# the only remaining detail is the chair -> tick and confirm
 	main.comparison._inspect_choice("chair_facing")
 	await _frames(2)
+	await _shot("comparison_inspect")
 	main.comparison._toggle_accept("chair_facing")
 	await _frames(2)
 	await _shot("comparison_ticking")
