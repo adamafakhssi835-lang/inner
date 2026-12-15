@@ -406,7 +406,7 @@ func _run_journal_and_puzzle() -> void:
 	_log(main.mode == main.Mode.COMPARE, "comparison stays open after confirming", "mode=%s" % str(main.mode))
 	main.journal.close()
 	await _frames(4)
-	_log(main.mode == Main.Mode.PLAY, "returns to gameplay after the journal", "mode=%s" % str(main.mode))
+	_log(main.mode == main.Mode.PLAY, "returns to gameplay after the journal", "mode=%s" % str(main.mode))
 
 	# ---------- The portrait has changed
 	player.teleport(Vector3(1.2, 0.05, 0.42), 0.0, 0.0)
@@ -421,7 +421,7 @@ func _run_journal_and_puzzle() -> void:
 	await _press_interact()
 	await _frames(3)
 	await _shot("portrait_note")
-	_log(main.mode == Main.Mode.FOCUS_NOTE, "changed portrait describes the change", "mode=%s" % str(main.mode))
+	_log(main.mode == main.Mode.FOCUS_NOTE, "changed portrait describes the change", "mode=%s" % str(main.mode))
 	await _press_interact()
 	await _frames(2)
 	_log(EvidenceManager.is_pending("ev_family_absent") or EvidenceManager.is_discovered("ev_family_absent"), "changed portrait surfaces evidence", "")
@@ -494,7 +494,7 @@ func _run_journal_and_puzzle() -> void:
 	_log(EvidenceManager.is_puzzle_solved("puzzle_chair") and PhotoLibrary.has_photo("photo_study_current"), "load restores puzzles and gallery", "")
 	_log(EvidenceManager.is_discovered("ev_chair_deduction") and DocumentLibrary.is_discovered("doc_letter"), "load restores evidence and documents", "")
 	_log(absf(GameState.play_time - 123.0) > 0.5, "load restores play time", "t=%.1f" % GameState.play_time)
-	_log(main.mode == Main.Mode.PLAY, "load returns to gameplay", "mode=%s" % str(main.mode))
+	_log(main.mode == main.Mode.PLAY, "load returns to gameplay", "mode=%s" % str(main.mode))
 	GameState.delete_save()
 	await _frames(4)
 

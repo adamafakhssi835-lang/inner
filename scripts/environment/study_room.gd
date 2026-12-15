@@ -345,11 +345,9 @@ func _build_door_and_corridor() -> void:
 	door = DoorInteractable.new()
 	door.name = "StudyDoor"
 	door.position = Vector3(0, 1.05, HALF_D + 0.12)
-	door.pivot_path = ^"../Door/Pivot"
-	door.enabled = true
-	door.add_to_group("interactable")
-	door_root.add_child(door)
 	door.pivot_path = NodePath("../Pivot")
+	door.enabled = true
+	door_root.add_child(door)
 	_attach_area(door, Vector3(0.95, 2.0, 0.3))
 
 	# Notice pinned on the inside of the door (readable document)

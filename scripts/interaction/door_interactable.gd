@@ -22,7 +22,7 @@ var _blocker: StaticBody3D
 func _ready() -> void:
 	super._ready()
 	_pivot = get_node_or_null(pivot_path) as Node3D
-	_blocker = get_node_or_null(pivot_path + "/Blocker") as StaticBody3D
+	_blocker = get_node_or_null(String(pivot_path) + "/Blocker") as StaticBody3D
 	GameState.flag_changed.connect(_on_flag_changed)
 	GameState.door_unlocked.connect(_on_door_unlocked)
 	add_to_group("study_door")
