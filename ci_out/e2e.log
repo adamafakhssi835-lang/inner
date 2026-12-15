@@ -61,28 +61,16 @@ E2E PASS: SlipPickup opens in the reader
 E2E PASS: crosshair targets the wire recorder
 E2E PASS: recording opens as a transcript
 E2E SHOT: res://ci_out/shots/10_reader_recording.png err=0
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: F enters photography mode with viewfinder
 E2E PASS: study corner is in the viewfinder
 E2E SHOT: res://ci_out/shots/11_viewfinder.png err=0
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E SHOT: res://ci_out/shots/12_capture_flash.png err=0
 E2E PASS: capture stores the study exposure
 E2E PASS: contradiction surfaces after the capture
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: viewfinder frames cp_portrait
 E2E PASS: capture stores photo_portrait_4
 E2E SHOT: res://ci_out/shots/13_viewfinder_portrait.png err=0
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: viewfinder frames cp_clock
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: capture stores photo_clock
 E2E PASS: viewfinder frames cp_window
 E2E PASS: capture stores photo_window
@@ -150,3 +138,7 @@ E2E PASS: load restores evidence and documents
 E2E PASS: load restores play time
 E2E PASS: load returns to gameplay
 E2E SUMMARY: 89 checks, 0 failed
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:604)
