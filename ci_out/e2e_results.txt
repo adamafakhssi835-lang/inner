@@ -1,36 +1,36 @@
-checks=89 failed=0
+checks=90 failed=0
 PASS | boots to title screen | mode=0
 PASS | new game shows intro card | mode=1
 PASS | intro closes into gameplay | mode=2
 PASS | WASD movement moves the player | moved=1.70
 PASS | walls / furniture block movement | z=-3.08
 PASS | mouse motion rotates the view | dyaw=-0.264
-PASS | crosshair targets the desk interactable | DeskInteractable:<Area3D#60498642545> (aim (-0.69, 0.44, -2.66))
+PASS | crosshair targets the desk interactable | DeskInteractable:<Area3D#60599305841> (aim (-0.69, 0.44, -2.66))
 PASS | interaction prompt appears | 
 PASS | E opens the observation note | mode=3
 PASS | E closes the observation note | mode=2
 PASS | prompt hides with no target | 
-PASS | crosshair targets the study door | StudyDoor:<Area3D#58971915824>
+PASS | crosshair targets the study door | StudyDoor:<Area3D#59072579120>
 PASS | locked door explains itself | mode=3
-PASS | crosshair targets the pinned notice | NoticePickup:<Area3D#59022247475>
+PASS | crosshair targets the pinned notice | NoticePickup:<Area3D#59122910771>
 PASS | reading a document opens the reader | mode=7
 PASS | reader closes back to gameplay | mode=2
 PASS | notice surfaces evidence as NEW | pending=true
 PASS | notice recorded in documents | 
-PASS | crosshair targets the archive print | ArchivePrintPickup:<Area3D#71621937374>
+PASS | crosshair targets the archive print | ArchivePrintPickup:<Area3D#71722600670>
 PASS | archive print enters the gallery | 
 PASS | picking up a print shows its note | mode=3
 PASS | archive print surfaces evidence | 
 PASS | picked-up print leaves the desk | 
-PASS | crosshair targets the letter | LetterPickup:<Area3D#71772932327>
+PASS | crosshair targets the letter | LetterPickup:<Area3D#71873595623>
 PASS | letter opens in the reader | 
-PASS | crosshair targets the photo under the ledge | CorridorPhotoPickup:<Area3D#72393689354>
+PASS | crosshair targets the photo under the ledge | CorridorPhotoPickup:<Area3D#72494352650>
 PASS | corridor photo enters the gallery | 
-PASS | crosshair targets LedgerPickup | LedgerPickup:<Area3D#71957481714>
+PASS | crosshair targets LedgerPickup | LedgerPickup:<Area3D#72058145010>
 PASS | LedgerPickup opens in the reader | mode=7
-PASS | crosshair targets SlipPickup | SlipPickup:<Area3D#72074922233>
+PASS | crosshair targets SlipPickup | SlipPickup:<Area3D#72175585529>
 PASS | SlipPickup opens in the reader | mode=7
-PASS | crosshair targets the wire recorder | RecorderPickup:<Area3D#72125253884>
+PASS | crosshair targets the wire recorder | RecorderPickup:<Area3D#72225917180>
 PASS | recording opens as a transcript | mode=7
 PASS | F enters photography mode with viewfinder | mode=4
 PASS | study corner is in the viewfinder | cp_study
@@ -64,27 +64,31 @@ PASS | threshold shrinks to the details still in play | 1
 PASS | correct deduction solves the chair puzzle | 
 PASS | deduction evidence is filed | 
 PASS | comparison stays open after confirming | mode=6
+PASS | solved deduction can be read back in the comparison screen | title=DEDUCTION CONFIRMED — THE CHAIR'S ORIENTATION
 PASS | environmental change triggers after the deduction | waited=0.4s
 PASS | door unlocks with the environmental change | 
 PASS | framed portrait texture actually swapped to three figures | res://assets/photographs/photo_family_after.jpg
 PASS | comparison returns to the journal | mode=5
 PASS | returns to gameplay after the journal | mode=2
-PASS | changed portrait is targetable | FramedPortrait:<Area3D#70447532212>
+PASS | changed portrait is targetable | FramedPortrait:<Area3D#70548195508>
 PASS | changed portrait describes the change | mode=3
 PASS | changed portrait surfaces evidence | 
 PASS | re-shooting the portrait updates the exposure | 
 PASS | portrait comparison becomes available after the change | 
 PASS | portrait comparison resolves its case file | 
 PASS | portrait puzzle needs one detail | 1
-PASS | portrait confirm unlocks after one tick | disabled=false accepted=["housekeeper"] verdict=
+PASS | portrait confirm unlocks after one tick | disabled=false accepted=["housekeeper"] verdict=Where to look: Count the people in each picture.
+Keep both exposures in view before you tick this detail.
+
+Ticked in your notes. Untick it if you change your mind.
 PASS | portrait puzzle can be solved too | solved=true pending=true verdict=The woman in the grey uniform who stood by the doorway is gone. Three figures remain where there were four.
 PASS | portrait comparison closes to gameplay | mode=2
-PASS | unlocked door is targetable | StudyDoor:<Area3D#58971915824>
-PASS | E opens the unlocked door | waited=1136ms
-PASS | walking through the open door reaches the ending | mode=9 frames=60 pos=(0.001546, 0.000822, 4.45801)
+PASS | unlocked door is targetable | StudyDoor:<Area3D#59072579120>
+PASS | E opens the unlocked door | waited=1156ms
+PASS | walking through the open door reaches the ending | mode=9 frames=60 pos=(0.001487, 0.000827, 4.458328)
 PASS | game completion flag set | 
 PASS | save writes a file | true
 PASS | load restores puzzles and gallery | 
 PASS | load restores evidence and documents | deduction=pending doc=true
-PASS | load restores play time | t=23.5
+PASS | load restores play time | t=21.9
 PASS | load returns to gameplay | mode=2

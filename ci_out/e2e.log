@@ -106,6 +106,7 @@ E2E PASS: correct deduction solves the chair puzzle
 E2E PASS: deduction evidence is filed
 E2E SHOT: res://ci_out/shots/23_comparison_solved.png err=0
 E2E PASS: comparison stays open after confirming
+E2E PASS: solved deduction can be read back in the comparison screen
 E2E SHOT: res://ci_out/shots/24_comparison_solved_read.png err=0
 E2E PASS: environmental change triggers after the deduction
 E2E PASS: door unlocks with the environmental change
@@ -137,7 +138,7 @@ E2E PASS: load restores puzzles and gallery
 E2E PASS: load restores evidence and documents
 E2E PASS: load restores play time
 E2E PASS: load returns to gameplay
-E2E SUMMARY: 89 checks, 0 failed
+E2E SUMMARY: 90 checks, 0 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 3 resources still in use at exit (run with --verbose for details).
