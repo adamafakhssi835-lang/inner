@@ -13,10 +13,10 @@ SCRIPT ERROR: Compile Error:
 ERROR: Failed to load script "res://scripts/main/main.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript.cpp:2936)
 SCRIPT ERROR: Parse Error: Identifier "Main" not declared in the current scope.
-          at: GDScript::reload (res://tests/e2e_playthrough.gd:396)
+          at: GDScript::reload (res://tests/e2e_playthrough.gd:409)
 SCRIPT ERROR: Parse Error: Identifier "Main" not declared in the current scope.
-          at: GDScript::reload (res://tests/e2e_playthrough.gd:411)
+          at: GDScript::reload (res://tests/e2e_playthrough.gd:424)
 SCRIPT ERROR: Parse Error: Identifier "Main" not declared in the current scope.
-          at: GDScript::reload (res://tests/e2e_playthrough.gd:484)
+          at: GDScript::reload (res://tests/e2e_playthrough.gd:497)
 ERROR: Failed to load script "res://tests/e2e_playthrough.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript.cpp:2936)
