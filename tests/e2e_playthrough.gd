@@ -509,9 +509,13 @@ func _run_journal_and_puzzle() -> void:
 	_log(player.get_focus() == door, "unlocked door is targetable", str(player.get_focus()))
 	await _shot("door_unlocked_prompt")
 	await _press_interact()
-	await _frames(30)
-	_log(door.is_open, "E opens the unlocked door", "")
-	await _frames(60)
+	# the hinge animation runs 1.35s in game time; wait for it rather than for a
+	# fixed frame count (software rendering in CI runs at a variable frame rate)
+	var door_wait_start := Time.get_ticks_msec()
+	while not door.is_open and Time.get_ticks_msec() - door_wait_start < 6000:
+		await get_tree().process_frame
+	_log(door.is_open, "E opens the unlocked door", "waited=%dms" % (Time.get_ticks_msec() - door_wait_start))
+	await _frames(10)
 	await _shot("door_open")
 	# walk through into the corridor: the exit trigger must fire
 	player.look_at_point(Vector3(0.0, 1.2, 5.0))

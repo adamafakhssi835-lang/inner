@@ -92,11 +92,27 @@ func open_puzzle(puzzle: PuzzleDefinition) -> void:
 func _open_screen() -> void:
 	_open = true
 	visible = true
-	_shown_verdict = ""
-	_shown_verdict_is_error = false
 	AudioManager.play("ui_open.wav", -6.0)
 	_resolve_puzzle()
+	_clear_case_state()
 	_rebuild()
+
+
+## Clears all per-case selection state (ticked details, ruled-out details, the
+## verdict text). Called whenever the screen opens or the pair/puzzle changes,
+## so nothing leaks from one comparison into another.
+func _clear_case_state(_unused: int = 0) -> void:
+	_accepted.clear()
+	_ruled_out.clear()
+	_shown_verdict = ""
+	_shown_verdict_is_error = false
+	_verdict_title_text = "Select a detail to inspect it."
+	_attempts = 0
+	if _verdict_body != null and is_instance_valid(_verdict_body):
+		_verdict_body.text = ""
+	if _verdict_title != null and is_instance_valid(_verdict_title):
+		_verdict_title.text = _verdict_title_text
+		_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
 
 
 func _resolve_puzzle() -> void:
@@ -464,6 +480,8 @@ func _on_confirm_pressed() -> void:
 	var right: Array[String] = []
 	for cid in _accepted.keys():
 		var c := str(cid)
+		if _puzzle.get_choice(c).is_empty():
+			continue
 		if bool(_puzzle.get_choice(c).get("correct", false)):
 			right.append(c)
 		else:
@@ -512,13 +530,8 @@ func _swap_sides() -> void:
 	var tmp := _left_id
 	_left_id = _right_id
 	_right_id = tmp
-	_accepted.clear()
-	_ruled_out.clear()
-	_shown_verdict = ""
-	_verdict_body.text = ""
-	_verdict_title.text = "Select a detail to inspect it."
-	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
 	_resolve_puzzle()
+	_clear_case_state()
 	_rebuild()
 
 
@@ -593,12 +606,7 @@ func _pick_photo(photo_id: String) -> void:
 	if _left_id == _right_id:
 		return
 	_resolve_puzzle()
-	_accepted.clear()
-	_ruled_out.clear()
-	_shown_verdict = ""
-	_verdict_body.text = ""
-	_verdict_title.text = "Select a detail to inspect it."
-	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
+	_clear_case_state()
 	_rebuild()
 
 
