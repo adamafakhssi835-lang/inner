@@ -16,16 +16,35 @@ var _changed: bool = false
 
 func _ready() -> void:
 	super._ready()
-	_picture = get_node_or_null(picture_path) as MeshInstance3D
+	# NOTE: the room builder adds this node to the tree before it attaches the
+	# picture quad, so the reference is resolved lazily (see _resolve_picture).
+	_resolve_picture()
 	GameState.environment_changed.connect(apply_environment_change)
 	if GameState.get_flag("environment_changed"):
 		apply_environment_change()
+
+
+func _resolve_picture() -> void:
+	if _picture == null or not is_instance_valid(_picture):
+		_picture = get_node_or_null(picture_path) as MeshInstance3D
+
+
+## Current picture texture path (used by tests / debugging).
+func get_picture_texture_path() -> String:
+	_resolve_picture()
+	if _picture == null:
+		return ""
+	var mat := _picture.material_override as StandardMaterial3D
+	if mat == null or mat.albedo_texture == null:
+		return ""
+	return mat.albedo_texture.resource_path
 
 
 func apply_environment_change(silent: bool = false) -> void:
 	if _changed:
 		return
 	_changed = true
+	_resolve_picture()
 	if _picture != null:
 		var mat := _picture.material_override as StandardMaterial3D
 		if mat != null:
@@ -44,6 +63,7 @@ func apply_environment_change(silent: bool = false) -> void:
 ## Used when a fresh investigation starts on an already-built scene.
 func reset_to_before() -> void:
 	_changed = false
+	_resolve_picture()
 	if _picture != null:
 		var mat := _picture.material_override as StandardMaterial3D
 		if mat != null:

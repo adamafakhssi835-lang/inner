@@ -440,6 +440,8 @@ func _run_journal_and_puzzle() -> void:
 		waited += 0.03
 	_log(GameState.get_flag("environment_changed"), "environmental change triggers after the deduction", "waited=%.1fs" % waited)
 	_log(GameState.get_flag("door_unlocked"), "door unlocks with the environmental change", "")
+	var portrait_check := _find_interactable("FramedPortrait") as PortraitInteractable
+	_log(portrait_check.get_picture_texture_path().ends_with("photo_family_after.jpg"), "framed portrait texture actually swapped to three figures", portrait_check.get_picture_texture_path())
 	main.comparison.close()
 	await _frames(4)
 	_log(main.mode == main.Mode.JOURNAL, "comparison returns to the journal", "mode=%s" % str(main.mode))
