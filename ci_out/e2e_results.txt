@@ -65,7 +65,7 @@ PASS | correct deduction solves the chair puzzle |
 PASS | deduction evidence is filed | 
 PASS | comparison stays open after confirming | mode=6
 PASS | solved deduction can be read back in the comparison screen | title=DEDUCTION CONFIRMED — THE CHAIR'S ORIENTATION
-PASS | environmental change triggers after the deduction | waited=0.4s
+PASS | environmental change triggers after the deduction | waited=0.6s
 PASS | door unlocks with the environmental change | 
 PASS | framed portrait texture actually swapped to three figures | res://assets/photographs/photo_family_after.jpg
 PASS | comparison returns to the journal | mode=5
@@ -84,11 +84,11 @@ Ticked in your notes. Untick it if you change your mind.
 PASS | portrait puzzle can be solved too | solved=true pending=true verdict=The woman in the grey uniform who stood by the doorway is gone. Three figures remain where there were four.
 PASS | portrait comparison closes to gameplay | mode=2
 PASS | unlocked door is targetable | StudyDoor:<Area3D#59072579120>
-PASS | E opens the unlocked door | waited=1156ms
-PASS | walking through the open door reaches the ending | mode=9 frames=60 pos=(0.001487, 0.000827, 4.458328)
+PASS | E opens the unlocked door | waited=1142ms
+PASS | walking through the open door reaches the ending | mode=9 frames=60 pos=(0.001108, 0.000833, 4.456489)
 PASS | game completion flag set | 
 PASS | save writes a file | true
 PASS | load restores puzzles and gallery | 
 PASS | load restores evidence and documents | deduction=pending doc=true
-PASS | load restores play time | t=21.9
+PASS | load restores play time | t=19.0
 PASS | load returns to gameplay | mode=2
