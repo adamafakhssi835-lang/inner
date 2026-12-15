@@ -22,6 +22,11 @@ var _failed: int = 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHOT_DIR))
+	if not FileAccess.file_exists("res://ci_out/.gdignore"):
+		var ig := FileAccess.open("res://ci_out/.gdignore", FileAccess.WRITE)
+		if ig != null:
+			ig.store_string("")
+			ig.close()
 	# Watchdog: the test must never hang a CI job. If it is still running after
 	# IN_GAME_CLOCK_LIMIT seconds it writes what it has and quits with an error.
 	var wd := Timer.new()

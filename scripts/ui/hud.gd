@@ -67,7 +67,9 @@ func hide_prompt() -> void:
 func show_toast(message: String, seconds: float = 3.2) -> void:
 	toast_label.text = message
 	toast_panel.visible = true
-	toast_panel.reset_size()
+	# NOTE: the panel keeps its fixed wide rect (anchors 0..1 with 280px insets)
+	# so the autowrapped label flows across the screen; calling reset_size() here
+	# would shrink it to one character wide.
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
 	toast_panel.modulate.a = 0.0

@@ -305,8 +305,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _capture_cooldown > 0.0:
 		_capture_cooldown = maxf(0.0, _capture_cooldown - delta)
-	if mode == Mode.PLAY or mode == Mode.PHOTO or mode == Mode.FOCUS_NOTE:
+	if mode == Mode.PLAY or mode == Mode.FOCUS_NOTE:
 		hud.set_corner_text("BLACKWOOD HOUSE  ·  THE STUDY  ·  %s" % _clock_string())
+	elif mode == Mode.PHOTO:
+		# the viewfinder draws its own top bar; keep the corner label out of its way
+		hud.set_corner_text("")
 
 
 func _clock_string() -> String:

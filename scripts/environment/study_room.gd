@@ -518,10 +518,11 @@ func _build_furniture() -> void:
 		_add_box(shelf, "Board%d" % i, Vector3(sw, 0.04, sd - 0.06), Vector3(0, shelf_ys[i], 0), shelf_wood)
 	_add_static_box(furn, "ShelfCol", Vector3(0.36, sh, sd), Vector3(-HALF_W + 0.18, sh * 0.5, 0.1))
 	# Books: rows of slim boxes with muted spines; deterministic pseudo-random sizes/colours
+	# Muted, dusty cloth-bound spines (desaturated so they sit in the room's palette).
 	var book_cols := [
-		Color(0.30, 0.13, 0.11), Color(0.16, 0.22, 0.17), Color(0.13, 0.16, 0.24), Color(0.32, 0.26, 0.15),
-		Color(0.22, 0.18, 0.14), Color(0.36, 0.30, 0.24), Color(0.17, 0.12, 0.10), Color(0.25, 0.20, 0.24),
-		Color(0.30, 0.27, 0.20), Color(0.12, 0.14, 0.16),
+		Color(0.25, 0.14, 0.12), Color(0.17, 0.21, 0.17), Color(0.14, 0.17, 0.21), Color(0.28, 0.23, 0.15),
+		Color(0.21, 0.18, 0.15), Color(0.30, 0.26, 0.21), Color(0.17, 0.13, 0.11), Color(0.23, 0.20, 0.21),
+		Color(0.26, 0.24, 0.19), Color(0.14, 0.15, 0.16),
 	]
 	var book_root := Node3D.new()
 	book_root.name = "Books"
