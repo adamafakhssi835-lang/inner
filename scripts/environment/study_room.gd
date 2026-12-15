@@ -360,7 +360,7 @@ func _build_door_and_corridor() -> void:
 	notice.position = Vector3(0.30, 1.46, HALF_D - 0.26)
 	door_root.add_child(notice)
 	_attach_area(notice, Vector3(0.30, 0.44, 0.22))
-	_add_quad(door_root, "NoticePaper", Vector2(0.26, 0.34), Vector3(0.30, 1.46, HALF_D - 0.045), _flat_mat("notice_paper", Color(0.78, 0.74, 0.62), 0.95), Vector3(0, 180, 0))
+	_add_quad(door_root, "NoticePaper", Vector2(0.26, 0.345), Vector3(0.30, 1.46, HALF_D - 0.045), _mat("notice_tex", "res://assets/textures/notice_paper.png", Vector2(1, 1), Color(0.86, 0.84, 0.80)), Vector3(0, 180, 0))
 
 	# --- Corridor stub beyond the door, so "outside the room" exists
 	var corr := Node3D.new()
@@ -669,6 +669,8 @@ func _build_desk_items() -> void:
 	archive_i.action_label = "Take"
 	archive_i.prompt_text = "Take the archive print"
 	archive_i.sound_file = "pickup_paper.wav"
+	archive_i.hide_on_take = true
+	archive_i.surface_evidence_id = "ev_archive_print"
 	archive_i.position = Vector3(0, 0.03, 0)
 	archive.add_child(archive_i)
 	_attach_area(archive_i, Vector3(0.36, 0.14, 0.36))
@@ -791,6 +793,8 @@ func _build_loose_finds() -> void:
 	photo_i.action_label = "Take"
 	photo_i.prompt_text = "Take the photograph taped under the ledge"
 	photo_i.sound_file = "pickup_paper.wav"
+	photo_i.hide_on_take = true
+	photo_i.surface_evidence_id = "ev_hallway_photo"
 	photo_i.position = Vector3(0, 0, 0.03)
 	photo.add_child(photo_i)
 	_attach_area(photo_i, Vector3(0.36, 0.3, 0.14))
@@ -873,11 +877,13 @@ func _build_lights() -> void:
 	sun.light_color = Color(0.72, 0.80, 0.92)
 	sun.light_energy = 1.18
 	sun.shadow_enabled = true
-	sun.shadow_bias = 0.06
-	sun.shadow_normal_bias = 1.2
+	sun.shadow_bias = 0.08
+	sun.shadow_normal_bias = 1.4
 	sun.shadow_blur = 2.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 14.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 9.0
+	sun.light_angular_distance = 1.6
+	sun.shadow_opacity = 0.82
 	sun.light_specular = 0.2
 	lights.add_child(sun)
 

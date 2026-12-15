@@ -407,7 +407,7 @@ var _verdict_title_text: String = ""
 
 
 func _inspect_choice(choice_id: String) -> void:
-	if _puzzle == null or _puzzle.solved:
+	if _puzzle == null:
 		return
 	if _ruled_out.has(choice_id):
 		return
@@ -432,6 +432,8 @@ func _neutral_observation(ch: Dictionary) -> String:
 
 func _toggle_accept(choice_id: String) -> void:
 	if _puzzle == null or _puzzle.solved or _ruled_out.has(choice_id):
+		return
+	if not _choice_rows.has(choice_id):
 		return
 	AudioManager.play("ui_click.wav", -8.0)
 	if _accepted.has(choice_id):

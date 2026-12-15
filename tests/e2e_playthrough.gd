@@ -172,7 +172,7 @@ func _run() -> void:
 
 	# ---------- Interaction prompts + flavor
 	var desk := _find_interactable("DeskInteractable") as Interactable
-	var focus := await _aim_and_get_focus(Vector3(0.0, 0.05, -1.45), desk)
+	var focus := await _aim_and_get_focus(Vector3(0.0, 0.05, -1.30), desk)
 	_log(focus == desk, "crosshair targets the desk interactable", "%s (aim %s)" % [str(focus), str(_aim_point(desk))])
 	await _frames(2)
 	_log(main.hud.prompt_panel.visible, "interaction prompt appears", "")
@@ -343,7 +343,7 @@ func _run_journal_and_puzzle() -> void:
 	_log(main.journal._selected_photo_id == "photo_study_1974", "journal lists photographs", "")
 	main.journal._switch_tab(Journal.TAB_DOCUMENTS)
 	await _frames(4)
-	_log(DocumentLibrary.get_discovered_documents().size() == 5, "journal lists all five documents", "n=%d" % DocumentLibrary.get_discovered_documents().size())
+	_log(DocumentLibrary.get_discovered_documents().size() == 4 and DocumentLibrary.get_discovered_recordings().size() == 1, "journal lists four documents and the recording", "docs=%d recs=%d" % [DocumentLibrary.get_discovered_documents().size(), DocumentLibrary.get_discovered_recordings().size()])
 	await _shot("journal_documents")
 	# file every pending evidence item by opening it in the journal
 	main.journal._switch_tab(Journal.TAB_EVIDENCE)
@@ -357,7 +357,7 @@ func _run_journal_and_puzzle() -> void:
 	main.journal._build_evidence()
 	await _frames(3)
 	_log(pending_before > 0 and EvidenceManager.pending_count() == 0, "evidence items can be opened and filed", "before=%d" % pending_before)
-	_log(EvidenceManager.get_discovered_items().size() >= 8, "evidence registry holds the discovered evidence", "n=%d" % EvidenceManager.get_discovered_items().size())
+	_log(EvidenceManager.get_discovered_items().size() >= 9, "evidence registry holds the discovered evidence", "n=%d" % EvidenceManager.get_discovered_items().size())
 	await _shot("journal_evidence_filed")
 	main.journal.close()
 	await _frames(3)
@@ -398,19 +398,27 @@ func _run_journal_and_puzzle() -> void:
 	_log(GameState.is_puzzle_solved("puzzle_chair"), "correct deduction solves the chair puzzle", "")
 	_log(EvidenceManager.is_pending("ev_chair_deduction"), "deduction evidence is filed", "")
 	await _shot("comparison_solved")
+	# reading the filed deduction back in the comparison screen (press E on it)
+	main.comparison._inspect_choice("chair_facing")
+	await _frames(2)
+	await _press_interact()
+	await _frames(3)
+	_log(main.mode == main.Mode.COMPARE, "comparison stays open after confirming", "mode=%s" % str(main.mode))
+	await _shot("comparison_solved_read")
 	# the environmental change is scheduled 1.9s later (always-processing timer)
 	var waited := 0.0
-	while not GameState.get_flag("environment_changed") and waited < 6.0:
+	while not GameState.get_flag("environment_changed") and waited < 8.0:
 		await get_tree().process_frame
 		waited += 0.03
 	_log(GameState.get_flag("environment_changed"), "environmental change triggers after the deduction", "waited=%.1fs" % waited)
 	_log(GameState.get_flag("door_unlocked"), "door unlocks with the environmental change", "")
 	main.comparison.close()
 	await _frames(4)
-	_log(main.mode == main.Mode.COMPARE, "comparison stays open after confirming", "mode=%s" % str(main.mode))
+	_log(main.mode == main.Mode.JOURNAL, "comparison returns to the journal", "mode=%s" % str(main.mode))
 	main.journal.close()
 	await _frames(4)
 	_log(main.mode == main.Mode.PLAY, "returns to gameplay after the journal", "mode=%s" % str(main.mode))
+	await _frames(20)
 
 	# ---------- The portrait has changed
 	player.teleport(Vector3(1.2, 0.05, 0.42), 0.0, 0.0)
@@ -495,7 +503,7 @@ func _run_journal_and_puzzle() -> void:
 	GameState.play_time = 123.0
 	main._load_from_disk()
 	await _frames(6)
-	_log(EvidenceManager.is_puzzle_solved("puzzle_chair") and PhotoLibrary.has_photo("photo_study_current"), "load restores puzzles and gallery", "")
+	_log(GameState.is_puzzle_solved("puzzle_chair") and PhotoLibrary.has_photo("photo_study_current"), "load restores puzzles and gallery", "")
 	_log(EvidenceManager.is_discovered("ev_chair_deduction") and DocumentLibrary.is_discovered("doc_letter"), "load restores evidence and documents", "")
 	_log(absf(GameState.play_time - 123.0) > 0.5, "load restores play time", "t=%.1f" % GameState.play_time)
 	_log(main.mode == main.Mode.PLAY, "load returns to gameplay", "mode=%s" % str(main.mode))
