@@ -304,7 +304,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if _capture_cooldown > 0.0:
-		_capture_cooldown = max(0.0, _capture_cooldown - delta)
+		_capture_cooldown = maxf(0.0, _capture_cooldown - delta)
 	if mode == Mode.PLAY or mode == Mode.PHOTO or mode == Mode.FOCUS_NOTE:
 		hud.set_corner_text("BLACKWOOD HOUSE  ·  THE STUDY  ·  %s" % _clock_string())
 

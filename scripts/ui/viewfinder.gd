@@ -30,10 +30,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if _flash > 0.0:
-		_flash = max(0.0, _flash - delta * 3.2)
+		_flash = maxf(0.0, _flash - delta * 3.2)
 		queue_redraw()
 	if _pulse > 0.0:
-		_pulse = max(0.0, _pulse - delta * 1.8)
+		_pulse = maxf(0.0, _pulse - delta * 1.8)
 	elif active:
 		queue_redraw()
 

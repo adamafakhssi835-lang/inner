@@ -82,7 +82,7 @@ static func make_panel_style(bg: Color = COL_PANEL, border: Color = COL_BORDER_S
 
 
 static func format_time_seconds(total_seconds: float) -> String:
-	var s := int(max(0.0, total_seconds))
+	var s := int(maxf(0.0, total_seconds))
 	var m := s / 60
 	var r := s % 60
 	return "%d:%02d" % [m, r]

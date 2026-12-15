@@ -168,9 +168,9 @@ func _update_head_bob(delta: float) -> void:
 	if planar_speed > 0.3 and is_on_floor():
 		_bob_time += delta * planar_speed * 2.6
 		var offset := sin(_bob_time * 2.0) * HEAD_BOB_AMOUNT
-		head.position.y = lerp(head.position.y, _base_eye_y + offset, 1.0 - exp(-12.0 * delta))
+		head.position.y = lerpf(head.position.y, _base_eye_y + offset, 1.0 - exp(-12.0 * delta))
 	else:
-		head.position.y = lerp(head.position.y, _base_eye_y, 1.0 - exp(-10.0 * delta))
+		head.position.y = lerpf(head.position.y, _base_eye_y, 1.0 - exp(-10.0 * delta))
 
 
 func _process(delta: float) -> void:
