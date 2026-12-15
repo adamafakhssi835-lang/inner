@@ -429,10 +429,11 @@ func _show_focus_note(title: String, lines: Array[String]) -> void:
 
 
 func _refresh_focus_visuals() -> void:
-	# Keep the "more lines" hint neat when several observation lines exist.
+	# The observation note carries its own "[E] continue / [E] close" hint; the
+	# HUD prompt is hidden while a note is open so the two never overlap.
 	if mode == Mode.FOCUS_NOTE:
+		hud.hide_prompt()
 		hud.set_companion_hidden(true)
-		hud.show_prompt("Continue" if _focus_index < _focus_lines.size() - 1 else "Close", _focus_title, "E")
 
 
 func _advance_focus_note() -> void:
@@ -590,11 +591,11 @@ func _on_reader_closed(record: DocumentRecord) -> void:
 		if EvidenceManager.is_pending(record.evidence_id):
 			_say("Evidence surfaced — open the journal [TAB] to read and file it.", 3.6)
 	if _overlay_return_mode == Mode.JOURNAL:
+		if record != null and DocumentLibrary.is_discovered(record.id):
+			journal._selected_doc_id = record.id
 		mode = Mode.JOURNAL
 		journal.visible = true
 		journal.open(Journal.TAB_DOCUMENTS)
-		if journal._selected_doc_id == "" and record != null:
-			journal._selected_doc_id = record.id
 		_set_mode(Mode.JOURNAL)
 	else:
 		_set_mode(Mode.PLAY)

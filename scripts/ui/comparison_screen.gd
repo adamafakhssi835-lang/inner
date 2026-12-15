@@ -92,8 +92,6 @@ func open_puzzle(puzzle: PuzzleDefinition) -> void:
 func _open_screen() -> void:
 	_open = true
 	visible = true
-	_verdict_title.text = ""
-	_verdict_body.text = ""
 	_shown_verdict = ""
 	_shown_verdict_is_error = false
 	AudioManager.play("ui_open.wav", -6.0)

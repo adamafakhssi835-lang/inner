@@ -344,7 +344,7 @@ func _build_door_and_corridor() -> void:
 	# Door interactable (covers the doorway)
 	door = DoorInteractable.new()
 	door.name = "StudyDoor"
-	door.position = Vector3(0, 1.05, HALF_D + 0.12)
+	door.position = Vector3(0, 1.05, HALF_D - 0.20)
 	door.pivot_path = NodePath("../Pivot")
 	door.enabled = true
 	door_root.add_child(door)
@@ -357,10 +357,10 @@ func _build_door_and_corridor() -> void:
 	notice.data_id = "doc_notice"
 	notice.action_label = "Read"
 	notice.prompt_text = "Notice pinned inside the door"
-	notice.position = Vector3(0.36, 1.48, HALF_D - 0.04)
+	notice.position = Vector3(0.30, 1.46, HALF_D - 0.26)
 	door_root.add_child(notice)
-	_attach_area(notice, Vector3(0.42, 0.5, 0.12))
-	_add_quad(door_root, "NoticePaper", Vector2(0.28, 0.36), Vector3(0.36, 1.48, HALF_D - 0.012), _flat_mat("notice_paper", Color(0.78, 0.74, 0.62), 0.95), Vector3(0, 180, 0))
+	_attach_area(notice, Vector3(0.30, 0.44, 0.22))
+	_add_quad(door_root, "NoticePaper", Vector2(0.26, 0.34), Vector3(0.30, 1.46, HALF_D - 0.045), _flat_mat("notice_paper", Color(0.78, 0.74, 0.62), 0.95), Vector3(0, 180, 0))
 
 	# --- Corridor stub beyond the door, so "outside the room" exists
 	var corr := Node3D.new()
@@ -428,21 +428,21 @@ func _build_furniture() -> void:
 	# Desk interactable (flavour + hint about the camera)
 	var desk_i := FlavorInteractable.new()
 	desk_i.name = "DeskInteractable"
-	desk_i.position = Vector3(0, 0.72, -2.62)
+	desk_i.position = Vector3(0, 0.44, -2.66)
 	desk_i.action_label = "Inspect"
 	desk_i.prompt_text = "Examine the writing desk"
 	desk_i.text = "A heavy writing desk, cold to the touch. The drawers are empty except for one archive print. The dust on the top has been disturbed in the shape of a camera stand."
 	desk_i.evidence_id = ""
 	desk_i.sound_file = ""
 	furn.add_child(desk_i)
-	_attach_area(desk_i, Vector3(1.7, 0.5, 0.22))
+	_attach_area(desk_i, Vector3(1.5, 0.44, 0.2))
 
 	# Reading lamp (green shade) emitting a warm pool of light on the desk
 	var lamp_x := 0.52
 	var lamp_z := -3.08
 	_add_cylinder(furn, "LampBase", 0.085, 0.11, 0.035, Vector3(lamp_x, 0.80, lamp_z), _flat_mat("lamp_base", Color(0.20, 0.16, 0.10), 0.4))
 	_add_cylinder(furn, "LampStem", 0.014, 0.014, 0.34, Vector3(lamp_x, 0.97, lamp_z), _flat_mat("lamp_stem", Color(0.22, 0.18, 0.11), 0.4), Vector3.ZERO, 8)
-	_add_cylinder(furn, "LampShade", 0.07, 0.17, 0.15, Vector3(lamp_x, 1.17, lamp_z + 0.03), _flat_mat("lamp_shade", Color(0.10, 0.32, 0.20), 0.6, Color(0.25, 0.62, 0.38), 0.55))
+	_add_cylinder(furn, "LampShade", 0.07, 0.17, 0.15, Vector3(lamp_x, 1.17, lamp_z + 0.03), _flat_mat("lamp_shade", Color(0.07, 0.24, 0.15), 0.55, Color(0.16, 0.44, 0.27), 0.38))
 	# --- Old analog camera prop on the desk
 	var cam := Node3D.new()
 	cam.name = "AnalogCameraProp"
@@ -457,13 +457,13 @@ func _build_furniture() -> void:
 	_add_cylinder(cam, "Winder", 0.022, 0.022, 0.02, Vector3(0.075, 0.16, 0.0), _flat_mat("cam_chrome", Color(0.52, 0.52, 0.50), 0.35), Vector3(0, 0, 0), 10)
 	var cam_i := FlavorInteractable.new()
 	cam_i.name = "CameraPropInteractable"
-	cam_i.position = Vector3(0.16, 0.90, -3.04)
+	cam_i.position = Vector3(0.14, 0.90, -2.72)
 	cam_i.action_label = "Examine"
 	cam_i.prompt_text = "Examine the old camera"
 	cam_i.text = "A 35mm rangefinder, older than the house's wiring. There is still film in it. [F] raises a camera in this room — aim at a subject and press [SPACE] or the left mouse button to take an exposure."
 	cam_i.sound_file = "ui_click.wav"
 	furn.add_child(cam_i)
-	_attach_area(cam_i, Vector3(0.34, 0.3, 0.26))
+	_attach_area(cam_i, Vector3(0.3, 0.3, 0.4))
 
 	# --- Chair: faces the desk and window (turned away from the door), matching the 1974 print
 	var chair := Node3D.new()
@@ -671,12 +671,12 @@ func _build_desk_items() -> void:
 	archive_i.sound_file = "pickup_paper.wav"
 	archive_i.position = Vector3(0, 0.03, 0)
 	archive.add_child(archive_i)
-	_attach_area(archive_i, Vector3(0.40, 0.14, 0.34))
+	_attach_area(archive_i, Vector3(0.36, 0.14, 0.36))
 
 	# The unsigned letter (doc_letter)
 	var letter := Node3D.new()
 	letter.name = "LetterOnDesk"
-	letter.position = Vector3(0.42, 0.784, -2.74)
+	letter.position = Vector3(0.48, 0.784, -2.78)
 	letter.rotation_degrees = Vector3(0, -20, 0)
 	items.add_child(letter)
 	_add_box(letter, "LetterPaper", Vector3(0.21, 0.006, 0.29), Vector3(0, 0, 0), paper_white, Vector3.ZERO, false)
@@ -690,7 +690,7 @@ func _build_desk_items() -> void:
 	letter_i.sound_file = "pickup_paper.wav"
 	letter_i.position = Vector3(0, 0.03, 0)
 	letter.add_child(letter_i)
-	_attach_area(letter_i, Vector3(0.34, 0.16, 0.40))
+	_attach_area(letter_i, Vector3(0.32, 0.16, 0.42))
 
 
 func _photo_material(tex_path: String) -> StandardMaterial3D:
@@ -725,7 +725,7 @@ func _build_shelf_items() -> void:
 	ledger_i.prompt_text = "Read the surveyor's ledger"
 	ledger_i.sound_file = "pickup_paper.wav"
 	ledger.add_child(ledger_i)
-	_attach_area(ledger_i, Vector3(0.2, 0.36, 0.46), Vector3(0.26, 0.05, 0))
+	_attach_area(ledger_i, Vector3(0.36, 0.36, 0.46), Vector3(0.42, 0.05, 0))
 
 	# Coroner's slip on the 4th shelf (row 3), in the gap around local z 0.44..0.82
 	var slip := Node3D.new()
@@ -742,7 +742,7 @@ func _build_shelf_items() -> void:
 	slip_i.prompt_text = "Read the coroner's slip"
 	slip_i.sound_file = "pickup_paper.wav"
 	slip.add_child(slip_i)
-	_attach_area(slip_i, Vector3(0.2, 0.4, 0.44), Vector3(0.24, 0.04, 0))
+	_attach_area(slip_i, Vector3(0.36, 0.4, 0.44), Vector3(0.42, 0.04, 0))
 
 	# Recorder pickup (audio recording) on the 2nd shelf (row 1)
 	var rec_i := ReadableInteractable.new()
@@ -751,10 +751,10 @@ func _build_shelf_items() -> void:
 	rec_i.data_id = "rec_reel4"
 	rec_i.action_label = "Listen"
 	rec_i.prompt_text = "Play the wire recording"
-	rec_i.position = Vector3(sx + 0.26, 0.68, -0.27)
+	rec_i.position = Vector3(sx + 0.42, 0.68, -0.27)
 	rec_i.sound_file = "paper_rattle.wav"
 	items.add_child(rec_i)
-	_attach_area(rec_i, Vector3(0.2, 0.3, 0.46))
+	_attach_area(rec_i, Vector3(0.36, 0.3, 0.46))
 
 	# Bookshelf flavour interactable (shelf frame)
 	var shelf_i := FlavorInteractable.new()

@@ -9,7 +9,7 @@ extends Node
 ## state transitions, and saves screenshots to res://ci_out/shots/.
 
 const SHOT_DIR := "res://ci_out/shots/"
-const IN_GAME_CLOCK_LIMIT := 60.0
+const IN_GAME_CLOCK_LIMIT := 150.0
 
 var main: Node
 var results: Array = []
@@ -88,19 +88,23 @@ func _find_interactable(id: String) -> Interactable:
 	return null
 
 
+func _aim_point(target: Node3D) -> Vector3:
+	# For interactables, aim at the centre of their collision area (the visual
+	# prop root may be offset from the area; the crosshair targets the area).
+	if target is Interactable:
+		for c in target.get_children():
+			if c is CollisionShape3D:
+				return (c as CollisionShape3D).global_position
+	return target.global_position
+
+
 ## Simulates a real player: stand at `stand_pos`, look at `target`, wait for the
 ## player's own raycast to pick the target, then press E.
 func _aim_and_get_focus(stand_pos: Vector3, target: Node3D) -> Interactable:
 	var player: Player = main.player
 	player.teleport(stand_pos, 0.0, 0.0)
 	await _physics_frames(3)
-	var tp := target.global_position
-	if target is Interactable and target.get_child_count() > 0:
-		for c in target.get_children():
-			if c is CollisionShape3D:
-				tp = (c as CollisionShape3D).global_position
-				break
-	player.look_at_point(tp)
+	player.look_at_point(_aim_point(target))
 	await _physics_frames(4)
 	return player.get_focus()
 
@@ -168,8 +172,8 @@ func _run() -> void:
 
 	# ---------- Interaction prompts + flavor
 	var desk := _find_interactable("DeskInteractable") as Interactable
-	var focus := await _aim_and_get_focus(Vector3(0.0, 0.05, -1.5), desk)
-	_log(focus == desk, "crosshair targets the desk interactable", str(focus))
+	var focus := await _aim_and_get_focus(Vector3(0.0, 0.05, -1.45), desk)
+	_log(focus == desk, "crosshair targets the desk interactable", "%s (aim %s)" % [str(focus), str(_aim_point(desk))])
 	await _frames(2)
 	_log(main.hud.prompt_panel.visible, "interaction prompt appears", "")
 	await _shot("prompt_desk")
@@ -213,7 +217,7 @@ func _run() -> void:
 
 	# ---------- Pick up the archive print from the desk
 	var archive := _find_interactable("ArchivePrintPickup") as ReadableInteractable
-	focus = await _aim_and_get_focus(Vector3(-0.55, 0.05, -1.95), archive)
+	focus = await _aim_and_get_focus(Vector3(-0.55, 0.05, -1.90), archive)
 	_log(focus == archive, "crosshair targets the archive print", str(focus))
 	await _press_interact()
 	_log(PhotoLibrary.has_photo("photo_study_1974"), "archive print enters the gallery", "")

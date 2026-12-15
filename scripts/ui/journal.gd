@@ -247,7 +247,7 @@ func _show_photo_detail(rec: PhotoRecord) -> void:
 	tr.texture = tex
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.custom_minimum_size = Vector2(470, 352)
+	tr.custom_minimum_size = Vector2(440, 330)
 	frame.add_child(tr)
 	v.add_child(UiTheme.title_label(rec.name, 21, GameSettings.COL_ACCENT))
 	var loc := "Location: " + (rec.location if rec.location != "" else "—")
@@ -256,32 +256,32 @@ func _show_photo_detail(rec: PhotoRecord) -> void:
 	v.add_child(UiTheme.body_label(loc, 13, GameSettings.COL_TEXT_FAINT))
 	var desc := UiTheme.body_label(rec.description, 15, GameSettings.COL_TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(470, 0)
+	desc.custom_minimum_size = Vector2(440, 0)
 	v.add_child(desc)
 	# Actions: mark COMPARE A / COMPARE B
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
 	if _marked_left_id == rec.id:
-		var b := UiTheme.button("MARKED  A  [clear]", Vector2(190, 38), 13)
+		var b := UiTheme.button("A  ✓", Vector2(104, 36), 13)
 		b.pressed.connect(func() -> void: _toggle_mark(rec.id, "A"))
 		row.add_child(b)
 	else:
-		var b2 := UiTheme.button("COMPARE  A", Vector2(140, 38), 13)
+		var b2 := UiTheme.button("COMPARE  A", Vector2(124, 36), 13)
 		b2.disabled = _marked_right_id == rec.id
 		b2.pressed.connect(func() -> void: _toggle_mark(rec.id, "A"))
 		row.add_child(b2)
 	if _marked_right_id == rec.id:
-		var b3 := UiTheme.button("MARKED  B  [clear]", Vector2(190, 38), 13)
+		var b3 := UiTheme.button("B  ✓", Vector2(104, 36), 13)
 		b3.pressed.connect(func() -> void: _toggle_mark(rec.id, "B"))
 		row.add_child(b3)
 	else:
-		var b4 := UiTheme.button("COMPARE  B", Vector2(140, 38), 13)
+		var b4 := UiTheme.button("COMPARE  B", Vector2(124, 36), 13)
 		b4.disabled = _marked_left_id == rec.id
 		b4.pressed.connect(func() -> void: _toggle_mark(rec.id, "B"))
 		row.add_child(b4)
 	row.add_child(UiTheme.spacer())
-	var open_btn := UiTheme.button("OPEN COMPARISON  →", Vector2(210, 38), 13)
+	var open_btn := UiTheme.button("OPEN  →", Vector2(150, 36), 13)
 	open_btn.disabled = _marked_left_id == "" or _marked_right_id == ""
 	open_btn.pressed.connect(_on_compare_pressed)
 	row.add_child(open_btn)

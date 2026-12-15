@@ -21,6 +21,12 @@ var _blocked_tween: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Dark outline so HUD text stays legible over bright or light surfaces.
+	for path in ["Root/CornerLabel", "Root/PromptPanel/PromptRow/KeyLabel", "Root/PromptPanel/PromptRow/ActionLabel", "Root/PromptPanel/PromptRow/TextLabel", "Root/ToastPanel/ToastLabel", "Root/BlockedLabel"]:
+		var l := get_node_or_null(path) as Label
+		if l != null and l.label_settings != null:
+			l.label_settings.outline_size = 4
+			l.label_settings.outline_color = Color(0.02, 0.02, 0.025, 0.85)
 	visible = false
 	prompt_panel.visible = false
 	toast_panel.modulate.a = 0.0
