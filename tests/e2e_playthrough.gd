@@ -22,6 +22,18 @@ var _failed: int = 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHOT_DIR))
+	# Watchdog: the test must never hang a CI job. If it is still running after
+	# IN_GAME_CLOCK_LIMIT seconds it writes what it has and quits with an error.
+	var wd := Timer.new()
+	wd.one_shot = true
+	wd.wait_time = IN_GAME_CLOCK_LIMIT
+	wd.process_mode = Node.PROCESS_MODE_ALWAYS
+	wd.timeout.connect(func() -> void:
+		_log(false, "watchdog", "playthrough exceeded %.0fs of game clock" % IN_GAME_CLOCK_LIMIT)
+		_finish()
+	)
+	add_child(wd)
+	wd.start()
 	call_deferred("_run")
 
 
@@ -108,6 +120,7 @@ func _press_interact() -> void:
 
 
 func _run() -> void:
+	print("E2E BEGIN")
 	await _frames(10)
 	await _load_main()
 	var player: Player = main.player

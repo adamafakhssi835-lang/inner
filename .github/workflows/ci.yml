@@ -48,7 +48,7 @@ jobs:
       - name: End-to-end playthrough (xvfb + llvmpipe)
         run: |
           set +e
-          xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn > ci_out/e2e.log 2>&1
+          timeout -k 5 240 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn > ci_out/e2e.log 2>&1
           echo "e2e exit code: $?" | tee ci_out/e2e_exit.log
           grep -E "E2E (PASS|FAIL|SUMMARY|SHOT)" ci_out/e2e.log | head -120
           echo "--- script errors (if any)"
