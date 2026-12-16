@@ -1,0 +1,18 @@
+{
+  "id": "doc_blueprint",
+  "title": "SURVEY BLUEPRINT — FIRST FLOOR",
+  "doc_type": "blueprint",
+  "subtitle": "Receiver's Office, sheet 2 of 3 — propped above the entrance table",
+  "evidence_id": "ev_blueprint",
+  "paper": "pale",
+  "image_path": "res://assets/textures/blueprint_floor1.png",
+  "body": [
+    "BLACKWOOD HOUSE — FIRST FLOOR SURVEY. Sheet 2 of 3. Not to scale.",
+    "",
+    "Rooms shown: MAIN HALL, ENTRANCE, FAMILY ROOM, PHOTO STUDY — and between them a room with no name, marked only with its number.",
+    "",
+    "Surveyor's note: Room 17 is not listed in the rate book. There is a doorway to it from the hall, at the north wall, left of the radiator. Sealed 1974."
+  ],
+  "signature": "— Office of the Receiver",
+  "handwritten": ""
+}

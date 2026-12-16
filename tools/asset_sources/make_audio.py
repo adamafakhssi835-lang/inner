@@ -190,3 +190,52 @@ def make_paper_rattle():
     write_wav("paper_rattle.wav", norm(x, 0.4))
 
 make_ambience(); make_wind(); make_shutter(); make_steps(); make_paper(); make_door(); make_cue(); make_clock_tick(); make_ui(); make_knock(); make_whoosh(); make_paper_rattle()
+
+
+# --- Chapter 01 cues (all original, synthesized) -----------------------------
+
+def make_capture_cue():
+    """Quiet two-note confirmation when a key exposure is taken."""
+    n = int(0.9 * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for at, f, amp in [(0.0, 392.0, 0.5), (0.16, 523.25, 0.42)]:
+        m = int(0.6 * SR); tt = np.arange(m) / SR
+        tone = np.sin(2 * math.pi * f * tt) + 0.35 * np.sin(2 * math.pi * f * 2.01 * tt) * np.exp(-tt * 9)
+        env = np.exp(-tt * 5.5) * np.clip(tt * 90, 0, 1)
+        i0 = int(at * SR); x[i0:i0 + m] += tone * env * amp
+    write_wav("capture_cue.wav", norm(lowpass_fast(x, 2600), 0.42))
+
+def make_whisper_swell():
+    """Low airy swell when the hidden passage reveals itself. No voice."""
+    n = int(2.6 * SR); t = np.arange(n) / SR
+    noise = rng.normal(0, 1, n)
+    air = bandpass_fast(noise, 220, 1100, order=2)
+    shape = np.sin(np.pi * t / 2.6) ** 1.6
+    drift = 0.6 + 0.4 * np.sin(t * 2.1)
+    x = air * shape * drift * 0.8
+    low = np.sin(2 * math.pi * 58 * t) * shape * 0.25
+    write_wav("whisper_swell.wav", norm(x + low, 0.5))
+
+def make_latch():
+    """Small iron latch / hook sliding back on the hidden wall panel."""
+    n = int(0.7 * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    m = int(0.09 * SR); tt = np.arange(m) / SR
+    click = lowpass_fast(rng.normal(0, 1, m) * np.exp(-tt * 60), 2800) * 0.9
+    x[:m] += click
+    scrape = bandpass_fast(rng.normal(0, 1, n), 600, 2400, order=2) * np.exp(-t * 9) * np.clip(t * 30, 0, 1) * 0.35
+    thunk = np.sin(2 * math.pi * 74 * t) * np.exp(-((t - 0.34) ** 2) * 900) * 0.8
+    write_wav("latch.wav", norm(x + scrape + thunk, 0.62))
+
+def make_recorder_click():
+    """Mechanical play click for the archive recorder."""
+    n = int(0.28 * SR); t = np.arange(n) / SR
+    x = np.zeros(n)
+    for at, amp, f in [(0.0, 0.8, 1.2), (0.07, 0.5, 0.9)]:
+        m = int(0.03 * SR); tt = np.arange(m) / SR
+        c = lowpass_fast(rng.normal(0, 1, m) * np.exp(-tt * 170 * f), 4200) * amp
+        i0 = int(at * SR); x[i0:i0 + m] += c
+    x += np.sin(2 * math.pi * 120 * t) * np.exp(-t * 40) * 0.35
+    write_wav("recorder_click.wav", norm(x, 0.55))
+
+make_capture_cue(); make_whisper_swell(); make_latch(); make_recorder_click()

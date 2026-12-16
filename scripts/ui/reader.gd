@@ -27,7 +27,7 @@ func is_open() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open:
 		return
-	if event.is_action_pressed("interact") or event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+	if event.is_action_pressed("interact") or event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("journal") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		get_viewport().set_input_as_handled()
 		close()
 
@@ -68,8 +68,12 @@ func _paper_colors(kind: String) -> Array:
 	match kind:
 		"notice":
 			return [Color(0.80, 0.76, 0.65), Color(0.16, 0.14, 0.11), Color(0.36, 0.33, 0.27), Color(0.62, 0.58, 0.48)]
-		"ledger":
+		"ledger", "card":
 			return [Color(0.74, 0.70, 0.58), Color(0.17, 0.15, 0.12), Color(0.40, 0.36, 0.29), Color(0.58, 0.54, 0.43)]
+		"file":
+			return [Color(0.70, 0.62, 0.44), Color(0.15, 0.13, 0.10), Color(0.36, 0.32, 0.24), Color(0.52, 0.45, 0.30)]
+		"blueprint":
+			return [Color(0.12, 0.20, 0.32), Color(0.84, 0.90, 0.94), Color(0.60, 0.72, 0.82), Color(0.30, 0.42, 0.56)]
 		_:
 			return [Color(0.76, 0.74, 0.68), Color(0.17, 0.15, 0.13), Color(0.38, 0.36, 0.31), Color(0.60, 0.58, 0.52)]
 
@@ -106,6 +110,19 @@ func _build_document() -> void:
 	sep.color = cols[2]
 	sep.custom_minimum_size = Vector2(0, 1)
 	v.add_child(sep)
+	# optional illustration (e.g. the survey blueprint)
+	if _record.image_path != "":
+		var tex_path := _record.image_path
+		if ResourceLoader.exists(tex_path):
+			var img_frame := PanelContainer.new()
+			img_frame.add_theme_stylebox_override("panel", GameSettings.make_panel_style(Color(0.03, 0.03, 0.04, 1.0), cols[2], 1, 4))
+			v.add_child(img_frame)
+			var tr := TextureRect.new()
+			tr.texture = load(tex_path) as Texture2D
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(520, 330)
+			img_frame.add_child(tr)
 	# body lines
 	for i in _record.body.size():
 		var line := _record.body[i]

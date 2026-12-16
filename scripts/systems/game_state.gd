@@ -1,19 +1,30 @@
 extends Node
 ## Autoload: the investigation's state machine.
-## Owns world flags, puzzle progress, play time and save/load. World objects and
-## UI listen to its signals instead of polling. Nothing here is tied to a scene.
+## Owns world flags, visited areas, puzzle progress, play time and save/load.
+## World objects and UI listen to its signals instead of polling. Nothing here
+## is tied to a scene.
 
 signal flag_changed(flag: String, value: bool)
 signal puzzle_solved(puzzle_id: String)
 signal puzzle_progress_changed(puzzle_id: String)
-signal environment_changed()
-signal door_unlocked()
-signal game_completed()
+signal area_changed(area_id: String)
+signal room17_opened()
 signal save_completed(ok: bool)
 signal load_completed(ok: bool)
 signal toast(message: String)
+signal chapter_completed()
 
 const PUZZLE_DIR := "res://data/puzzles/"
+
+## Ordered area ids of Chapter 01 (Entrance → Main Hall → Photography Study → Family Room → Room 17).
+const AREAS: Array[String] = ["entrance", "main_hall", "photo_study", "family_room", "room17"]
+const AREA_NAMES := {
+	"entrance": "THE ENTRANCE",
+	"main_hall": "THE MAIN HALL",
+	"photo_study": "THE PHOTOGRAPHY STUDY",
+	"family_room": "THE FAMILY ROOM",
+	"room17": "ROOM 17",
+}
 
 # --- World flags -------------------------------------------------------------
 var flags: Dictionary = {}
@@ -25,6 +36,8 @@ var puzzles: Dictionary = {}   # id -> PuzzleDefinition
 var play_time: float = 0.0
 var session_active: bool = false
 var intro_pending: bool = true
+## Area the player is currently standing in (one of AREAS).
+var current_area: String = "entrance"
 ## Set by main.gd when a game (new or loaded) starts; used for save metadata.
 var last_saved_at: String = ""
 ## Survives a scene reload: "title" | "new" | "load" | "continue".
@@ -52,17 +65,34 @@ func set_flag(flag: String, value: bool = true) -> void:
 		return
 	flags[flag] = value
 	flag_changed.emit(flag, value)
-	if flag == "environment_changed" and value:
-		environment_changed.emit()
-	if flag == "door_unlocked" and value:
-		door_unlocked.emit()
-	if flag == "game_completed" and value:
+	if flag == "room17_open" and value:
+		room17_opened.emit()
+	if flag == "chapter_completed" and value:
 		session_active = false
-		game_completed.emit()
+		chapter_completed.emit()
 
 
 func clear_flags() -> void:
 	flags.clear()
+
+
+# --- Areas -------------------------------------------------------------------
+
+## Records that the player has entered an area. Emits area_changed when the
+## area actually changes and sets the visited_<area> flag.
+func set_area(area_id: String) -> void:
+	if area_id == "":
+		return
+	if AREAS.has(area_id):
+		flags["visited_" + area_id] = true
+	if area_id == current_area:
+		return
+	current_area = area_id
+	area_changed.emit(area_id)
+
+
+func has_visited(area_id: String) -> bool:
+	return get_flag("visited_" + area_id)
 
 
 # --- Puzzles -----------------------------------------------------------------
@@ -103,15 +133,15 @@ func is_puzzle_solved(id: String) -> bool:
 	return p != null and p.solved
 
 
-## A comparison puzzle is available when its left photograph exists in the
-## gallery and (if unlocked by capture) the player has an exposure for the right slot.
+## A comparison puzzle is available when both of its photographs exist in the
+## gallery (the right side of a capture-based puzzle only exists once the
+## player has taken that exposure).
 func is_puzzle_available(puzzle: PuzzleDefinition) -> bool:
 	if puzzle == null:
 		return false
 	if not PhotoLibrary.has_photo(puzzle.left_id):
 		return false
 	if puzzle.locked_right:
-		# The right photograph is a capture point: unlocked when the player has shot it.
 		return _has_capture_for_photo(puzzle.right_id)
 	return PhotoLibrary.has_photo(puzzle.right_id)
 
@@ -134,6 +164,14 @@ func get_available_puzzles(include_solved: bool = true) -> Array[PuzzleDefinitio
 	return out
 
 
+func solved_puzzle_count() -> int:
+	var n := 0
+	for p in puzzles.values():
+		if (p as PuzzleDefinition).solved:
+			n += 1
+	return n
+
+
 func get_puzzle_for_choice(choice_id: String) -> String:
 	for p in puzzles.values():
 		if not p.get_choice(choice_id).is_empty():
@@ -142,7 +180,7 @@ func get_puzzle_for_choice(choice_id: String) -> String:
 
 
 ## Records an attempt against a choice. Returns a result dictionary:
-## { correct, verdict, evidence_id, reaction, solved, already_solved, choice }
+## { correct, verdict, evidence_id, reaction, solved, already_solved, choice, attempts }
 func submit_choice(puzzle_id: String, choice_id: String) -> Dictionary:
 	var p: PuzzleDefinition = puzzles.get(puzzle_id, null)
 	if p == null:
@@ -173,8 +211,6 @@ func submit_choice(puzzle_id: String, choice_id: String) -> Dictionary:
 	return result
 
 
-## Reverts an accepted choice (used when the player changes their mind before
-## confirming the deduction in the comparison screen).
 func is_choice_correct(puzzle_id: String, choice_id: String) -> bool:
 	var p: PuzzleDefinition = puzzles.get(puzzle_id, null)
 	if p == null:
@@ -197,6 +233,7 @@ func start_new_session() -> void:
 	play_time = 0.0
 	intro_pending = true
 	last_saved_at = ""
+	current_area = "entrance"
 	EvidenceManager.reset()
 	PhotoLibrary.reset()
 	DocumentLibrary.reset()
@@ -208,11 +245,16 @@ func reset_all() -> void:
 	start_new_session()
 
 
-## Player left through the study door: prototype complete.
-func complete_game() -> void:
-	if get_flag("game_completed"):
+## Chapter 01 ends when the player closes the file at the end of Room 17.
+func complete_chapter() -> void:
+	if get_flag("chapter_completed"):
 		return
-	set_flag("game_completed", true)
+	set_flag("chapter_completed", true)
+
+
+## Kept for compatibility with the Phase 1 API.
+func complete_game() -> void:
+	complete_chapter()
 
 
 # --- Save / load -------------------------------------------------------------
@@ -235,7 +277,8 @@ func get_save_summary() -> Dictionary:
 
 
 ## Writes the whole investigation to disk. `player_transform` and `world_state`
-## are scene facts supplied by main.gd (where the player stood, what the room looks like).
+## are scene facts supplied by main.gd (where the player stood, which area they
+## were in, what the room looks like).
 func save_game(player_transform: Transform3D, world_state: Dictionary = {}) -> bool:
 	var puzzle_state: Dictionary = {}
 	for id in puzzles.keys():
@@ -246,6 +289,7 @@ func save_game(player_transform: Transform3D, world_state: Dictionary = {}) -> b
 		"saved_at": Time.get_datetime_string_from_system(false, true),
 		"play_time": play_time,
 		"flags": flags.duplicate(),
+		"area": current_area,
 		"puzzles": puzzle_state,
 		"evidence": EvidenceManager.export_state(),
 		"photos": PhotoLibrary.export_state(),
@@ -288,19 +332,23 @@ func apply_save(data: Dictionary) -> Dictionary:
 	if data.is_empty():
 		load_completed.emit(false)
 		return {}
+	var saved_evidence: Variant = data.get("evidence", {})
 	start_new_session()
 	intro_pending = false
 	session_active = true
 	play_time = float(data.get("play_time", 0.0))
 	for k in (data.get("flags", {}) as Dictionary).keys():
 		flags[str(k)] = bool(data["flags"][k])
+	current_area = str(data.get("area", "entrance"))
+	if not AREAS.has(current_area):
+		current_area = "entrance"
 	var pz: Dictionary = data.get("puzzles", {})
 	for id in pz.keys():
 		var p: PuzzleDefinition = puzzles.get(str(id), null)
 		if p != null:
 			p.solved = bool(pz[id].get("solved", false))
 			p.attempts = int(pz[id].get("attempts", 0))
-	EvidenceManager.import_state(data.get("evidence", {}))
+	EvidenceManager.import_state(saved_evidence)
 	PhotoLibrary.import_state(data.get("photos", {}))
 	DocumentLibrary.import_state(data.get("documents", {}))
 	last_saved_at = str(data.get("saved_at", ""))

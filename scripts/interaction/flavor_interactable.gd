@@ -16,6 +16,10 @@ extends Interactable
 @export var sound_file: String = ""
 ## If true, the text can be read again; repeated reads of the same text are allowed.
 @export var repeatable: bool = true
+## Optional photograph added to the gallery when this object is inspected (e.g. a framed portrait).
+@export var photo_id: String = ""
+## Optional: after inspecting, set this world flag (e.g. to reveal something nearby).
+@export var on_inspect_flag: String = ""
 
 var _times_inspected: int = 0
 

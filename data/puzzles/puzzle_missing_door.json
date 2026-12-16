@@ -1,0 +1,49 @@
+{
+  "id": "puzzle_missing_door",
+  "title": "THE MISSING DOOR — MAIN HALL",
+  "prompt": "A print from 1974 and your own exposure of the same wall. Tick the detail that does not agree between them.",
+  "left_id": "photo_hall_1974",
+  "right_id": "photo_hall_exposure",
+  "locked_right": true,
+  "right_locked_hint": "You have no exposure of the hall yet. Stand back by the entrance, raise the camera [F] and photograph the hall wall.",
+  "approval_threshold": 1,
+  "choices": [
+    {
+      "id": "door_ajars",
+      "label": "The door left of the radiator",
+      "hint": "Is it open or shut in each picture?",
+      "correct": true,
+      "verdict": "In the 1974 print the door stands ajar, warm light on its edge. In tonight's exposure the same door is shut — and the hall has no door there at all. Only wallpaper. The doorway was papered over.",
+      "evidence_id": "ev_deduction_door",
+      "reaction": "Somewhere in the wall, behind the paper, a latch lets go. The stretched paper splits along a seam that was always there, and a door you have never seen swings slowly open into the room behind it."
+    },
+    {
+      "id": "radiator",
+      "label": "The cast-iron radiator",
+      "hint": "Count the ribs.",
+      "correct": false,
+      "verdict": "The same radiator, in the same place, with the same ribs, in both frames. Nothing has changed there."
+    },
+    {
+      "id": "runner",
+      "label": "The runner rug",
+      "hint": "Look at the pattern at the bottom of the frame.",
+      "correct": false,
+      "verdict": "The same worn runner lies in the same place at the bottom of both frames. Nothing has changed there."
+    },
+    {
+      "id": "window",
+      "label": "The hall window",
+      "hint": "The glass at the left edge.",
+      "correct": false,
+      "verdict": "The window sits at the left in both pictures, the same panes and the same grey light. Nothing has changed there."
+    },
+    {
+      "id": "far_doorway",
+      "label": "The open doorway at the right",
+      "hint": "What stands beyond it.",
+      "correct": false,
+      "verdict": "The far doorway is open in both frames and the room beyond it is dark in both. Nothing has changed there."
+    }
+  ]
+}

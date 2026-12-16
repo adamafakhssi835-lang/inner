@@ -1,7 +1,7 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/environment/study_room.gd" id="2_world"]
+[ext_resource type="Script" path="res://scripts/environment/house_world.gd" id="2_world"]
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="3_player"]
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="4_hud"]
 [ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="5_crosshair"]
@@ -13,7 +13,8 @@
 [ext_resource type="Script" path="res://scripts/ui/reader.gd" id="11_reader"]
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="12_pause"]
 [ext_resource type="Script" path="res://scripts/ui/title_screen.gd" id="13_title"]
-[ext_resource type="Script" path="res://scripts/ui/ending_screen.gd" id="14_ending"]
+[ext_resource type="Script" path="res://scripts/ui/settings_screen.gd" id="14_settings"]
+[ext_resource type="Script" path="res://scripts/ui/chapter_complete_screen.gd" id="18_chapter"]
 [ext_resource type="FontFile" path="res://assets/fonts/CourierPrime-Regular.ttf" id="15_font"]
 [ext_resource type="FontFile" path="res://assets/fonts/CourierPrime-Bold.ttf" id="16_font_bold"]
 [ext_resource type="FontFile" path="res://assets/fonts/IMFellEnglishSC-Regular.ttf" id="17_font_title"]
@@ -302,11 +303,20 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("13_title")
 
-[node name="EndingScreen" type="Control" parent="UI"]
+[node name="SettingsScreen" type="Control" parent="UI"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("14_ending")
+script = ExtResource("14_settings")
+
+[node name="ChapterCompleteScreen" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("18_chapter")

@@ -67,7 +67,7 @@ func is_open() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open:
 		return
-	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("journal"):
 		get_viewport().set_input_as_handled()
 		if _picker_open:
 			_close_picker()
@@ -120,12 +120,17 @@ func _clear_case_state(_unused: int = 0) -> void:
 		_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
 
 
+var _locked_right_hint: String = ""
+
 func _resolve_puzzle() -> void:
 	_puzzle = null
+	_locked_right_hint = ""
 	for p in GameState.puzzles.values():
 		var pd := p as PuzzleDefinition
 		if (pd.left_id == _left_id and pd.right_id == _right_id) or (pd.left_id == _right_id and pd.right_id == _left_id):
 			_puzzle = pd
+			if pd.locked_right:
+				_locked_right_hint = pd.right_locked_hint
 			return
 
 
@@ -171,7 +176,7 @@ func _rebuild() -> void:
 	header.add_theme_constant_override("separation", 16)
 	outer.add_child(header)
 	var title_text := "PHOTOGRAPH COMPARISON"
-	var sub_text := "Two photographs side by side. Any two gallery photographs can be brought here."
+	var sub_text := "Two photographs side by side. Any two photographs in your journal can be brought here."
 	if _puzzle != null:
 		title_text = _puzzle.title
 		sub_text = _puzzle.prompt
@@ -276,6 +281,8 @@ func _refresh_photo_labels() -> void:
 		_left_caption.text = _caption_for(left, true)
 	if _right_caption != null:
 		_right_caption.text = _caption_for(right, false)
+	if _right_name != null and _right_name.text == "—" and _locked_right_hint != "":
+		_right_name.text = "No exposure yet — see the analysis column"
 
 
 func _caption_for(rec: PhotoRecord, is_left: bool) -> String:
@@ -285,7 +292,7 @@ func _caption_for(rec: PhotoRecord, is_left: bool) -> String:
 	if rec.capture_point_id != "":
 		lines.append("Your exposure" + ((" · " + rec.captured_time) if rec.captured_time != "" else ""))
 	elif rec.source == "archive":
-		lines.append("Print found in the study")
+		lines.append("Print found in Blackwood House")
 	else:
 		lines.append("Gallery photograph")
 	if rec.location != "":
@@ -359,7 +366,7 @@ func _refresh_analysis() -> void:
 		c.queue_free()
 	# --- no puzzle matched
 	if _puzzle == null:
-		var none := UiTheme.body_label("No case file matches this pair.\n\nLook for a contradiction yourself: check the clock, the portrait, the chair, the desk. If one of your own exposures disagrees with a fixed print or with the room, bring the pair that proves it here.", 13, GameSettings.COL_TEXT_DIM)
+		var none := UiTheme.body_label("No case file matches this pair.\n\nYou can still lay any two photographs side by side and study them. Only a pair the investigation has registered can produce a formal deduction — check the photographs you have found and taken against each other.", 13, GameSettings.COL_TEXT_DIM)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_choice_list.add_child(none)
@@ -377,7 +384,8 @@ func _refresh_analysis() -> void:
 		verdict_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		verdict_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_choice_list.add_child(verdict_lbl)
-		_verdict_title.text = _verdict_title_text if _shown_verdict != "" else "DEDUCTION CONFIRMED"
+		var solved_is_contra := _puzzle.id == "puzzle_portraits"
+		_verdict_title.text = _verdict_title_text if _shown_verdict != "" else ("CONTRADICTION RECORDED" if solved_is_contra else "DEDUCTION CONFIRMED")
 		_verdict_title.add_theme_color_override("font_color", GameSettings.COL_OK)
 		if _shown_verdict != "":
 			_verdict_body.text = _shown_verdict
@@ -388,8 +396,18 @@ func _refresh_analysis() -> void:
 			_shown_verdict = _verdict_body.text
 			_verdict_title_text = "DEDUCTION CONFIRMED"
 		_confirm_button.disabled = true
-		_confirm_button.text = "CONFIRMED"
-		_requirement.text = "Filed in the journal under DEDUCTION.  [E] read the deduction."
+		_confirm_button.text = "RECORDED" if _puzzle.id == "puzzle_portraits" else "CONFIRMED"
+		_requirement.text = ("Filed in the journal under CONTRADICTIONS — recorded, not resolved.  [E] read the record." if _puzzle.id == "puzzle_portraits" else "Filed in the journal under DEDUCTION.  [E] read the deduction.")
+		return
+	# --- the right-hand photograph is the player's own exposure and does not exist yet
+	if _locked_right_hint != "" and not PhotoLibrary.has_photo(_puzzle.right_id):
+		var lk := UiTheme.body_label("MISSING EXPOSURE\n\n" + _locked_right_hint, 14, GameSettings.COL_ACCENT)
+		lk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_choice_list.add_child(lk)
+		_confirm_button.disabled = true
+		_confirm_button.text = "NO EXPOSURE TO COMPARE YET"
+		_requirement.text = ""
 		return
 	# --- active puzzle: selectable detail rows
 	for ch in _puzzle.choices:
@@ -514,7 +532,10 @@ func _on_confirm_pressed() -> void:
 			EvidenceManager.surface(ev_id)
 		_shown_verdict = str(res.get("verdict", ""))
 		_shown_verdict_is_error = false
-		_verdict_title_text = "DEDUCTION CONFIRMED"
+		# A comparison that records a contradiction without resolving anything
+		# (puzzle_portraits) is filed as a contradiction, not a deduction.
+		var is_contradiction := _puzzle.id == "puzzle_portraits" or str(res.get("evidence_id", "")) == "ev_contradiction_portraits"
+		_verdict_title_text = "CONTRADICTION RECORDED" if is_contradiction else "DEDUCTION CONFIRMED"
 		_verdict_body.text = _shown_verdict
 		AudioManager.play("discovery_cue.wav", -3.0)
 		_refresh_analysis()

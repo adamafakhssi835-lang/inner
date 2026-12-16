@@ -1,28 +1,28 @@
 extends Node
-## Main scene orchestrator for THE LAST FRAME (Phase 1 prototype).
+## Main scene orchestrator for THE LAST FRAME — Chapter 01: The Assignment.
 ##
 ## Owns the mode state machine (title / intro / exploration / photography /
 ## overlays), routes player signals to the world and the systems, and reacts to
-## puzzle + evidence events. World geometry lives in StudyRoom; UI lives in the
+## puzzle + evidence events. World geometry lives in HouseWorld; UI lives in the
 ## Ui CanvasLayer; persistent data lives in the autoloads.
 
-enum Mode { TITLE, INTRO, PLAY, FOCUS_NOTE, PHOTO, JOURNAL, COMPARE, READER, PAUSE, ENDING }
+enum Mode { TITLE, INTRO, PLAY, FOCUS_NOTE, PHOTO, JOURNAL, COMPARE, READER, PAUSE, SETTINGS, ENDING }
 
-const CLOCK_START_HOUR := 21
-const CLOCK_START_MINUTE := 47
-const DOOR_UNLOCK_DELAY := 2.1
+const CLOCK_START_HOUR := 20
+const CLOCK_START_MINUTE := 40
+const DOOR_SPLIT_DELAY := 1.7
 const INTRO_LINES := [
-	"Blackwood House — condemned. The study, first floor.",
-	"The Estate wants one photographic record of the room, filed under “The Last Frame”.",
-	"Photographs you take are kept in your journal. Two pictures of the same place can be laid side by side — and compared.",
-	"Trust the room, or trust the pictures. They will not agree.",
+	"Blackwood House — condemned. One night to photograph the first floor before the survey.",
+	"Everything you find is kept in your journal [TAB]. Any two photographs can be laid side by side there — and compared.",
+	"Some things you will only see through a camera. Raise it with [F], frame the subject, take the exposure with LMB.",
+	"Trust the room, or trust the pictures. In this house, they will not agree.",
 ]
 
 var mode: Mode = Mode.TITLE
 var previous_mode: Mode = Mode.PLAY
 var _overlay_return_mode: Mode = Mode.PLAY
 
-@onready var world: StudyRoom = $World
+@onready var world: HouseWorld = $World
 @onready var player: Player = $Player
 @onready var hud: Hud = $UI/Hud
 @onready var viewfinder: Viewfinder = $UI/Viewfinder
@@ -33,20 +33,25 @@ var _overlay_return_mode: Mode = Mode.PLAY
 @onready var reader: Reader = $UI/Reader
 @onready var pause_menu: PauseMenu = $UI/PauseMenu
 @onready var title_screen: TitleScreen = $UI/TitleScreen
-@onready var ending_screen: EndingScreen = $UI/EndingScreen
+@onready var settings_screen: SettingsScreen = $UI/SettingsScreen
+@onready var chapter_screen: ChapterCompleteScreen = $UI/ChapterCompleteScreen
+
+var settings: Dictionary = {}
 
 var _intro_card: Control = null
 var _intro_line: int = 0
 var _capture_cooldown: float = 0.0
-var _capture_flash_pending: bool = false
-var _door_tween_scheduled: bool = false
-var _hint_shown_for: Dictionary = {}
+var _door_split_scheduled: bool = false
+var _door_split_notice: bool = false
+var _ending_pending: bool = false
+var _announced_areas: Dictionary = {}
 
 
 func _ready() -> void:
 	# Main must keep processing while the tree is paused so it can route input
 	# for overlays (journal, comparison, reader, pause, intro, ending).
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_and_apply_settings()
 	# --- wire player
 	player.focus_changed.connect(_on_focus_changed)
 	player.interact_requested.connect(_on_interact_requested)
@@ -62,23 +67,26 @@ func _ready() -> void:
 	pause_menu.save_requested.connect(_on_pause_save)
 	pause_menu.load_requested.connect(_on_pause_load)
 	pause_menu.new_game_requested.connect(_on_pause_new_game)
+	pause_menu.settings_requested.connect(_on_pause_settings)
 	pause_menu.quit_requested.connect(_on_quit)
 	title_screen.new_game_requested.connect(_on_title_new_game)
 	title_screen.continue_requested.connect(_on_title_continue)
+	title_screen.settings_requested.connect(_on_title_settings)
 	title_screen.quit_requested.connect(_on_quit)
-	ending_screen.restart_requested.connect(_on_ending_restart)
-	ending_screen.quit_requested.connect(_on_quit)
+	settings_screen.closed.connect(_on_settings_closed)
+	settings_screen.settings_changed.connect(_on_settings_changed)
+	chapter_screen.restart_requested.connect(_on_chapter_restart)
+	chapter_screen.quit_requested.connect(_on_quit)
 	# --- wire world + systems
-	if world.exit_area != null:
-		world.exit_area.body_entered.connect(_on_exit_area_entered)
-	if world.door != null:
-		world.door.door_opened.connect(_on_door_opened)
+	if world.hidden_door != null:
+		world.hidden_door.opened.connect(_on_hidden_door_opened)
+	for area_id in world.area_triggers.keys():
+		var trig: Area3D = world.area_triggers[area_id]
+		trig.body_entered.connect(_on_area_trigger_entered.bind(str(area_id)))
 	GameState.puzzle_solved.connect(_on_puzzle_solved)
 	GameState.toast.connect(func(msg: String) -> void: _say(msg))
 	PhotoLibrary.photo_added.connect(_on_photo_added)
-	PhotoLibrary.gallery_changed.connect(_on_gallery_changed)
 	EvidenceManager.evidence_discovered.connect(_on_evidence_discovered)
-	EvidenceManager.evidence_changed.connect(_on_evidence_changed)
 	AudioManager.start_ambience()
 	# --- boot mode chosen before a scene reload
 	var boot := GameState.boot_mode
@@ -93,6 +101,50 @@ func _ready() -> void:
 
 
 # =============================================================================
+# Settings
+# =============================================================================
+
+func _load_and_apply_settings() -> void:
+	settings = GameSettings.load_settings()
+	GameSettings.apply_settings(settings)
+	player.mouse_sensitivity = GameSettings.PLAYER_MOUSE_SENSITIVITY * GameSettings.sensitivity_multiplier(settings)
+
+
+func _on_settings_changed(new_settings: Dictionary) -> void:
+	settings = new_settings
+	GameSettings.save_settings(settings)
+	GameSettings.apply_settings(settings)
+	player.mouse_sensitivity = GameSettings.PLAYER_MOUSE_SENSITIVITY * GameSettings.sensitivity_multiplier(settings)
+
+
+func _on_settings_closed() -> void:
+	if mode == Mode.SETTINGS:
+		# Return to whichever menu opened settings.
+		if _overlay_return_mode == Mode.TITLE:
+			title_screen.visible = true
+			mode = Mode.TITLE
+			_refresh_input_and_ui()
+		elif _overlay_return_mode == Mode.PAUSE:
+			mode = Mode.PAUSE
+			_refresh_input_and_ui()
+			pause_menu.visible = true
+			pause_menu.open()
+		else:
+			_set_mode(Mode.PLAY)
+
+
+func _open_settings(from_mode: Mode) -> void:
+	_overlay_return_mode = from_mode
+	if from_mode == Mode.TITLE:
+		title_screen.visible = false
+	elif from_mode == Mode.PAUSE:
+		pause_menu.visible = false
+	mode = Mode.SETTINGS
+	_refresh_input_and_ui()
+	settings_screen.open(settings)
+
+
+# =============================================================================
 # Mode plumbing
 # =============================================================================
 
@@ -104,7 +156,7 @@ func _set_mode(new_mode: Mode) -> void:
 func _refresh_input_and_ui() -> void:
 	var playing := mode == Mode.PLAY
 	var in_photo := mode == Mode.PHOTO
-	var overlay_open := mode in [Mode.JOURNAL, Mode.COMPARE, Mode.READER, Mode.PAUSE, Mode.TITLE, Mode.ENDING, Mode.INTRO]
+	var overlay_open := mode in [Mode.JOURNAL, Mode.COMPARE, Mode.READER, Mode.PAUSE, Mode.SETTINGS, Mode.TITLE, Mode.ENDING, Mode.INTRO]
 	get_tree().paused = overlay_open or mode == Mode.TITLE or mode == Mode.ENDING
 	# Player
 	var controls := playing or in_photo or mode == Mode.FOCUS_NOTE
@@ -124,6 +176,7 @@ func _refresh_input_and_ui() -> void:
 	viewfinder.set_active(in_photo)
 	if not in_photo:
 		viewfinder.set_target("")
+		viewfinder.set_hint("")
 	if mode != Mode.PLAY and mode != Mode.PHOTO:
 		hud.hide_prompt()
 	if mode == Mode.FOCUS_NOTE:
@@ -142,15 +195,10 @@ func _say(message: String, seconds: float = 3.0) -> void:
 
 func _show_title() -> void:
 	player.teleport(world.spawn_position, world.spawn_yaw, 0.0)
+	GameState.current_area = "entrance"
 	GameState.session_active = false
 	title_screen.open()
 	_set_mode(Mode.TITLE)
-
-
-func _clear_world_runtime_state() -> void:
-	# Called before a fresh session reloads the scene; nothing persistent to do
-	# here because the scene reload rebuilds every prop from GameState flags.
-	pass
 
 
 func _on_title_new_game() -> void:
@@ -163,14 +211,22 @@ func _on_title_continue() -> void:
 	_load_from_disk()
 
 
-func _begin_new_investigation(from_title: bool) -> void:
+func _on_title_settings() -> void:
+	AudioManager.play("ui_click.wav", -4.0)
+	_open_settings(Mode.TITLE)
+
+
+func _begin_new_investigation(_from_title: bool) -> void:
 	title_screen.close()
+	chapter_screen.close()
 	GameState.start_new_session()
-	# Reset world props to their starting state (the scene is usually fresh here).
-	if world.portrait != null:
-		world.portrait.reset_to_before()
+	_announced_areas.clear()
+	_door_split_scheduled = false
+	_door_split_notice = false
+	world.apply_world_state()
 	player.teleport(world.spawn_position, world.spawn_yaw, 0.0)
 	player.set_controls_enabled(false)
+	GameState.set_area("entrance")
 	hud.set_hud_visible(true)
 	hud.set_companion_hidden(true)
 	_show_intro_card()
@@ -190,30 +246,29 @@ func _show_intro_card() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_intro_card.add_child(center)
 	var panel := UiTheme.panel(Color(0.06, 0.06, 0.07, 0.99), GameSettings.COL_BORDER_SOFT, 1, 40)
-	panel.custom_minimum_size = Vector2(760, 0)
+	panel.custom_minimum_size = Vector2(780, 0)
 	center.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	v.name = "VBox"
 	panel.add_child(v)
-	var head := UiTheme.body_label("BLACKWOOD HOUSE  ·  12 NOVEMBER  ·  21:47", 13, GameSettings.COL_ACCENT_DIM)
+	var head := UiTheme.body_label("BLACKWOOD HOUSE  ·  CHAPTER 01  ·  12 NOVEMBER  ·  20:40", 13, GameSettings.COL_ACCENT_DIM)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
-	var t := UiTheme.title_label("THE LAST FRAME", 46, GameSettings.COL_TEXT)
+	var t := UiTheme.title_label("THE ASSIGNMENT", 44, GameSettings.COL_TEXT)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var sep := UiTheme.hsep(GameSettings.COL_BORDER_SOFT)
-	v.add_child(sep)
+	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
 	var body := UiTheme.body_label("", 18, GameSettings.COL_TEXT)
 	body.name = "Line"
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size = Vector2(680, 56)
+	body.custom_minimum_size = Vector2(700, 56)
 	v.add_child(body)
-	var controls := UiTheme.body_label("WASD move  ·  MOUSE look  ·  E interact  ·  F camera  ·  SPACE/LMB capture  ·  TAB journal  ·  ESC pause", 13, GameSettings.COL_TEXT_FAINT)
+	var controls := UiTheme.body_label("WASD move  ·  MOUSE look  ·  E interact  ·  F camera  ·  LMB capture  ·  RMB lower camera  ·  TAB journal  ·  ESC pause", 13, GameSettings.COL_TEXT_FAINT)
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	controls.custom_minimum_size = Vector2(680, 0)
+	controls.custom_minimum_size = Vector2(700, 0)
 	v.add_child(controls)
 	var hint := UiTheme.body_label("[E] or [SPACE] to continue", 13, GameSettings.COL_ACCENT)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -245,7 +300,7 @@ func _advance_intro() -> void:
 		_close_intro_card()
 		GameState.intro_pending = false
 		_set_mode(Mode.PLAY)
-		_say("The study. Photograph it as found — [F] raises the camera.", 4.5)
+		_say("The entrance. Read what was left for you — [E] interacts, [F] raises the camera.", 5.0)
 	else:
 		_update_intro_card()
 
@@ -284,12 +339,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("pause"):
 			get_viewport().set_input_as_handled()
 			_open_pause()
-		elif event.is_action_pressed("interact"):
-			# Interaction is handled by the player's signal; nothing else to do.
-			pass
 		return
 	if mode == Mode.PHOTO:
-		if event.is_action_pressed("camera_mode"):
+		if event.is_action_pressed("camera_mode") or event.is_action_pressed("camera_lower") or event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			_exit_photo_mode()
 		elif event.is_action_pressed("capture_photo"):
@@ -299,23 +351,48 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_exit_photo_mode()
 			_open_pause()
+		elif event.is_action_pressed("journal"):
+			get_viewport().set_input_as_handled()
+			_exit_photo_mode()
+			_open_journal()
 		return
 
 
 func _process(delta: float) -> void:
 	if _capture_cooldown > 0.0:
 		_capture_cooldown = maxf(0.0, _capture_cooldown - delta)
-	if mode == Mode.PLAY or mode == Mode.FOCUS_NOTE:
-		hud.set_corner_text("BLACKWOOD HOUSE  ·  THE STUDY  ·  %s" % _clock_string())
-	elif mode == Mode.PHOTO:
-		# the viewfinder draws its own top bar; keep the corner label out of its way
-		hud.set_corner_text("")
+	if mode == Mode.PLAY or mode == Mode.FOCUS_NOTE or mode == Mode.PHOTO:
+		var area_id := GameState.current_area
+		var area_name := str(GameState.AREA_NAMES.get(area_id, "BLACKWOOD HOUSE"))
+		hud.set_corner_text("BLACKWOOD HOUSE  ·  %s  ·  %s" % [area_name, _clock_string()])
+	# Refresh the viewfinder's in-frame state while the camera is raised.
+	if mode == Mode.PHOTO:
+		_refresh_viewfinder_state()
 
 
 func _clock_string() -> String:
 	var total_minutes := CLOCK_START_HOUR * 60 + CLOCK_START_MINUTE + int(GameState.play_time / 60.0)
 	total_minutes = total_minutes % (24 * 60)
 	return "%02d:%02d" % [total_minutes / 60, total_minutes % 60]
+
+
+# =============================================================================
+# Areas
+# =============================================================================
+
+func _on_area_trigger_entered(body: Node, area_id: String) -> void:
+	if body != player:
+		return
+	if mode == Mode.TITLE or mode == Mode.ENDING or mode == Mode.INTRO:
+		return
+	if GameState.current_area == area_id:
+		return
+	GameState.set_area(area_id)
+	if not _announced_areas.has(area_id):
+		_announced_areas[area_id] = true
+		var label := str(GameState.AREA_NAMES.get(area_id, ""))
+		if label != "":
+			_say(label, 2.4)
 
 
 # =============================================================================
@@ -335,10 +412,10 @@ func _on_focus_changed(target: Interactable) -> void:
 func _on_interact_requested(target: Interactable) -> void:
 	if mode != Mode.PLAY or target == null:
 		return
-	if target is DoorInteractable:
-		_interact_door(target as DoorInteractable)
-	elif target is PortraitInteractable:
-		_interact_portrait(target as PortraitInteractable)
+	if target is WallDoor:
+		_interact_wall_door(target as WallDoor)
+	elif target is ChapterEndInteractable:
+		_interact_chapter_end(target as ChapterEndInteractable)
 	elif target is FlavorInteractable:
 		_interact_flavor(target as FlavorInteractable)
 	elif target is ReadableInteractable:
@@ -357,31 +434,52 @@ func _refresh_focus_after_change() -> void:
 func _deferred_focus_refresh() -> void:
 	if mode != Mode.PLAY:
 		return
-	player.call_deferred("_update_focus")
+	player._update_focus()
+	_on_focus_changed(player.get_focus())
 
 
-func _interact_door(door: DoorInteractable) -> void:
-	AudioManager.play("ui_click.wav", -8.0)
-	if not GameState.get_flag("door_unlocked"):
-		_show_focus_note("The Study Door", [door.locked_text])
-		return
-	door.open_door()
-	hud.hide_prompt()
+func _interact_wall_door(wd: WallDoor) -> void:
+	wd.interact(player)
+	var lines: Array[String] = [wd.get_text()]
+	_show_focus_note("The Hall Wall, Left of the Radiator", lines)
+	EvidenceManager.surface("ev_wall_markings")
 
 
-func _interact_portrait(portrait: PortraitInteractable) -> void:
-	portrait.interact(player)
-	_show_focus_note("The Framed Portrait", [portrait.get_current_text()])
+func _interact_chapter_end(ender: ChapterEndInteractable) -> void:
+	ender.refresh_from_state()
+	ender.interact(player)
+	if ender.ready:
+		_show_focus_note("The Last Frame", [ender.ready_text])
+		_finish_chapter()
+	else:
+		_show_focus_note("The Plate Camera", [ender.not_ready_text, "There is a folder missing from your file, and a voice you have not heard to the end. Room 17 keeps its records on the workbench."])
 
 
 func _interact_flavor(item: FlavorInteractable) -> void:
 	item.interact(player)
-	var lines: Array[String] = [item.get_current_text()]
-	_show_focus_note(item.get_prompt_text(), lines)
+	# Photograph attached to a framed picture enters the gallery when seen.
+	if item.photo_id != "":
+		var added := PhotoLibrary.add_fixed_photo(item.photo_id)
+		if added != null and item.evidence_id != "":
+			EvidenceManager.surface(item.evidence_id)
+	if item.on_inspect_flag != "":
+		var had_flag := GameState.get_flag(item.on_inspect_flag)
+		GameState.set_flag(item.on_inspect_flag, true)
+		if item.on_inspect_flag == "portrait_inspected":
+			world.reveal_portrait_note()
+			if not had_flag:
+				_say("A folded corner of paper is taped behind the frame's lower edge.", 3.4)
 	if item.has_changed_state() and item.alt_evidence_id != "":
 		EvidenceManager.surface(item.alt_evidence_id)
 	elif item.evidence_id != "":
 		EvidenceManager.surface(item.evidence_id)
+	_show_focus_note(item.get_prompt_text(), [item.get_current_text()])
+	_hint_available_puzzles_later(item)
+
+
+func _hint_available_puzzles_later(_item: FlavorInteractable) -> void:
+	# Availability hints are announced when the observation note closes.
+	pass
 
 
 func _interact_readable(item: ReadableInteractable) -> void:
@@ -393,6 +491,8 @@ func _interact_readable(item: ReadableInteractable) -> void:
 				_say("The page is too faded to read.")
 				return
 			DocumentLibrary.read(item.data_id)
+			if item.hide_on_take:
+				item.take_down()
 			_open_reader(rec)
 		"photo":
 			var photo := PhotoLibrary.add_fixed_photo(item.data_id)
@@ -417,14 +517,12 @@ func _interact_readable(item: ReadableInteractable) -> void:
 var _focus_title: String = ""
 var _focus_lines: Array[String] = []
 var _focus_index: int = 0
-var _focus_return_mode: Mode = Mode.PLAY
 
 
 func _show_focus_note(title: String, lines: Array[String]) -> void:
 	_focus_title = title
 	_focus_lines = lines
 	_focus_index = 0
-	_focus_return_mode = mode
 	focus_message.show_lines(title, lines)
 	if mode == Mode.PLAY:
 		_set_mode(Mode.FOCUS_NOTE)
@@ -444,7 +542,10 @@ func _advance_focus_note() -> void:
 		return
 	if _focus_index < _focus_lines.size() - 1:
 		_focus_index += 1
-		focus_message.show_lines(_focus_title, _focus_lines.slice(_focus_index))
+		var tail: Array[String] = []
+		for i in range(_focus_index, _focus_lines.size()):
+			tail.append(_focus_lines[i])
+		focus_message.show_lines(_focus_title, tail)
 		AudioManager.play("ui_click.wav", -12.0)
 		_refresh_focus_visuals()
 	else:
@@ -453,9 +554,26 @@ func _advance_focus_note() -> void:
 
 func _close_focus_note(_cancelled: bool) -> void:
 	focus_message.close()
+	if _ending_pending:
+		# The last frame has been taken: the chapter-complete card replaces gameplay.
+		_ending_pending = false
+		_on_chapter_completed()
+		return
 	_set_mode(Mode.PLAY)
 	hud.hide_prompt()
 	_refresh_focus_after_change()
+	_announce_new_comparisons()
+
+
+## After any inspect/capture, point the player at a comparison that just became possible.
+func _announce_new_comparisons() -> void:
+	if GameState.is_puzzle_solved("puzzle_missing_door") or _door_split_scheduled:
+		pass
+	elif GameState.is_puzzle_available(GameState.get_puzzle("puzzle_missing_door")):
+		_say("Two pictures of the same wall: the 1974 print and your own exposure. Compare them in the journal [TAB].", 4.6)
+		return
+	if not GameState.is_puzzle_solved("puzzle_portraits") and GameState.is_puzzle_available(GameState.get_puzzle("puzzle_portraits")):
+		_say("Two portraits of the same family — and they disagree. Compare them in the journal [TAB].", 4.6)
 
 
 # =============================================================================
@@ -467,8 +585,9 @@ func _enter_photo_mode() -> void:
 		return
 	AudioManager.play("ui_open.wav", -8.0)
 	_set_mode(Mode.PHOTO)
+	player.capture_settle_frames = 3
 	hud.hide_prompt()
-	viewfinder.set_target(PhotoVariants.get_capture_point_label(player.get_capture_focus()) if player.get_capture_focus() != "" else "")
+	_refresh_viewfinder_state()
 
 
 func _exit_photo_mode() -> void:
@@ -476,71 +595,85 @@ func _exit_photo_mode() -> void:
 		return
 	AudioManager.play("ui_click.wav", -10.0)
 	viewfinder.set_target("")
+	viewfinder.set_hint("")
 	_set_mode(Mode.PLAY)
 
 
-func _on_capture_focus_changed(point_id: String) -> void:
+func _on_capture_focus_changed(_point_id: String) -> void:
 	if mode != Mode.PHOTO:
 		return
-	var label := ""
-	if point_id != "":
-		label = PhotoVariants.get_capture_point_label(point_id)
-		if label == "":
-			label = point_id
-	viewfinder.set_target(label)
+	_refresh_viewfinder_state()
+
+
+## Computes what the viewfinder shows right now: subject label, or a reposition /
+## unavailable hint when the point is in frame but cannot be captured from here.
+func _refresh_viewfinder_state() -> void:
+	var point_id := player.get_capture_focus()
+	if point_id == "":
+		viewfinder.set_target("")
+		viewfinder.set_hint("")
+		return
+	if not PhotoLibrary.is_point_unlocked(point_id):
+		viewfinder.set_target("")
+		viewfinder.set_hint("Nothing to photograph on that wall. Yet.")
+		return
+	var xz := Vector2(player.global_position.x, player.global_position.z)
+	if not PhotoLibrary.is_position_valid(point_id, xz):
+		var hint := PhotoVariants.get_position_hint(point_id)
+		viewfinder.set_target("")
+		viewfinder.set_hint("REPOSITION — " + (hint if hint != "" else "move closer to where this subject was first recorded."))
+		return
+	viewfinder.set_hint("")
+	viewfinder.set_target(PhotoVariants.get_capture_point_label(point_id))
 
 
 func _try_capture() -> void:
 	if mode != Mode.PHOTO or _capture_cooldown > 0.0:
 		return
-	_capture_cooldown = GameSettings.CAMERA_CAPTURE_COOLDOWN
-	var point_id := player.get_capture_focus()
 	AudioManager.play("shutter.wav", -1.0)
 	viewfinder.trigger_flash()
+	var point_id := player.get_capture_focus()
 	if point_id == "":
-		_say("Nothing worth an exposure in frame. Aim at the study corner, the portrait, the clock or the window.", 3.2)
+		_capture_cooldown = 0.45
+		_say("Nothing worth an exposure in frame. Aim at a subject the viewfinder names.", 3.0)
 		return
-	var stamp := Time.get_time_string_from_system()
-	var rec := PhotoLibrary.capture(point_id, GameState.get_flag("environment_changed"), stamp)
+	if not PhotoLibrary.is_point_unlocked(point_id):
+		_capture_cooldown = 0.45
+		_say("Nothing to photograph on that wall. Yet.", 2.6)
+		return
+	var xz := Vector2(player.global_position.x, player.global_position.z)
+	if not PhotoLibrary.is_position_valid(point_id, xz):
+		_capture_cooldown = 0.45
+		var hint := PhotoVariants.get_position_hint(point_id)
+		_say(hint if hint != "" else "Reposition — this subject must be photographed from where it was first recorded.", 4.0)
+		return
+	_capture_cooldown = GameSettings.CAMERA_CAPTURE_COOLDOWN
+	var stamp := _clock_string()
+	var rec := PhotoLibrary.capture(point_id, stamp)
 	if rec == null:
 		_say("The frame slipped. Try again.")
 		return
 	AudioManager.play("photo_reveal.wav", -6.0)
+	AudioManager.play("capture_cue.wav", -10.0)
 	_award_capture_evidence(point_id, rec)
 	_say("Exposure taken: %s" % rec.name, 2.6)
-	_check_contradictions_after_capture(point_id)
 
 
-func _award_capture_evidence(point_id: String, rec: PhotoRecord) -> void:
-	# Evidence that isn't attached to the photo record is attached to the capture point.
-	var extra := ""
+func _award_capture_evidence(point_id: String, _rec: PhotoRecord) -> void:
 	match point_id:
-		"cp_study":
-			extra = ""
-		"cp_portrait":
-			extra = "ev_family_absent" if GameState.get_flag("environment_changed") else ""
-		"cp_clock":
-			extra = "ev_clock"
-		"cp_window":
-			extra = "ev_window"
-	if extra != "" and (rec.evidence_id == "" or rec.evidence_id == extra):
-		EvidenceManager.surface(extra)
+		"cp_hall":
+			EvidenceManager.surface("ev_contradiction_door")
+		"cp_room17":
+			EvidenceManager.surface("ev_contradiction_camera")
+		"cp_photo_study":
+			pass
 
 
-func _check_contradictions_after_capture(point_id: String) -> void:
-	if point_id == "cp_study" and PhotoLibrary.has_photo("photo_study_1974") and PhotoLibrary.has_photo("photo_study_current"):
-		if EvidenceManager.surface("ev_chair_contradiction"):
-			_say("Two exposures of the same corner — and the chair disagrees. Compare them in the journal [TAB].", 4.5)
-	if point_id == "cp_portrait" and GameState.get_flag("environment_changed") and PhotoLibrary.has_photo("photo_family_before"):
-		_say("The portrait no longer matches the corridor photograph. Compare them in the journal [TAB].", 4.0)
-
-
-func _on_photo_added(_rec: PhotoRecord, _is_new: bool) -> void:
-	pass
-
-
-func _on_gallery_changed() -> void:
-	pass
+func _on_photo_added(rec: PhotoRecord, is_new: bool) -> void:
+	if is_new and rec.capture_point_id != "":
+		# First time this point has been captured: surface its evidence as pending.
+		if rec.evidence_id != "" and not EvidenceManager.is_discovered(rec.evidence_id) and not EvidenceManager.is_pending(rec.evidence_id):
+			EvidenceManager.surface(rec.evidence_id)
 
 
 # =============================================================================
@@ -569,16 +702,17 @@ func _on_journal_open_document(doc_id: String) -> void:
 	var rec := DocumentLibrary.get_record(doc_id)
 	if rec == null:
 		return
-	journal.visible = false
-	mode = Mode.READER
+	_overlay_return_mode = Mode.JOURNAL
+	_set_mode(Mode.READER)
 	reader.open(rec)
+	journal.visible = false
 
 
 func _on_journal_compare_requested(left_id: String, right_id: String) -> void:
-	journal.visible = false
 	_overlay_return_mode = Mode.JOURNAL
-	mode = Mode.COMPARE
+	_set_mode(Mode.COMPARE)
 	comparison.open_pair(left_id, right_id)
+	journal.visible = false
 
 
 func _open_reader(rec: DocumentRecord) -> void:
@@ -598,11 +732,13 @@ func _on_reader_closed(record: DocumentRecord) -> void:
 			journal._selected_doc_id = record.id
 		mode = Mode.JOURNAL
 		journal.visible = true
-		journal.open(Journal.TAB_DOCUMENTS)
+		journal.open(Journal.TAB_AUDIO if (record != null and record.kind == "recording") else Journal.TAB_DOCUMENTS)
 		_set_mode(Mode.JOURNAL)
 	else:
 		_set_mode(Mode.PLAY)
 		_refresh_focus_after_change()
+		_announce_new_comparisons()
+	_refresh_plate_camera()
 
 
 func _on_comparison_closed() -> void:
@@ -616,57 +752,53 @@ func _on_comparison_closed() -> void:
 	else:
 		_set_mode(Mode.PLAY)
 		_refresh_focus_after_change()
+		_announce_new_comparisons()
 
 
-func _on_deduction_confirmed(puzzle: PuzzleDefinition, result: Dictionary) -> void:
+func _on_deduction_confirmed(puzzle: PuzzleDefinition, _result: Dictionary) -> void:
 	if puzzle == null:
 		return
-	if puzzle.id == "puzzle_chair":
-		_trigger_environment_change_with_delay(1.9)
-	elif puzzle.id == "puzzle_portrait":
-		# The portrait deduction only files evidence; nothing in the room changes.
-		pass
+	_refresh_plate_camera()
+	if puzzle.id == "puzzle_missing_door":
+		_schedule_missing_door_split(DOOR_SPLIT_DELAY)
 
 
 func _on_puzzle_solved(puzzle_id: String) -> void:
-	# Registration of evidence is done by the comparison screen; here we only
-	# act on world consequences.
-	if puzzle_id == "puzzle_chair":
-		_trigger_environment_change_with_delay(1.9)
+	if puzzle_id == "puzzle_missing_door":
+		_schedule_missing_door_split(DOOR_SPLIT_DELAY)
 
 
-func _trigger_environment_change_with_delay(delay: float) -> void:
-	if _door_tween_scheduled:
+func _schedule_missing_door_split(delay: float) -> void:
+	if _door_split_scheduled:
 		return
-	_door_tween_scheduled = true
+	_door_split_scheduled = true
+	if GameState.get_flag("room17_open"):
+		return
 	# The comparison overlay stays open while this timer runs on the main loop;
 	# timers created on a paused node would not advance, so use an always-process
-	# timer node added to the tree root.
+	# timer node added to the tree.
 	var t := Timer.new()
 	t.one_shot = true
 	t.wait_time = delay
 	t.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(t)
-	t.timeout.connect(_apply_environment_change)
+	t.timeout.connect(_apply_missing_door_split)
 	t.start()
 
 
-func _apply_environment_change() -> void:
-	if GameState.get_flag("environment_changed"):
+func _apply_missing_door_split() -> void:
+	if GameState.get_flag("room17_open"):
 		return
-	GameState.set_flag("environment_changed", true)     # portrait swaps to three figures
-	EvidenceManager.surface("ev_door_open")
-	AudioManager.play("knock.wav", -3.0)
-	GameState.set_flag("door_unlocked", true)
-	# The door shudders when the lock turns.
-	if world.door != null:
-		world.door.shudder()
-	_say("The wall behind you shifts. The portrait is no longer the picture you compared.", 4.6)
-	# if the player is back in the room (comparison closed) this toast shows in the HUD
+	_door_split_notice = true
+	GameState.set_flag("room17_open", true)
+	AudioManager.play("whisper_swell.wav", -8.0, 0.8)
+	if world.hidden_door != null:
+		world.hidden_door.split_open()
+	_refresh_viewfinder_state()
 
 
-func _on_door_opened() -> void:
-	_say("The study door is open.", 2.4)
+func _on_hidden_door_opened() -> void:
+	_say("The hall wall has let go. Room 17 is open — left of the radiator.", 5.0)
 
 
 # =============================================================================
@@ -678,12 +810,13 @@ func _on_evidence_discovered(item: EvidenceItem, is_new: bool) -> void:
 		return
 	if is_new:
 		hud.show_toast("NEW EVIDENCE — %s   ·   open the journal [TAB]" % item.title, 3.4)
-	elif mode != Mode.READER and mode != Mode.JOURNAL:
+	elif mode != Mode.READER and mode != Mode.JOURNAL and mode != Mode.COMPARE:
 		hud.show_toast("Evidence filed — %s" % item.title, 2.6)
 
 
-func _on_evidence_changed() -> void:
-	pass
+func _refresh_plate_camera() -> void:
+	if world.plate_camera != null:
+		world.plate_camera.refresh_from_state()
 
 
 # =============================================================================
@@ -702,6 +835,12 @@ func _open_pause() -> void:
 func _on_pause_resume() -> void:
 	pause_menu.close()
 	_set_mode(Mode.PLAY)
+
+
+func _on_pause_settings() -> void:
+	AudioManager.play("ui_click.wav", -4.0)
+	pause_menu.visible = false
+	_open_settings(Mode.PAUSE)
 
 
 func _on_pause_save() -> void:
@@ -726,7 +865,10 @@ func _on_pause_new_game() -> void:
 
 
 func _export_world_state() -> Dictionary:
-	return {"door_open": world.door != null and world.door.is_open}
+	return {
+		"hidden_door_open": world.hidden_door != null and world.hidden_door.is_open,
+		"area": GameState.current_area,
+	}
 
 
 func _load_from_disk() -> void:
@@ -738,36 +880,39 @@ func _load_from_disk() -> void:
 	if state.is_empty():
 		_say("The save file could not be read.")
 		return
-	_title_close_quiet()
+	title_screen.close()
+	chapter_screen.close()
+	_announced_areas.clear()
+	for a in GameState.AREAS:
+		if GameState.has_visited(a):
+			_announced_areas[a] = true
+	# Re-apply world state from flags (apply_world_state opens the hidden door
+	# when room17_open is set and reveals the note when the portrait was seen).
+	world.apply_world_state()
+	_door_split_scheduled = GameState.get_flag("room17_open")
+	_door_split_notice = false
+	# Player position: saved transform, or the area's entry point.
 	player.teleport(world.spawn_position, world.spawn_yaw, 0.0)
 	var p: Dictionary = state.get("player", {})
 	if not p.is_empty():
 		player.teleport(Vector3(float(p.get("x", 0.0)), float(p.get("y", 0.05)), float(p.get("z", 0.0))), float(p.get("yaw", 0.0)), float(p.get("pitch", 0.0)))
-	# Re-apply world state from flags.
-	if GameState.get_flag("environment_changed") and world.portrait != null:
-		world.portrait.apply_environment_change(true)
-	var ws: Dictionary = state.get("world", {})
-	if bool(ws.get("door_open", false)) and world.door != null and GameState.get_flag("door_unlocked"):
-		world.door.open_instantly()
-	_door_tween_scheduled = GameState.get_flag("door_unlocked")
-	_intro_pending_reset()
+	else:
+		var sp := world.get_area_spawn(GameState.current_area)
+		player.teleport(sp["position"], float(sp["yaw"]), 0.0)
+	GameState.intro_pending = false
+	_ending_pending = false
+	_refresh_plate_camera()
+	if GameState.get_flag("chapter_completed"):
+		_set_mode(Mode.ENDING)
+		chapter_screen.open()
+		return
 	_set_mode(Mode.PLAY)
-	_refresh_hud_after_load()
+	call_deferred("_refresh_hud_after_load")
 	_say("Investigation restored.", 2.2)
 
 
-func _intro_pending_reset() -> void:
-	GameState.intro_pending = false
-
-
 func _refresh_hud_after_load() -> void:
-	# Force the HUD/prompt to re-evaluate the current target.
 	player.call_deferred("_update_focus")
-
-
-func _title_close_quiet() -> void:
-	if title_screen.is_open():
-		title_screen.close()
 
 
 func _on_quit() -> void:
@@ -775,28 +920,25 @@ func _on_quit() -> void:
 
 
 # =============================================================================
-# Ending
+# Chapter completion
 # =============================================================================
 
-func _on_exit_area_entered(body: Node) -> void:
-	if body != player:
+func _finish_chapter() -> void:
+	if GameState.get_flag("chapter_completed"):
 		return
-	if mode != Mode.PLAY:
-		return
-	if not GameState.get_flag("door_unlocked"):
-		return
-	_show_ending()
-
-
-func _show_ending() -> void:
-	GameState.complete_game()
+	GameState.complete_chapter()
+	_ending_pending = true
 	AudioManager.play("discovery_cue.wav", -4.0)
-	ending_screen.open()
-	_set_mode(Mode.ENDING)
 
 
-func _on_ending_restart() -> void:
-	ending_screen.close()
+func _on_chapter_restart() -> void:
+	chapter_screen.close()
 	get_tree().paused = false
 	GameState.boot_mode = "new"
 	get_tree().reload_current_scene()
+
+
+func _on_chapter_completed() -> void:
+	# Called from the focus-note close once the chapter-end interaction has run.
+	_set_mode(Mode.ENDING)
+	chapter_screen.open()

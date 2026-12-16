@@ -1,144 +1,315 @@
 {
   "items": [
     {
-      "id": "ev_notice",
-      "title": "Notice of Demolition",
-      "description": "Form 14, pinned inside the study door. The house is condemned; the study is to be photographed 'as found'. A hand has added a warning: trust the archive print, not the room.",
+      "id": "ev_assignment",
+      "code": "E001",
+      "title": "The Assignment",
       "type": "document",
       "source_kind": "document",
-      "source_id": "doc_notice",
-      "related_ids": ["ev_letter"],
-      "journal_state": "hidden"
+      "source_id": "doc_assignment",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_blueprint",
+        "ev_contractor_audio",
+        "ev_adrian_file"
+      ],
+      "description": "A letter left on the entrance table, addressed to Mr. Adrian Cole: one night to photograph Blackwood House, first floor, before the survey, every exposure filed under THE LAST FRAME — and Room 17, a room the rate book does not list, is to be photographed too."
     },
     {
-      "id": "ev_letter",
-      "title": "Unsigned Letter",
-      "description": "Found on the desk. 'Leave the chair as it was left… The room does not agree with itself after dark… believe the photograph with the man in it.' Whoever wrote this knew the study would change.",
+      "id": "ev_blueprint",
+      "code": "E002",
+      "title": "Survey Blueprint — First Floor",
       "type": "document",
       "source_kind": "document",
-      "source_id": "doc_letter",
-      "related_ids": ["ev_notice", "ev_archive_print", "ev_chair_deduction"],
-      "journal_state": "hidden"
+      "source_id": "doc_blueprint",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_assignment",
+        "ev_wall_markings",
+        "ev_hall_photo"
+      ],
+      "description": "The Receiver's survey of the first floor. One room on the plan carries no name, only its number: 17. The surveyor's note gives its doorway — the hall's north wall, left of the radiator — and one word for its state: sealed, 1974."
     },
     {
-      "id": "ev_ledger",
-      "title": "Ledger — Plate 17",
-      "description": "Plate 17: 'The Study, 1974. One exposure. Taken at 3:17 a.m. on the night the room was sealed. The chair faces the window and was not to be moved.' The remaining entries are crossed out.",
-      "type": "document",
-      "source_kind": "document",
-      "source_id": "doc_ledger",
-      "related_ids": ["ev_archive_print", "ev_chair_deduction"],
-      "journal_state": "hidden"
-    },
-    {
-      "id": "ev_missing",
-      "title": "Coroner's Slip — Persons Unaccounted For",
-      "description": "One servant, female, 40–50, in a grey uniform with a white collar. Not named in the household record. Not among the deceased. Not among the living. Handwritten at the bottom: 'Count them.'",
-      "type": "document",
-      "source_kind": "document",
-      "source_id": "doc_missing",
-      "related_ids": ["ev_hallway_photo", "ev_photo_absence"],
-      "journal_state": "hidden"
-    },
-    {
-      "id": "ev_recording",
-      "title": "Reel 4 — Unlabelled",
-      "description": "A wire recording from the bookshelf. A woman says the picture has changed — 'there are only three of us now.' A man insists the chair faces the window and always has. Then the tape runs out.",
-      "type": "audio",
-      "source_kind": "recording",
-      "source_id": "rec_reel4",
-      "related_ids": ["ev_letter", "ev_chair_deduction"],
-      "journal_state": "hidden"
-    },
-    {
-      "id": "ev_archive_print",
-      "title": "Archive Print — The Study, 1974",
-      "description": "An old silver print found on the desk. The study, photographed on the night it was sealed: the chair is drawn up to the desk, its back to the door, facing the window.",
+      "id": "ev_hall_photo",
+      "code": "E003",
+      "title": "The Hallway, 12 November 1974",
       "type": "photograph",
       "source_kind": "photograph",
-      "source_id": "photo_study_1974",
-      "related_ids": ["ev_ledger", "ev_letter", "ev_chair_deduction"],
-      "journal_state": "hidden"
+      "source_id": "photo_hall_1974",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_impossible_frame",
+        "ev_wall_markings",
+        "ev_contradiction_door",
+        "ev_deduction_door"
+      ],
+      "description": "A silver print propped on the hall's side table. The north wall of the hall as it was: a panelled door standing ajar, warm light on its edge, the radiator to its right. The brass plate on the door reads 17."
     },
     {
-      "id": "ev_hallway_photo",
-      "title": "Photograph — The Corridor, 12 November 1974",
-      "description": "Found taped beneath the window ledge. Four people outside this room: Edwin Blackwood, his wife Margaret, their daughter Eleanor — and a housekeeper in a grey uniform standing near the open door.",
+      "id": "ev_impossible_frame",
+      "code": "E004",
+      "title": "The First Impossible Frame",
+      "type": "photograph",
+      "source_kind": "photograph",
+      "source_id": "photo_hall_exposure",
+      "reliability": "verified",
+      "related_ids": [
+        "ev_hall_photo",
+        "ev_contradiction_door",
+        "ev_deduction_door"
+      ],
+      "description": "My own flash exposure of the hall wall. It shows a door left of the radiator — shut, with a brass plate — where the hall has only wallpaper. I stood in the hall and photographed a door that is not there."
+    },
+    {
+      "id": "ev_portrait_four",
+      "code": "E005",
+      "title": "Family Portrait — Four Figures",
       "type": "photograph",
       "source_kind": "photograph",
       "source_id": "photo_family_before",
-      "related_ids": ["ev_missing", "ev_photo_absence"],
-      "journal_state": "hidden"
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_portrait_three",
+        "ev_contradiction_portraits",
+        "ev_portrait_note"
+      ],
+      "description": "Family room, left-hand frame. Edwin Blackwood seated; his wife Margaret and their daughter Evelyn standing; and at the right, in the open doorway, a housekeeper in a grey uniform with a white collar. Four people."
     },
     {
-      "id": "ev_clock",
-      "title": "The Clock Stopped at 3:17",
-      "description": "My exposure of the wall clock. The hands have not moved: 3:17 — the minute the ledger says the study was sealed. It did not run down. It was stopped.",
+      "id": "ev_portrait_three",
+      "code": "E006",
+      "title": "Family Portrait — Three Figures",
       "type": "photograph",
       "source_kind": "photograph",
-      "source_id": "photo_clock",
-      "related_ids": ["ev_ledger"],
-      "journal_state": "hidden"
+      "source_id": "photo_family_after",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_portrait_four",
+        "ev_contradiction_portraits"
+      ],
+      "description": "Family room, right-hand frame. The same man, the same two women, the same room — and the doorway at the right empty. Three people. Someone has changed the count."
     },
     {
-      "id": "ev_window",
-      "title": "The Gate Is Chained",
-      "description": "My exposure of the window. The iron gate at the end of the wet path is shut and chained from this side of the frame. Nothing has come in or gone out of Blackwood House tonight.",
+      "id": "ev_portrait_note",
+      "code": "E007",
+      "title": "Note Behind the Portrait",
+      "type": "document",
+      "source_kind": "document",
+      "source_id": "doc_portrait_note",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_portrait_four",
+        "ev_contradiction_portraits",
+        "ev_adrian_file"
+      ],
+      "description": "Folded and taped behind the four-figure portrait, in another hand and signed only 'E'. Mara kept the plates and the register and was never entered in the household book; the writer hid her in a photograph behind a frame, and left a warning: count the people, then find the room she kept."
+    },
+    {
+      "id": "ev_adrian_file",
+      "code": "E008",
+      "title": "Adrian Cole — Assignment File",
+      "type": "document",
+      "source_kind": "document",
+      "source_id": "doc_adrian_file",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_assignment",
+        "ev_final_audio",
+        "ev_box_label"
+      ],
+      "description": "A buff folder from the archive box in Room 17: a subject file on Adrian Cole. Four houses cleared under the Receiver's seal; in every one he photographed what he was told was not there. Assessment: 'He does not trust what he is told. He checks it against the print.' Handwritten on the cover: 'He always trusts what he sees.'"
+    },
+    {
+      "id": "ev_contractor_audio",
+      "code": "A1",
+      "title": "The Contractor's Message",
+      "type": "audio",
+      "source_kind": "recording",
+      "source_id": "rec_contractor",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_assignment",
+        "ev_adrian_file",
+        "ev_final_audio"
+      ],
+      "description": "A dictaphone cylinder on the entrance table. The Contractor: the study at the end of the hall is his for the night; Room 17 is on the blueprint and is to be photographed too. 'I chose you for one reason, Mr. Cole. You look at a thing twice before you believe it. Tonight, look at it three times.'"
+    },
+    {
+      "id": "ev_final_audio",
+      "code": "A2",
+      "title": "Spool Recording — Unlabelled",
+      "type": "audio",
+      "source_kind": "recording",
+      "source_id": "rec_expected",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_adrian_file",
+        "ev_contractor_audio"
+      ],
+      "description": "A small spool recorder from the archive box, in the same voice as the dictaphone on the entrance table. The door in the hall was never sealed, only papered over, and it waited for someone the house would open for. 'You were expected, Mr. Cole.'"
+    },
+    {
+      "id": "ev_camera_card",
+      "code": "N1",
+      "title": "Operating Card — Field Camera",
+      "type": "document",
+      "source_kind": "document",
+      "source_id": "doc_camera_tutorial",
+      "reliability": "verified",
+      "related_ids": [
+        "ev_study_ready",
+        "ev_photo_note"
+      ],
+      "description": "A card tucked inside the lid of the camera case in the photography study. Raise the camera [F], frame a subject, take the exposure [LMB], lower the camera [RMB], and lay two photographs side by side in the journal [TAB]. Each subject must be photographed from where it was first recorded."
+    },
+    {
+      "id": "ev_photo_note",
+      "code": "N2",
+      "title": "Photography Note",
+      "type": "document",
+      "source_kind": "document",
+      "source_id": "doc_photo_note",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_adrian_file",
+        "ev_prev_photo",
+        "ev_camera_card"
+      ],
+      "description": "A note left under the lens cap in the study, signed E. V. The house keeps what a camera is shown; a room changed by hand will be photographed as changed. 'A photograph is the only witness that cannot be talked out of what it saw. Do not look for me. Look for the plate that was never filed.'"
+    },
+    {
+      "id": "ev_prev_photo",
+      "code": "P1",
+      "title": "Room 17 — The Studio, 1974",
       "type": "photograph",
       "source_kind": "photograph",
-      "source_id": "photo_window",
-      "related_ids": [],
-      "journal_state": "hidden"
+      "source_id": "photo_room17_prev",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_camera_turned",
+        "ev_contradiction_camera"
+      ],
+      "description": "A print from the archive box, pencilled on the back: 'Room 17. The camera as it was left.' The plate camera on its tripod stands turned away from the door, aimed at the chair and the dark cloth. The door at the right is shut."
     },
     {
-      "id": "ev_chair_contradiction",
-      "title": "Contradiction — The Chair Does Not Match",
-      "description": "The archive print shows the chair drawn up to the desk, back to the door. My own exposure of the same corner shows the chair turned to face the door. One of them is lying.",
+      "id": "ev_camera_turned",
+      "code": "P2",
+      "title": "Exposure — Room 17, Tonight",
+      "type": "photograph",
+      "source_kind": "photograph",
+      "source_id": "photo_room17_now",
+      "reliability": "verified",
+      "related_ids": [
+        "ev_prev_photo",
+        "ev_contradiction_camera"
+      ],
+      "description": "My exposure of Room 17 from the doorway. The plate camera on its tripod is turned to face me — the lens looks straight at the door. In the 1974 print it was aimed the other way, at the chair."
+    },
+    {
+      "id": "ev_study_ready",
+      "code": "P3",
+      "title": "The Study Is Prepared",
+      "type": "photograph",
+      "source_kind": "photograph",
+      "source_id": "photo_study_desk",
+      "reliability": "verified",
+      "related_ids": [
+        "ev_camera_card",
+        "ev_photo_note"
+      ],
+      "description": "The photography study, photographed as found: a field camera lying in its open case, an operating card in the lid, a note under the lens cap, a chair pulled out. Someone expected a photographer to sit here tonight."
+    },
+    {
+      "id": "ev_wall_markings",
+      "code": "O1",
+      "title": "The Markings on the Hall Wall",
+      "type": "observation",
+      "source_kind": "system",
+      "source_id": "",
+      "reliability": "verified",
+      "related_ids": [
+        "ev_blueprint",
+        "ev_hall_photo",
+        "ev_contradiction_door"
+      ],
+      "description": "On the hall wall left of the radiator the paper is a lighter dye lot and stops short of the skirting. Four strokes and a cross-stroke are scratched through it — five, counted in days — and cut into the board beneath: 17. A door-shaped seam runs down to the floor."
+    },
+    {
+      "id": "ev_box_label",
+      "code": "O2",
+      "title": "The Archive Box",
+      "type": "observation",
+      "source_kind": "system",
+      "source_id": "",
+      "reliability": "verified",
+      "related_ids": [
+        "ev_adrian_file",
+        "ev_final_audio",
+        "ev_prev_photo"
+      ],
+      "description": "A cardboard archive box on the workbench in Room 17, tied with twine and marked in marker pen: COLE, ADRIAN — ASSIGNMENT. It was packed before I was hired."
+    },
+    {
+      "id": "ev_contradiction_door",
+      "code": "C1",
+      "title": "Contradiction — A Door That Is Not There",
       "type": "contradiction",
       "source_kind": "system",
-      "source_id": "puzzle_chair",
-      "related_ids": ["ev_archive_print", "ev_ledger", "ev_chair_deduction"],
-      "journal_state": "hidden"
+      "source_id": "",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_impossible_frame",
+        "ev_hall_photo",
+        "ev_wall_markings",
+        "ev_deduction_door"
+      ],
+      "description": "My exposure of the hall shows a door left of the radiator. The hall itself has only wallpaper there. The camera and the room disagree. One of them is showing me what the other hides — the record does not say which."
     },
     {
-      "id": "ev_chair_deduction",
-      "title": "Deduction — The Chair Was Turned",
-      "description": "The 1974 print places the chair against the desk, facing the window. The room now shows it turned to face the door. The house has rearranged the study to point at whoever comes in.",
-      "type": "deduction",
+      "id": "ev_contradiction_portraits",
+      "code": "C2",
+      "title": "Contradiction — Four and Three",
+      "type": "contradiction",
       "source_kind": "deduction",
-      "source_id": "puzzle_chair",
-      "related_ids": ["ev_archive_print", "ev_chair_contradiction", "ev_letter"],
-      "journal_state": "hidden"
+      "source_id": "puzzle_portraits",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_portrait_four",
+        "ev_portrait_three",
+        "ev_portrait_note"
+      ],
+      "description": "Two portraits of the same family hang side by side: four people in one, three in the other. They cannot both be true. Which was altered the pair does not say, and the room does not either. Recorded; not resolved."
     },
     {
-      "id": "ev_family_absent",
-      "title": "Observation — The Portrait Has Three Figures",
-      "description": "The framed family portrait on the study wall now shows three people. I have seen a photograph of that household, taken in this corridor, with four. Someone has been taken out of the picture.",
-      "type": "observation",
-      "source_kind": "photograph",
-      "source_id": "photo_portrait_3",
-      "related_ids": ["ev_hallway_photo", "ev_missing", "ev_photo_absence"],
-      "journal_state": "hidden"
-    },
-    {
-      "id": "ev_photo_absence",
-      "title": "Deduction — The Missing Figure",
-      "description": "The housekeeper in the grey uniform is in the corridor photograph and not in the portrait. The room removed her from the picture — and only from the picture.",
-      "type": "deduction",
-      "source_kind": "deduction",
-      "source_id": "puzzle_portrait",
-      "related_ids": ["ev_hallway_photo", "ev_missing", "ev_family_absent"],
-      "journal_state": "hidden"
-    },
-    {
-      "id": "ev_door_open",
-      "title": "The Study Let Me Out",
-      "description": "After the deduction the study door shuddered and swung open on its own. Whatever sealed this room in 1974 has decided I am meant to leave — or meant to walk further in.",
-      "type": "deduction",
+      "id": "ev_contradiction_camera",
+      "code": "C3",
+      "title": "Contradiction — The Camera Turned",
+      "type": "contradiction",
       "source_kind": "system",
-      "source_id": "door",
-      "related_ids": ["ev_chair_deduction"],
-      "journal_state": "hidden"
+      "source_id": "",
+      "reliability": "unresolved",
+      "related_ids": [
+        "ev_prev_photo",
+        "ev_camera_turned"
+      ],
+      "description": "The 1974 print of Room 17 shows the plate camera aimed at the chair. My exposure from the doorway shows it turned to face the door. Between the two frames someone turned the camera — or the room turned it."
+    },
+    {
+      "id": "ev_deduction_door",
+      "code": "D1",
+      "title": "Deduction — The Door Was Papered Over",
+      "type": "deduction",
+      "source_kind": "deduction",
+      "source_id": "puzzle_missing_door",
+      "reliability": "verified",
+      "related_ids": [
+        "ev_hall_photo",
+        "ev_impossible_frame",
+        "ev_blueprint",
+        "ev_contradiction_door"
+      ],
+      "description": "The 1974 print shows a door standing ajar left of the radiator, numbered 17. Tonight the hall has no door there — only paper. The doorway was papered over, and the blueprint says where it led: Room 17. When the deduction was filed, the wall let go."
     }
   ]
 }

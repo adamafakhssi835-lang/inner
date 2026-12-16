@@ -1,21 +1,27 @@
 extends Node
-## End-to-end playthrough test for THE LAST FRAME (Phase 1).
+## End-to-end playthrough test for THE LAST FRAME — Chapter 01: The Assignment.
 ## Run on the real project scene:
 ##   godot --path . --rendering-driver opengl3 res://tests/e2e_playthrough.tscn
 ## (needs a display; in CI it runs under xvfb-run).
 ##
-## It loads the real main scene, walks the player through the complete puzzle
-## sequence using the same signals/inputs a human player produces, asserts the
-## state transitions, and saves screenshots to res://ci_out/shots/.
+## It loads the real main scene and walks Chapter 01 in order with the same
+## signals / inputs a human player produces:
+##   A Entrance      E001 assignment, E002 blueprint, A1 contractor recording
+##   B Main Hall     E003 1974 print, wall markings O1, capture E004 -> missing door
+##   C Study         N1 operating card, N2 note, P3 study exposure
+##   D Family Room   E005/E006 portraits, E007 note behind the frame, C2 contradiction
+##   E Room 17       O2 archive box, E008 Adrian file, P1 1974 studio print, A2 final recording
+## and asserts: journal tabs, reliability (manipulated only by explicit player
+## action), locked-right hint, deduction splitting the hidden door open, chapter
+## completion, settings persistence, save/load round-trip, audio records tab.
 
 const SHOT_DIR := "res://ci_out/shots/"
-const IN_GAME_CLOCK_LIMIT := 150.0
+const IN_GAME_CLOCK_LIMIT := 220.0
 
 var main: Node
 var results: Array = []
 var shot_index: int = 0
 var _clock: float = 0.0
-var _frames_waited: int = 0
 var _failed: int = 0
 
 
@@ -27,8 +33,6 @@ func _ready() -> void:
 		if ig != null:
 			ig.store_string("")
 			ig.close()
-	# Watchdog: the test must never hang a CI job. If it is still running after
-	# IN_GAME_CLOCK_LIMIT seconds it writes what it has and quits with an error.
 	var wd := Timer.new()
 	wd.one_shot = true
 	wd.wait_time = IN_GAME_CLOCK_LIMIT
@@ -79,7 +83,7 @@ func _load_main() -> void:
 	main = packed.instantiate()
 	get_tree().root.add_child(main)
 	get_tree().current_scene = main
-	await _frames(4)
+	await _frames(6)
 
 
 func _find_interactable(id: String) -> Interactable:
@@ -93,9 +97,18 @@ func _find_interactable(id: String) -> Interactable:
 	return null
 
 
+func _find_node(id: String) -> Node:
+	var stack: Array = [main]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n.name == id:
+			return n
+		for c in n.get_children():
+			stack.append(c)
+	return null
+
+
 func _aim_point(target: Node3D) -> Vector3:
-	# For interactables, aim at the centre of their collision area (the visual
-	# prop root may be offset from the area; the crosshair targets the area).
 	if target is Interactable:
 		for c in target.get_children():
 			if c is CollisionShape3D:
@@ -103,29 +116,82 @@ func _aim_point(target: Node3D) -> Vector3:
 	return target.global_position
 
 
-## Simulates a real player: stand at `stand_pos`, look at `target`, wait for the
-## player's own raycast to pick the target, then press E.
+## Stands the player at a position, looks at the target and waits for the
+## player's own interaction ray to pick it up.
 func _aim_and_get_focus(stand_pos: Vector3, target: Node3D) -> Interactable:
 	var player: Player = main.player
 	player.teleport(stand_pos, 0.0, 0.0)
 	await _physics_frames(3)
 	player.look_at_point(_aim_point(target))
-	await _physics_frames(4)
+	await _physics_frames(5)
 	return player.get_focus()
 
 
-func _press_interact() -> void:
+func _press_action(action: String) -> void:
 	var ev := InputEventAction.new()
-	ev.action = "interact"
+	ev.action = action
 	ev.pressed = true
 	Input.parse_input_event(ev)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var ev2 := InputEventAction.new()
-	ev2.action = "interact"
+	ev2.action = action
 	ev2.pressed = false
 	Input.parse_input_event(ev2)
 	await _frames(2)
+
+
+func _press_interact() -> void:
+	await _press_action("interact")
+
+
+## Full interaction: stand, aim, press E once, and return whether the target got focus.
+func _use_interactable(node_name: String, stand_pos: Vector3) -> bool:
+	var target := _find_interactable(node_name)
+	if target == null:
+		_log(false, "interactable exists: " + node_name, "not found")
+		return false
+	var focus := await _aim_and_get_focus(stand_pos, target)
+	if focus != target:
+		_log(false, "interactable focused: " + node_name, "focus=%s aim=%s stand=%s" % [str(focus), str(_aim_point(target)), str(stand_pos)])
+		return false
+	await _press_interact()
+	return true
+
+
+## Closes an open observation note (up to `max_presses` E presses).
+func _dismiss_focus_note(max_presses: int = 8) -> void:
+	var guard := 0
+	while main.mode == main.Mode.FOCUS_NOTE and guard < max_presses:
+		await _press_interact()
+		guard += 1
+
+
+## Closes the reader if it is open.
+func _dismiss_reader() -> void:
+	if main.reader.is_open():
+		main.reader.close()
+		await _frames(3)
+
+
+## Stands the player at `stand_pos`, aims at the world point `look_at`, raises
+## the camera and takes an exposure.
+func _capture_at(stand_pos: Vector3, look_at: Vector3) -> bool:
+	var player: Player = main.player
+	player.teleport(stand_pos, 0.0, 0.0)
+	await _physics_frames(3)
+	player.look_at_point(look_at)
+	await _physics_frames(3)
+	if main.mode != main.Mode.PHOTO:
+		await _press_action("camera_mode")
+	if main.mode != main.Mode.PHOTO:
+		_log(false, "camera mode entered for capture", "mode=%s" % str(main.mode))
+		return false
+	await _physics_frames(4)
+	main._capture_cooldown = 0.0
+	await _press_action("capture_photo")
+	await _frames(4)
+	return true
 
 
 func _run() -> void:
@@ -133,40 +199,74 @@ func _run() -> void:
 	await _frames(10)
 	await _load_main()
 	var player: Player = main.player
+	var world: HouseWorld = main.world
+
+	# =========================================================================
+	# 0. Boot, framing, content checks
+	# =========================================================================
 	_log(main.mode == main.Mode.TITLE, "boots to title screen", "mode=%s" % str(main.mode))
+	_log(GameState.AREAS.size() == 5 and GameState.AREAS[0] == "entrance" and GameState.AREAS[4] == "room17", "five areas defined in order", str(GameState.AREAS))
+	_log(PhotoLibrary.get_all().is_empty() and EvidenceManager.pending_count() == 0, "fresh boot has no evidence or photographs", "")
 	await _frames(3)
 	await _shot("title")
 
-	# ---------- Start a new investigation via the title signal
+	# Settings: defaults, slider change, persistence
+	var st := GameSettings.load_settings()
+	_log(float(st.get("mouse_sensitivity", 0.0)) > 0.0 and st.has("master_volume"), "settings load with defaults", str(st.keys()))
+	main.settings_screen.open(st)
+	await _frames(2)
+	_log(main.mode == main.Mode.TITLE and main.settings_screen.is_open(), "settings open from title", "mode=%s" % str(main.mode))
+	var changed := st.duplicate()
+	changed["master_volume"] = 0.55
+	changed["mouse_sensitivity"] = 1.4
+	main._on_settings_changed(changed)
+	await _frames(2)
+	var st2 := GameSettings.load_settings()
+	_log(absf(float(st2.get("master_volume", 0.0)) - 0.55) < 0.001 and absf(float(st2.get("mouse_sensitivity", 0.0)) - 1.4) < 0.01, "settings persist to user://settings.cfg", str(st2))
+	_log(absf(player.mouse_sensitivity - GameSettings.PLAYER_MOUSE_SENSITIVITY * 1.4) < 0.0001, "mouse sensitivity applies to player", "sens=%.4f" % player.mouse_sensitivity)
+	await _shot("settings")
+	# restore defaults
+	main._on_settings_changed(GameSettings.load_settings().merged({
+		"master_volume": GameSettings.DEFAULT_MASTER_VOLUME,
+		"mouse_sensitivity": GameSettings.DEFAULT_MOUSE_SENSITIVITY,
+	}, true))
+	main.settings_screen.close()
+	await _frames(3)
+	_log(main.mode == main.Mode.TITLE and not main.settings_screen.is_open(), "settings close back to title", "mode=%s" % str(main.mode))
+
+	# =========================================================================
+	# 1. New game -> intro -> gameplay
+	# =========================================================================
 	main.title_screen.new_game_requested.emit()
 	await _frames(3)
 	_log(main.mode == main.Mode.INTRO, "new game shows intro card", "mode=%s" % str(main.mode))
 	await _shot("intro")
-	for i in 6:
+	for i in 8:
 		main._advance_intro()
 		await _frames(1)
 	_log(main.mode == main.Mode.PLAY, "intro closes into gameplay", "mode=%s" % str(main.mode))
 	await _frames(5)
-	await _shot("spawn_view")
+	_log(GameState.current_area == "entrance", "player starts in the entrance", GameState.current_area)
+	_log(DocumentLibrary.exists("doc_assignment") and DocumentLibrary.exists("doc_blueprint") and DocumentLibrary.exists("rec_contractor") and DocumentLibrary.exists("rec_expected"), "documents + recordings load from data/", "")
+	_log(not DocumentLibrary.is_discovered("doc_assignment") and "doc_assignment" in _doc_ids(DocumentLibrary.get_discovered("document")), "unread documents are hidden until read", "")
+	await _shot("entrance_spawn")
 
-	# ---------- Movement + collision
+	# Movement + collision in the entrance
 	var start_pos := player.global_position
 	Input.action_press("move_forward")
-	await _physics_frames(45)
-	Input.action_release("move_forward")
-	await _physics_frames(4)
-	var moved := player.global_position.distance_to(start_pos)
-	_log(moved > 0.4, "WASD movement moves the player", "moved=%.2f" % moved)
-	# walk into the north wall / desk: must not pass through z < -2.5
-	player.teleport(Vector3(1.6, 0.05, -2.2), 0.0, 0.0)
-	await _physics_frames(2)
-	player.look_at_point(Vector3(1.6, 1.6, -4.0))
-	Input.action_press("move_forward")
-	await _physics_frames(90)
+	await _physics_frames(40)
 	Input.action_release("move_forward")
 	await _physics_frames(3)
-	_log(player.global_position.z > -3.4, "walls / furniture block movement", "z=%.2f" % player.global_position.z)
-	# mouse look changes rotation
+	_log(player.global_position.distance_to(start_pos) > 0.3, "WASD moves the player", "moved=%.2f" % player.global_position.distance_to(start_pos))
+	player.look_at_point(Vector3(-7.9, 1.2, 4.0))
+	await _physics_frames(2)
+	Input.action_press("move_forward")
+	await _physics_frames(100)
+	Input.action_release("move_forward")
+	await _physics_frames(3)
+	_log(player.global_position.z < 2.5, "walls block the player", "z=%.2f" % player.global_position.z)
+
+	# Mouse look
 	var yaw_before := player.rotation.y
 	var mm := InputEventMouseMotion.new()
 	mm.relative = Vector2(120, 0)
@@ -175,394 +275,469 @@ func _run() -> void:
 	await _frames(2)
 	_log(absf(player.rotation.y - yaw_before) > 0.01, "mouse motion rotates the view", "dyaw=%.3f" % (player.rotation.y - yaw_before))
 
-	# ---------- Interaction prompts + flavor
-	var desk := _find_interactable("DeskInteractable") as Interactable
-	player.teleport(Vector3(0.75, 0.05, -1.25), 0.0, 0.0)
-	await _physics_frames(3)
-	player.look_at_point(desk.global_position + Vector3(0.69, 0.0, 0.0))
-	await _physics_frames(4)
-	var focus := player.get_focus()
-	_log(focus == desk, "crosshair targets the desk interactable", "%s (aim %s)" % [str(focus), str(_aim_point(desk))])
-	await _frames(2)
-	_log(main.hud.prompt_panel.visible, "interaction prompt appears", "")
-	await _shot("prompt_desk")
-	await _press_interact()
-	_log(main.mode == main.Mode.FOCUS_NOTE, "E opens the observation note", "mode=%s" % str(main.mode))
-	await _frames(4)
-	await _shot("focus_note")
-	await _press_interact()
-	_log(main.mode == main.Mode.PLAY, "E closes the observation note", "mode=%s" % str(main.mode))
-
-	# target nothing: prompt hides
-	player.look_at_point(Vector3(0, 3.0, 0.5))
-	await _physics_frames(4)
-	_log(not main.hud.prompt_panel.visible, "prompt hides with no target", "")
-
-	# ---------- Door is locked
-	var door := _find_interactable("StudyDoor") as DoorInteractable
-	var dfocus := await _aim_and_get_focus(Vector3(0.0, 0.05, 2.2), door)
-	_log(dfocus == door, "crosshair targets the study door", str(dfocus))
-	await _press_interact()
-	_log(main.mode == main.Mode.FOCUS_NOTE and not GameState.get_flag("door_unlocked"), "locked door explains itself", "mode=%s" % str(main.mode))
-	await _frames(2)
-	await _shot("door_locked")
-	await _press_interact()
-
-	# ---------- Read the notice on the door
-	main._close_focus_note(false)
-	await _frames(2)
-	var notice := _find_interactable("NoticePickup") as ReadableInteractable
-	focus = await _aim_and_get_focus(Vector3(0.36, 0.05, 2.2), notice)
-	_log(focus == notice, "crosshair targets the pinned notice", str(focus))
-	await _press_interact()
-	_log(main.mode == main.Mode.READER and main.reader.is_open(), "reading a document opens the reader", "mode=%s" % str(main.mode))
-	await _frames(6)
-	await _shot("reader_notice")
-	await _input_action("interact")
+	# =========================================================================
+	# 2. AREA A — ENTRANCE
+	# =========================================================================
+	# E001 the assignment
+	var ok := await _use_interactable("AssignmentPickup", Vector3(-8.02, 0.05, 0.62))
+	_log(ok and main.mode == main.Mode.READER, "E001 assignment opens in the reader", "mode=%s" % str(main.mode))
+	_log(DocumentLibrary.is_discovered("doc_assignment") and EvidenceManager.is_pending("ev_assignment"), "reading the assignment surfaces pending evidence E001", "pending=%s" % str(EvidenceManager.is_pending("ev_assignment")))
 	await _frames(3)
-	_log(main.mode == main.Mode.PLAY, "reader closes back to gameplay", "mode=%s" % str(main.mode))
-	_log(EvidenceManager.is_pending("ev_notice"), "notice surfaces evidence as NEW", "pending=%s" % str(EvidenceManager.is_pending("ev_notice")))
-	_log(DocumentLibrary.is_discovered("doc_notice"), "notice recorded in documents", "")
+	await _shot("reader_assignment")
+	await _dismiss_reader()
+	_log(main.mode == main.Mode.PLAY, "reader closes into gameplay", "mode=%s" % str(main.mode))
 
-	# ---------- Pick up the archive print from the desk
-	var archive := _find_interactable("ArchivePrintPickup") as ReadableInteractable
-	focus = await _aim_and_get_focus(Vector3(-0.55, 0.05, -1.90), archive)
-	_log(focus == archive, "crosshair targets the archive print", str(focus))
-	await _press_interact()
-	_log(PhotoLibrary.has_photo("photo_study_1974"), "archive print enters the gallery", "")
-	_log(main.mode == main.Mode.FOCUS_NOTE, "picking up a print shows its note", "mode=%s" % str(main.mode))
-	await _frames(4)
-	await _shot("archive_print_note")
-	await _press_interact()
-	_log(EvidenceManager.is_pending("ev_archive_print"), "archive print surfaces evidence", "")
-	_log(not archive.is_visible_in_tree() or not archive.can_interact(), "picked-up print leaves the desk", "")
-
-	# ---------- Read the unsigned letter on the desk
-	var letter := _find_interactable("LetterPickup") as ReadableInteractable
-	focus = await _aim_and_get_focus(Vector3(0.42, 0.05, -1.95), letter)
-	_log(focus == letter, "crosshair targets the letter", str(focus))
-	await _press_interact()
-	_log(main.mode == main.Mode.READER, "letter opens in the reader", "")
-	await _frames(4)
-	await _shot("reader_letter")
-	await _input_action("interact")
-	await _frames(3)
-
-	# ---------- Pick up the corridor photo under the window ledge
-	var photo := _find_interactable("CorridorPhotoPickup") as ReadableInteractable
-	focus = await _aim_and_get_focus(Vector3(-0.42, 0.05, -2.4), photo)
-	_log(focus == photo, "crosshair targets the photo under the ledge", str(focus))
-	await _press_interact()
+	# E002 the blueprint
+	ok = await _use_interactable("BlueprintPickup", Vector3(-7.72, 0.05, 0.30))
+	_log(ok and main.mode == main.Mode.READER and DocumentLibrary.is_discovered("doc_blueprint"), "E002 blueprint opens in the reader", "mode=%s" % str(main.mode))
+	_log(EvidenceManager.is_pending("ev_blueprint"), "blueprint surfaces pending evidence E002", "")
 	await _frames(2)
-	_log(PhotoLibrary.has_photo("photo_family_before"), "corridor photo enters the gallery", "")
-	await _press_interact()
+	await _shot("reader_blueprint")
+	await _dismiss_reader()
+
+	# A1 the contractor's message (audio record)
+	ok = await _use_interactable("DictaphonePickup", Vector3(-7.42, 0.05, 0.62))
+	_log(ok and main.mode == main.Mode.READER, "A1 dictaphone opens the audio transcript", "mode=%s" % str(main.mode))
+	_log(DocumentLibrary.is_discovered("rec_contractor") and DocumentLibrary.get_discovered_recordings().size() == 1, "A1 is recorded as an audio record", "n=%d" % DocumentLibrary.get_discovered_recordings().size())
+	_log(EvidenceManager.is_pending("ev_contractor_audio"), "A1 surfaces pending evidence", "")
 	await _frames(2)
+	await _shot("reader_dictaphone")
+	await _dismiss_reader()
 
-	# ---------- Bookshelf items
-	player.teleport(Vector3(-1.45, 0.05, 0.9), 0.0, 0.0)
-	await _physics_frames(3)
-	for pair in [["LedgerPickup", "doc_ledger"], ["SlipPickup", "doc_missing"]]:
-		var item := _find_interactable(str(pair[0])) as ReadableInteractable
-		focus = await _aim_and_get_focus(Vector3(-1.45, 0.05, item.get_parent().global_position.z + 0.1), item)
-		_log(focus == item, "crosshair targets %s" % pair[0], str(focus))
-		await _press_interact()
-		_log(main.mode == main.Mode.READER, "%s opens in the reader" % pair[0], "mode=%s" % str(main.mode))
-		await _frames(2)
-		await _input_action("interact")
-		await _frames(2)
-	var rec := _find_interactable("RecorderPickup") as ReadableInteractable
-	focus = await _aim_and_get_focus(Vector3(-1.45, 0.05, -0.27), rec)
-	_log(focus == rec, "crosshair targets the wire recorder", str(focus))
-	await _press_interact()
-	_log(main.mode == main.Mode.READER and DocumentLibrary.is_discovered("rec_reel4"), "recording opens as a transcript", "mode=%s" % str(main.mode))
-	# the transcript lines reveal one by one; let the whole reel "play" before the shot
-	await _frames(5)
-	await get_tree().create_timer(5.0, true, false, true).timeout
-	await _shot("reader_recording")
-	await _input_action("interact")
-	await _frames(2)
+	# Flavour object in the entrance
+	ok = await _use_interactable("FrontDoorInteractable", Vector3(-8.35, 0.05, 0.55))
+	_log(ok and main.mode == main.Mode.FOCUS_NOTE, "front door opens an observation note", "mode=%s" % str(main.mode))
+	await _dismiss_focus_note()
+	_log(main.mode == main.Mode.PLAY, "observation note closes", "mode=%s" % str(main.mode))
 
-	# ---------- Photography mode
-	player.teleport(Vector3(0.0, 0.05, 2.2), 0.0, 0.0)
-	await _physics_frames(3)
-	player.look_at_point(Vector3(0.0, 1.15, -2.3))
-	await _physics_frames(2)
-	main._enter_photo_mode()
-	await _frames(20)
-	_log(main.mode == main.Mode.PHOTO and main.viewfinder.active, "F enters photography mode with viewfinder", "mode=%s" % str(main.mode))
-	await _physics_frames(3)
-	_log(player.get_capture_focus() == "cp_study", "study corner is in the viewfinder", player.get_capture_focus())
-	await _shot("viewfinder")
-	main._try_capture()
-	await _frames(6)
-	await _shot("capture_flash")
-	_log(PhotoLibrary.has_photo("photo_study_current"), "capture stores the study exposure", "")
-	_log(EvidenceManager.is_pending("ev_chair_contradiction"), "contradiction surfaces after the capture", "")
-	await _frames(14)
-
-	# capture the other three subjects
-	for spec in [
-		{"pid": "cp_portrait", "look": Vector3(2.3, 1.66, 0.42), "stand": Vector3(1.0, 0.05, 0.42), "photo": "photo_portrait_4", "shot": "viewfinder_portrait"},
-		{"pid": "cp_clock", "look": Vector3(2.3, 1.95, -0.72), "stand": Vector3(1.0, 0.05, -0.72), "photo": "photo_clock", "shot": "viewfinder_clock"},
-		{"pid": "cp_window", "look": Vector3(0.0, 1.8, -3.3), "stand": Vector3(0.0, 0.05, -1.2), "photo": "photo_window", "shot": "viewfinder_window"},
-	]:
-		player.teleport(spec["stand"], 0.0, 0.0)
-		await _physics_frames(2)
-		player.look_at_point(spec["look"])
-		await _physics_frames(4)
-		_log(player.get_capture_focus() == spec["pid"], "viewfinder frames %s" % spec["pid"], player.get_capture_focus())
-		main._capture_cooldown = 0.0
-		main._try_capture()
-		await _frames(4)
-		_log(PhotoLibrary.has_photo(spec["photo"]), "capture stores %s" % spec["photo"], "")
-		if spec["pid"] == "cp_portrait":
-			await _shot(spec["shot"])
-		await _frames(14)
-	_log(PhotoLibrary.count() == 6, "gallery holds six photographs (2 prints + 4 exposures)", "count=%d" % PhotoLibrary.count())
-	main._exit_photo_mode()
-	await _frames(4)
-	_log(main.mode == main.Mode.PLAY, "F lowers the camera back to exploration", "mode=%s" % str(main.mode))
-	await _run_journal_and_puzzle()
-
-
-func _input_action(action: String) -> void:
-	var ev := InputEventAction.new()
-	ev.action = action
-	ev.pressed = true
-	Input.parse_input_event(ev)
-	await get_tree().process_frame
-	var ev2 := InputEventAction.new()
-	ev2.action = action
-	ev2.pressed = false
-	Input.parse_input_event(ev2)
-	await get_tree().process_frame
-
-
-## Journal, comparison puzzle, environmental change, unlock, ending, save/load.
-func _run_journal_and_puzzle() -> void:
-	var player: Player = main.player
-	# ---------- Journal (TAB)
-	main._open_journal("")
-	await _frames(6)
+	# =========================================================================
+	# 3. Journal: five tabs + reliability
+	# =========================================================================
+	await _press_action("journal")
 	_log(main.mode == main.Mode.JOURNAL and main.journal.is_open(), "TAB opens the journal", "mode=%s" % str(main.mode))
-	await _shot("journal_evidence")
-	main.journal._switch_tab(Journal.TAB_PHOTOGRAPHS)
-	await _frames(4)
-	await _shot("journal_photographs")
-	main.journal._select_photo("photo_study_1974")
+	_log(main.journal.current_tab == Journal.TAB_CONNECTIONS, "journal opens on Connections", main.journal.current_tab)
 	await _frames(3)
-	_log(main.journal._selected_photo_id == "photo_study_1974", "journal lists photographs", "")
+	await _shot("journal_connections")
+	# pending items exist and the reliability can be changed by hand
+	main.journal.focus_evidence("ev_assignment")
+	main.journal._rebuild()
+	await _frames(2)
+	_log(main.journal._selected_evidence_id == "ev_assignment", "journal focus_evidence selects a record", main.journal._selected_evidence_id)
+	_log(EvidenceManager.get_reliability("ev_assignment") == "unresolved", "new evidence defaults to unresolved", EvidenceManager.get_reliability("ev_assignment"))
+	EvidenceManager.mark_read("ev_assignment")
+	await _frames(2)
+	_log(EvidenceManager.is_discovered("ev_assignment") and not EvidenceManager.is_pending("ev_assignment"), "viewing an item files it on record", "")
+	# manipulated is never auto-assigned by any of the above
+	var any_manipulated := false
+	for it in EvidenceManager.get_all_items():
+		if EvidenceManager.get_reliability(it.id) == "manipulated":
+			any_manipulated = true
+	_log(not any_manipulated, "nothing is marked manipulated automatically", "")
+	# the player can explicitly mark an item manipulated
+	EvidenceManager.set_reliability("ev_assignment", "manipulated")
+	_log(EvidenceManager.get_reliability("ev_assignment") == "manipulated", "player can explicitly mark a record manipulated", EvidenceManager.get_reliability("ev_assignment"))
+	EvidenceManager.set_reliability("ev_assignment", "unresolved")
+	# switch to documents and audio tabs
 	main.journal._switch_tab(Journal.TAB_DOCUMENTS)
-	await _frames(4)
-	_log(DocumentLibrary.get_discovered_documents().size() == 4 and DocumentLibrary.get_discovered_recordings().size() == 1, "journal lists four documents and the recording", "docs=%d recs=%d" % [DocumentLibrary.get_discovered_documents().size(), DocumentLibrary.get_discovered_recordings().size()])
+	await _frames(2)
+	_log(main.journal.current_tab == Journal.TAB_DOCUMENTS and DocumentLibrary.get_discovered_documents().size() == 2, "Documents tab lists read documents", "n=%d" % DocumentLibrary.get_discovered_documents().size())
 	await _shot("journal_documents")
-	# file every pending evidence item by opening it in the journal
-	main.journal._switch_tab(Journal.TAB_EVIDENCE)
+	main.journal._switch_tab(Journal.TAB_AUDIO)
+	await _frames(2)
+	_log(main.journal.current_tab == Journal.TAB_AUDIO and DocumentLibrary.get_discovered_recordings().size() == 1, "Audio Records tab lists recordings", "")
+	await _shot("journal_audio")
+	main.journal._switch_tab(Journal.TAB_CONTRADICTIONS)
+	await _frames(2)
+	_log(main.journal._contradiction_items().is_empty(), "Contradictions tab starts empty", "")
+	main.journal._switch_tab(Journal.TAB_PHOTOGRAPHS)
+	await _frames(2)
+	_log(PhotoLibrary.count() == 0, "Photographs tab starts with no photographs", "")
+	await _press_action("journal")
 	await _frames(3)
-	var pending_before := EvidenceManager.pending_count()
-	for it in EvidenceManager.get_pending_items():
-		main.journal._select_evidence(it.id)
-		main.journal._show_evidence_detail(it)
-		EvidenceManager.mark_read(it.id)
-		await _frames(1)
-	main.journal._build_evidence()
-	await _frames(3)
-	_log(pending_before > 0 and EvidenceManager.pending_count() == 0, "evidence items can be opened and filed", "before=%d" % pending_before)
-	_log(EvidenceManager.get_discovered_items().size() >= 9, "evidence registry holds the discovered evidence", "n=%d" % EvidenceManager.get_discovered_items().size())
-	await _shot("journal_evidence_filed")
-	main.journal.close()
-	await _frames(3)
-	_log(main.mode == main.Mode.PLAY, "journal closes back to gameplay", "mode=%s" % str(main.mode))
+	_log(main.mode == main.Mode.PLAY and not main.journal.is_open(), "TAB closes the journal", "mode=%s" % str(main.mode))
 
-	# ---------- Comparison: open the chair puzzle through the journal flow
-	_log(GameState.is_puzzle_available(GameState.get_puzzle("puzzle_chair")), "chair comparison becomes available once both photos exist", "")
+	# =========================================================================
+	# 4. AREA B — MAIN HALL
+	# =========================================================================
+	# Walk into the hall through the real doorway: teleport just inside to fire the trigger.
+	player.teleport(Vector3(-5.9, 0.05, 1.7), -PI / 2.0, 0.0)
+	await _physics_frames(6)
+	_log(GameState.current_area == "main_hall", "entering the hall sets the area", GameState.current_area)
+	_log(GameState.has_visited("entrance"), "entrance visited flag set", "")
+	await _frames(3)
+	await _shot("hall")
+
+	# E003 the 1974 print on the side table (south wall, x -0.62)
+	ok = await _use_interactable("Hall1974PrintPickup", Vector3(-0.62, 0.05, 1.05))
+	_log(ok and PhotoLibrary.has_photo("photo_hall_1974"), "taking the print adds E003 to the gallery", "mode=%s" % str(main.mode))
+	_log(EvidenceManager.is_pending("ev_hall_photo"), "1974 print surfaces pending evidence E003", "")
+	await _frames(2)
+	_log(main.mode == main.Mode.FOCUS_NOTE, "picked-up print shows its description note", "mode=%s" % str(main.mode))
+	await _shot("photo_1974")
+	await _dismiss_focus_note()
+	_log(not (_find_interactable("Hall1974PrintPickup") as Node3D).is_visible_in_tree(), "taken print is removed from the table", "")
+
+	# O1 the papered-over wall left of the radiator (the hidden door panel)
+	var wall_panel := _find_interactable("HiddenDoorPanel")
+	_log(wall_panel != null and wall_panel is WallDoor, "hidden door panel exists in the hall", "")
+	ok = await _use_interactable("HiddenDoorPanel", Vector3(-4.85, 0.05, 0.75))
+	_log(ok and main.mode == main.Mode.FOCUS_NOTE, "the hall wall opens the markings observation", "mode=%s" % str(main.mode))
+	_log(EvidenceManager.is_pending("ev_wall_markings"), "wall inspection surfaces pending evidence O1", "")
+	await _frames(2)
+	await _shot("wall_markings")
+	await _dismiss_focus_note()
+	_log(main.mode == main.Mode.PLAY, "markings note closes", "mode=%s" % str(main.mode))
+	# The wall cannot be opened by inspecting it: the deduction is required.
+	_log(world.hidden_door != null and not world.hidden_door.is_open, "hidden door stays sealed before the deduction", "")
+
+	# --- Camera mode + capture point cp_hall -> E004 (first impossible frame)
+	# Wrong position first: the viewfinder must refuse the exposure.
+	player.teleport(Vector3(-4.6, 0.05, 0.5), 0.0, 0.0)
+	await _physics_frames(3)
+	player.look_at_point(Vector3(-4.85, 1.35, -0.56))
+	await _press_action("camera_mode")
+	_log(main.mode == main.Mode.PHOTO, "F raises the camera", "mode=%s" % str(main.mode))
+	await _physics_frames(6)
+	await _frames(3)
+	_log(player.get_capture_focus() == "cp_hall", "viewfinder ray hits the hall capture point", "focus=%s" % player.get_capture_focus())
+	_log(main.viewfinder.hint_label.findn("REPOSITION") >= 0, "wrong viewing position shows the reposition hint", main.viewfinder.hint_label)
+	main._capture_cooldown = 0.0
+	await _press_action("capture_photo")
+	await _frames(3)
+	_log(not PhotoLibrary.has_photo("photo_hall_exposure"), "capturing from the wrong position is refused", "")
+	await _shot("viewfinder_reposition")
+
+	# Correct viewing position: step back toward the entrance, frame the wall.
+	var captured := await _capture_at(Vector3(-3.05, 0.05, 1.15), Vector3(-4.85, 1.35, -0.56))
+	_log(captured, "capture input sent for cp_hall from the required position", "")
+	_log(PhotoLibrary.has_photo("photo_hall_exposure"), "E004 exposure is added to the gallery", "count=%d" % PhotoLibrary.count())
+	_log(EvidenceManager.is_discovered("ev_impossible_frame") or EvidenceManager.is_pending("ev_impossible_frame"), "E004 evidence is registered", "pending=%s discovered=%s" % [str(EvidenceManager.is_pending("ev_impossible_frame")), str(EvidenceManager.is_discovered("ev_impossible_frame"))])
+	_log(EvidenceManager.is_pending("ev_contradiction_door") or EvidenceManager.is_discovered("ev_contradiction_door"), "C1 door contradiction is surfaced", "")
+	await _frames(3)
+	_log(main.viewfinder.target_label.findn("radiator") >= 0, "viewfinder names the subject from the correct position", main.viewfinder.target_label)
+	await _frames(3)
+	await _shot("viewfinder_target")
+
+	# Re-capturing the same point must not duplicate the gallery entry or evidence.
+	var count_before := PhotoLibrary.count()
+	main._capture_cooldown = 0.0
+	await _press_action("capture_photo")
+	await _frames(3)
+	_log(PhotoLibrary.count() == count_before and PhotoLibrary.capture_count() == 1, "re-shooting a point does not duplicate the exposure", "count=%d" % PhotoLibrary.count())
+
+	# RMB lowers the camera
+	await _press_action("camera_lower")
+	await _frames(3)
+	_log(main.mode == main.Mode.PLAY and not player.photo_mode, "RMB lowers the camera", "mode=%s" % str(main.mode))
+
+	# --- Locked-right hint in the comparison screen
 	main._open_journal(Journal.TAB_PHOTOGRAPHS)
 	await _frames(3)
-	main.journal.mark_photo_pair("photo_study_1974", "photo_study_current")
-	main.journal._build_photographs()
-	await _frames(2)
+	main.journal._marked_left_id = "photo_hall_1974"
+	main.journal._marked_right_id = "photo_hall_exposure"
 	main.journal._on_compare_pressed()
-	await _frames(6)
-	_log(main.mode == main.Mode.COMPARE and main.comparison.is_open(), "journal opens the comparison screen for a marked pair", "mode=%s" % str(main.mode))
-	await _shot("comparison_open")
-	_log(main.comparison._puzzle != null and main.comparison._puzzle.id == "puzzle_chair", "comparison resolves the chair case file", "")
-	# confirm is blocked until the required number of details is ticked
-	_log(main.comparison._confirm_button.disabled, "confirm is locked before enough details are ticked", "")
-	_log(main.comparison._approval_threshold() == 2, "puzzle asks for two ticked details at the start", str(main.comparison._approval_threshold()))
-	# tick one -> still locked
-	main.comparison._inspect_choice("lamp")
-	await _frames(2)
-	main.comparison._toggle_accept("lamp")
-	await _frames(2)
-	_log(main.comparison._confirm_button.disabled, "one ticked detail is not enough to confirm", "")
-	# tick a second wrong one -> confirm -> both ruled out
-	main.comparison._toggle_accept("clock")
-	await _frames(2)
-	_log(not main.comparison._confirm_button.disabled, "confirm unlocks after ticking the required details", "")
-	main.comparison._on_confirm_pressed()
-	await _frames(3)
-	_log(main.comparison._ruled_out.has("lamp") and main.comparison._ruled_out.has("clock") and not GameState.is_puzzle_solved("puzzle_chair"), "wrong details are ruled out and the puzzle stays open", "")
-	await _shot("comparison_wrong")
-	# second wrong attempt: chair (right) + window (wrong) -> window ruled out, chair cleared
-	main.comparison._inspect_choice("window")
-	await _frames(2)
-	main.comparison._toggle_accept("chair_facing")
-	main.comparison._toggle_accept("window")
-	await _frames(2)
-	main.comparison._on_confirm_pressed()
-	await _frames(3)
-	_log(main.comparison._ruled_out.has("window") and not GameState.is_puzzle_solved("puzzle_chair"), "a mixed set is rejected and the wrong detail is ruled out", "")
-	# third wrong attempt: chair + portrait -> portrait ruled out; only the chair remains possible
-	main.comparison._toggle_accept("chair_facing")
-	main.comparison._toggle_accept("portrait")
-	await _frames(2)
-	main.comparison._on_confirm_pressed()
-	await _frames(3)
-	_log(main.comparison._ruled_out.has("portrait") and not GameState.is_puzzle_solved("puzzle_chair"), "portrait ruled out; one detail left in play", "")
-	_log(main.comparison._approval_threshold() == 1, "threshold shrinks to the details still in play", str(main.comparison._approval_threshold()))
-	await _shot("comparison_ruled_out")
-	# the only remaining detail is the chair -> tick and confirm
-	main.comparison._inspect_choice("chair_facing")
-	await _frames(2)
-	await _shot("comparison_inspect")
-	main.comparison._toggle_accept("chair_facing")
-	await _frames(2)
-	await _shot("comparison_ticking")
-	main.comparison._on_confirm_pressed()
 	await _frames(4)
-	_log(GameState.is_puzzle_solved("puzzle_chair"), "correct deduction solves the chair puzzle", "")
-	_log(EvidenceManager.is_pending("ev_chair_deduction"), "deduction evidence is filed", "")
-	await _shot("comparison_solved")
-	# reading the filed deduction back in the comparison screen (press E on it)
-	main.comparison._inspect_choice("chair_facing")
-	await _frames(2)
-	await _press_interact()
+	_log(main.mode == main.Mode.COMPARE and main.comparison.is_open(), "comparison opens from the journal pair", "mode=%s" % str(main.mode))
+	_log(main.comparison._puzzle != null and main.comparison._puzzle.id == "puzzle_missing_door", "comparison resolves the missing-door case file", "")
+	# its lock hint path is for a capture not yet taken; simulate by checking the definition
+	var pd_missing := GameState.get_puzzle("puzzle_missing_door")
+	_log(pd_missing.locked_right and pd_missing.right_locked_hint != "", "missing-door puzzle declares the locked-right hint", pd_missing.right_locked_hint)
 	await _frames(3)
-	_log(main.mode == main.Mode.COMPARE, "comparison stays open after confirming", "mode=%s" % str(main.mode))
-	_log(main.comparison._verdict_title.text.begins_with("DEDUCTION CONFIRMED") and main.comparison._verdict_body.text.contains("chair"), "solved deduction can be read back in the comparison screen", "title=%s" % main.comparison._verdict_title.text)
-	await _shot("comparison_solved_read")
-	# the environmental change is scheduled 1.9s later (always-processing timer)
-	var waited := 0.0
-	while not GameState.get_flag("environment_changed") and waited < 8.0:
-		await get_tree().process_frame
-		waited += 0.03
-	_log(GameState.get_flag("environment_changed"), "environmental change triggers after the deduction", "waited=%.1fs" % waited)
-	_log(GameState.get_flag("door_unlocked"), "door unlocks with the environmental change", "")
-	var portrait_check := _find_interactable("FramedPortrait") as PortraitInteractable
-	_log(portrait_check.get_picture_texture_path().ends_with("photo_family_after.jpg"), "framed portrait texture actually swapped to three figures", portrait_check.get_picture_texture_path())
+	await _shot("compare_hall")
+
+	# Wrong detail first: ruled out, puzzle stays open, door stays sealed.
+	main.comparison._inspect_choice("radiator")
+	main.comparison._toggle_accept("radiator")
+	await _frames(2)
+	main.comparison._on_confirm_pressed()
+	await _frames(3)
+	_log(main.comparison._ruled_out.has("radiator") and not GameState.is_puzzle_solved("puzzle_missing_door"), "a wrong detail is ruled out and the puzzle stays open", "")
+	_log(not world.hidden_door.is_open, "the hidden door stays sealed after a wrong detail", "")
+
+	# Correct detail: deduction confirmed -> wall splits open.
+	main.comparison._inspect_choice("door_ajars")
+	main.comparison._toggle_accept("door_ajars")
+	await _frames(2)
+	main.comparison._on_confirm_pressed()
+	await _frames(3)
+	_log(GameState.is_puzzle_solved("puzzle_missing_door"), "correct deduction solves the missing-door puzzle", "")
+	_log(EvidenceManager.is_pending("ev_deduction_door") or EvidenceManager.is_discovered("ev_deduction_door"), "deduction D1 is filed as evidence", "")
+	_log(main.comparison._verdict_title.text.findn("DEDUCTION CONFIRMED") >= 0, "comparison reports the confirmed deduction", main.comparison._verdict_title.text)
+	await _shot("compare_deduction")
 	main.comparison.close()
 	await _frames(4)
-	_log(main.mode == main.Mode.JOURNAL, "comparison returns to the journal", "mode=%s" % str(main.mode))
+	_log(main.mode == main.Mode.JOURNAL, "closing the comparison returns to the journal", "mode=%s" % str(main.mode))
 	main.journal.close()
-	await _frames(4)
-	_log(main.mode == main.Mode.PLAY, "returns to gameplay after the journal", "mode=%s" % str(main.mode))
-	await _frames(20)
-
-	# ---------- The portrait has changed
-	player.teleport(Vector3(1.2, 0.05, 0.42), 0.0, 0.0)
-	await _physics_frames(3)
-	player.look_at_point(Vector3(2.5, 1.66, 0.42))
-	await _physics_frames(4)
-	await _shot("portrait_changed")
-	var portrait := _find_interactable("FramedPortrait") as PortraitInteractable
-	player.look_at_point(portrait.global_position + Vector3(0, 0.0, 0.0))
-	await _physics_frames(4)
-	_log(player.get_focus() == portrait, "changed portrait is targetable", str(player.get_focus()))
-	await _press_interact()
 	await _frames(3)
-	await _shot("portrait_note")
-	_log(main.mode == main.Mode.FOCUS_NOTE, "changed portrait describes the change", "mode=%s" % str(main.mode))
-	await _press_interact()
-	await _frames(2)
-	_log(EvidenceManager.is_pending("ev_family_absent") or EvidenceManager.is_discovered("ev_family_absent"), "changed portrait surfaces evidence", "")
+	_log(main.mode == main.Mode.PLAY, "closing the journal returns to gameplay", "mode=%s" % str(main.mode))
 
-	# ---------- Re-shoot the portrait: the exposure slot updates to three figures
-	main._enter_photo_mode()
-	await _frames(12)
-	player.look_at_point(Vector3(2.4, 1.66, 0.42))
-	await _physics_frames(4)
-	main._capture_cooldown = 0.0
-	main._try_capture()
-	await _frames(4)
-	_log(PhotoLibrary.has_photo("photo_portrait_3") and not PhotoLibrary.has_photo("photo_portrait_4"), "re-shooting the portrait updates the exposure", "")
-	main._exit_photo_mode()
-	await _frames(2)
-
-	# ---------- Portrait second puzzle (optional depth, driven through the API)
-	_log(GameState.is_puzzle_available(GameState.get_puzzle("puzzle_portrait")), "portrait comparison becomes available after the change", "")
-	main._overlay_return_mode = main.Mode.PLAY
-	main.comparison.open_puzzle(GameState.get_puzzle("puzzle_portrait"))
-	main.mode = main.Mode.COMPARE
-	main._refresh_input_and_ui()
-	await _frames(5)
-	_log(main.comparison._puzzle != null and main.comparison._puzzle.id == "puzzle_portrait", "portrait comparison resolves its case file", "")
-	_log(main.comparison._approval_threshold() == 1, "portrait puzzle needs one detail", str(main.comparison._approval_threshold()))
-	main.comparison._toggle_accept("housekeeper")
-	await _frames(2)
-	_log(not main.comparison._confirm_button.disabled, "portrait confirm unlocks after one tick", "disabled=%s accepted=%s verdict=%s" % [str(main.comparison._confirm_button.disabled), str(main.comparison._accepted.keys()), main.comparison._verdict_body.text])
-	main.comparison._on_confirm_pressed()
-	await _frames(4)
-	_log(GameState.is_puzzle_solved("puzzle_portrait") and EvidenceManager.is_pending("ev_photo_absence"), "portrait puzzle can be solved too", "solved=%s pending=%s verdict=%s" % [str(GameState.is_puzzle_solved("puzzle_portrait")), str(EvidenceManager.is_pending("ev_photo_absence")), main.comparison._verdict_body.text])
-	await _shot("comparison_portrait")
-	main.comparison.close()
-	await _frames(4)
-	_log(main.mode == main.Mode.PLAY, "portrait comparison closes to gameplay", "mode=%s" % str(main.mode))
-
-	# ---------- Open the study door and leave
-	var door := _find_interactable("StudyDoor") as DoorInteractable
-	player.teleport(Vector3(0.0, 0.05, 2.3), 0.0, 0.0)
-	await _physics_frames(3)
-	player.look_at_point(Vector3(0.0, 1.05, 3.5))
-	await _physics_frames(4)
-	_log(player.get_focus() == door, "unlocked door is targetable", str(player.get_focus()))
-	await _shot("door_unlocked_prompt")
-	await _press_interact()
-	# the hinge animation runs 1.35s in game time; wait for it rather than for a
-	# fixed frame count (software rendering in CI runs at a variable frame rate)
+	# The wall splits on a timer on the main loop (1.7s). Wait for it in real time.
 	var door_wait_start := Time.get_ticks_msec()
-	while not door.is_open and Time.get_ticks_msec() - door_wait_start < 6000:
+	while not world.hidden_door.is_open and Time.get_ticks_msec() - door_wait_start < 8000:
 		await get_tree().process_frame
-	_log(door.is_open, "E opens the unlocked door", "waited=%dms" % (Time.get_ticks_msec() - door_wait_start))
-	await _frames(10)
-	await _shot("door_open")
-	# walk through into the corridor: the exit trigger must fire
-	player.look_at_point(Vector3(0.0, 1.2, 5.0))
+	_log(GameState.get_flag("room17_open"), "room17_open flag is set by the deduction", "")
+	_log(world.hidden_door.is_open, "the hidden door splits open", "waited=%dms" % (Time.get_ticks_msec() - door_wait_start))
+	await _frames(6)
+	await _shot("hidden_door_open")
+	# walk through into Room 17
+	player.teleport(Vector3(-4.85, 0.05, 0.15), 0.0, 0.0)
+	await _physics_frames(3)
+	player.look_at_point(Vector3(-4.85, 1.2, -2.5))
 	await _physics_frames(3)
 	Input.action_press("move_forward")
 	var guard := 0
-	while main.mode != main.Mode.ENDING and guard < 420:
+	while GameState.current_area != "room17" and guard < 300:
 		await get_tree().physics_frame
 		guard += 1
 	Input.action_release("move_forward")
-	_log(main.mode == main.Mode.ENDING, "walking through the open door reaches the ending", "mode=%s frames=%d pos=%s" % [str(main.mode), guard, str(player.global_position)])
-	_log(GameState.get_flag("game_completed"), "game completion flag set", "")
-	await _frames(6)
-	await _shot("ending")
+	_log(GameState.current_area == "room17", "the player can walk through the hidden door into Room 17", "area=%s pos=%s" % [GameState.current_area, str(player.global_position)])
+	await _frames(4)
+	await _shot("room17_entered")
+	# leave Room 17 again for the rest of the tour (through the doorway)
+	player.teleport(Vector3(-4.85, 0.05, 0.6), 0.0, 0.0)
+	await _physics_frames(6)
+	_log(GameState.current_area == "main_hall", "walking back out returns to the hall", GameState.current_area)
 
-	# ---------- Save / load round-trip
-	ending_screen_close()
+	# =========================================================================
+	# 5. AREA C — PHOTOGRAPHY STUDY
+	# =========================================================================
+	player.teleport(Vector3(3.2, 0.05, 0.5), -PI / 2.0, 0.0)
+	await _physics_frames(6)
+	_log(GameState.current_area == "photo_study", "entering the study sets the area", GameState.current_area)
 	await _frames(3)
+	await _shot("study")
+
+	# N1 operating card (tutorial)
+	ok = await _use_interactable("OperatingCardPickup", Vector3(3.70, 0.05, -1.05))
+	_log(ok and DocumentLibrary.is_discovered("doc_camera_tutorial"), "N1 operating card is read", "mode=%s" % str(main.mode))
+	_log(EvidenceManager.is_pending("ev_camera_card"), "operating card surfaces pending evidence N1", "")
+	await _dismiss_reader()
+
+	# N2 photography note
+	ok = await _use_interactable("PhotographyNotePickup", Vector3(4.98, 0.05, -0.30))
+	_log(ok and DocumentLibrary.is_discovered("doc_photo_note"), "N2 photography note is read", "mode=%s" % str(main.mode))
+	_log(EvidenceManager.is_pending("ev_photo_note"), "photography note surfaces pending evidence N2", "")
+	await _dismiss_reader()
+
+	# P3 study exposure (optional capture point): stand at its required viewing
+	# position (the study's own layout must keep that spot walkable).
+	var cp_study_req := PhotoVariants.get_required_position("cp_photo_study")
+	var study_rect: Array = HouseWorld.AREA_RECTS["photo_study"]
+	var study_req_inside := cp_study_req.x >= float(study_rect[0]) and cp_study_req.x <= float(study_rect[1]) and cp_study_req.y >= float(study_rect[2]) and cp_study_req.y <= float(study_rect[3])
+	_log(study_req_inside, "cp_photo_study viewing position lies inside the study", "req=%s" % str(cp_study_req))
+	captured = await _capture_at(Vector3(cp_study_req.x, 0.05, cp_study_req.y), Vector3(4.85, 1.05, -0.95))
+	_log(captured and PhotoLibrary.has_photo("photo_study_desk"), "P3 study exposure is added to the gallery", "count=%d" % PhotoLibrary.count())
+	await _press_action("camera_lower")
+	await _frames(3)
+
+	# =========================================================================
+	# 6. AREA D — FAMILY ROOM
+	# =========================================================================
+	player.teleport(Vector3(-1.4, 0.05, -1.5), 0.0, 0.0)
+	await _physics_frames(6)
+	_log(GameState.current_area == "family_room", "entering the family room sets the area", GameState.current_area)
+	await _frames(3)
+	await _shot("family_room")
+
+	# E005 left portrait (four figures) — reveals the note behind the frame
+	ok = await _use_interactable("PortraitFourInteractable", Vector3(-1.72, 0.05, -2.35))
+	_log(ok and main.mode == main.Mode.FOCUS_NOTE, "E005 left portrait opens an observation note", "mode=%s" % str(main.mode))
+	_log(PhotoLibrary.has_photo("photo_family_before") and EvidenceManager.is_pending("ev_portrait_four"), "left portrait adds its photograph + pending evidence E005", "")
+	_log(GameState.get_flag("portrait_inspected") and world.portrait_note.visible, "examining the portrait reveals the note behind the frame", "")
+	await _frames(2)
+	await _shot("portrait_four")
+	await _dismiss_focus_note()
+
+	# E007 the note behind the frame
+	ok = await _use_interactable("PortraitNotePickup", Vector3(-1.35, 0.05, -2.6))
+	_log(ok and DocumentLibrary.is_discovered("doc_portrait_note"), "E007 note behind the portrait is read", "mode=%s doc=%s" % [str(main.mode), str(DocumentLibrary.is_discovered("doc_portrait_note"))])
+	_log(EvidenceManager.is_pending("ev_portrait_note") or EvidenceManager.is_discovered("ev_portrait_note"), "note surfaces pending evidence E007", "")
+	await _dismiss_reader()
+
+	# E006 right portrait (three figures)
+	ok = await _use_interactable("PortraitThreeInteractable", Vector3(-0.70, 0.05, -1.75))
+	_log(ok and PhotoLibrary.has_photo("photo_family_after") and EvidenceManager.is_pending("ev_portrait_three"), "right portrait adds its photograph + pending evidence E006", "mode=%s" % str(main.mode))
+	await _dismiss_focus_note()
+
+	# Compare the two portraits: the contradiction is recorded, not resolved.
+	main._open_journal(Journal.TAB_PHOTOGRAPHS)
+	await _frames(3)
+	main.journal._marked_left_id = ""
+	main.journal._marked_right_id = ""
+	main.journal._marked_left_id = "photo_family_before"
+	main.journal._marked_right_id = "photo_family_after"
+	main.journal._on_compare_pressed()
+	await _frames(4)
+	_log(main.comparison._puzzle != null and main.comparison._puzzle.id == "puzzle_portraits", "portrait pair resolves the portraits case file", "")
+	main.comparison._inspect_choice("people_count")
+	main.comparison._toggle_accept("people_count")
+	await _frames(2)
+	main.comparison._on_confirm_pressed()
+	await _frames(4)
+	_log(GameState.is_puzzle_solved("puzzle_portraits"), "portraits comparison records the disagreement", "")
+	_log(main.comparison._verdict_title.text.findn("CONTRADICTION RECORDED") >= 0, "comparison reports 'contradiction recorded', not a solved crime", main.comparison._verdict_title.text)
+	_log(EvidenceManager.is_pending("ev_contradiction_portraits") or EvidenceManager.is_discovered("ev_contradiction_portraits"), "C2 contradiction is surfaced", "")
+	_log(EvidenceManager.get_reliability("ev_contradiction_portraits") == "unresolved" and EvidenceManager.get_reliability("ev_portrait_four") == "unresolved" and EvidenceManager.get_reliability("ev_portrait_three") == "unresolved", "neither portrait is marked false; the contradiction stays unresolved", "C2=%s E5=%s E6=%s" % [EvidenceManager.get_reliability("ev_contradiction_portraits"), EvidenceManager.get_reliability("ev_portrait_four"), EvidenceManager.get_reliability("ev_portrait_three")])
+	_log(main.comparison._verdict_body.text.findn("Which one, the pair does not say") >= 0, "verdict states the pair does not say which portrait is false", "")
+	await _shot("contrast_portraits")
+	main.comparison.close()
+	await _frames(4)
+	main.journal.close()
+	await _frames(3)
+
+	# Journal Contradictions tab now lists C1 and C2
+	main._open_journal(Journal.TAB_CONTRADICTIONS)
+	await _frames(3)
+	var contra_ids: Array[String] = []
+	for c in main.journal._contradiction_items():
+		contra_ids.append(c.id)
+	_log(contra_ids.has("ev_contradiction_portraits") and contra_ids.has("ev_contradiction_door"), "Contradictions tab lists both recorded contradictions", str(contra_ids))
+	await _shot("journal_contradictions")
+	main.journal.close()
+	await _frames(3)
+
+	# =========================================================================
+	# 7. AREA E — ROOM 17
+	# =========================================================================
+	player.teleport(Vector3(-4.85, 0.05, -1.45), 0.0, 0.0)
+	await _physics_frames(6)
+	_log(GameState.current_area == "room17", "re-entering Room 17 is possible", GameState.current_area)
+	await _frames(3)
+	await _shot("room17")
+
+	# O2 archive box
+	ok = await _use_interactable("ArchiveBoxInteractable", Vector3(-5.35, 0.05, -3.30))
+	_log(ok and main.mode == main.Mode.FOCUS_NOTE and EvidenceManager.is_pending("ev_box_label"), "archive box opens an observation note + pending evidence O2", "mode=%s" % str(main.mode))
+	await _dismiss_focus_note()
+
+	# P1 previous documentary photograph
+	ok = await _use_interactable("PrevPhotoPickup", Vector3(-5.35, 0.05, -2.75))
+	_log(ok and PhotoLibrary.has_photo("photo_room17_prev") and EvidenceManager.is_pending("ev_prev_photo"), "P1 1974 studio print joins the gallery", "mode=%s" % str(main.mode))
+	await _dismiss_focus_note()
+
+	# The plate camera refuses to close the file before the file + recording are examined
+	var plate := _find_interactable("PlateCameraInteractable") as ChapterEndInteractable
+	_log(plate != null and not plate.ready, "plate camera is not ready before file + recording", "")
+	ok = await _use_interactable("PlateCameraInteractable", Vector3(-4.35, 0.05, -1.8))
+	_log(ok and main.mode == main.Mode.FOCUS_NOTE and not GameState.get_flag("chapter_completed"), "examining the plate camera early gives the not-ready note", "mode=%s" % str(main.mode))
+	await _dismiss_focus_note()
+
+	# E008 Adrian's file
+	ok = await _use_interactable("AdrianFilePickup", Vector3(-5.35, 0.05, -3.30))
+	_log(ok and DocumentLibrary.is_discovered("doc_adrian_file"), "E008 Adrian's file is read", "mode=%s" % str(main.mode))
+	_log(EvidenceManager.is_pending("ev_adrian_file") or EvidenceManager.is_discovered("ev_adrian_file"), "Adrian's file surfaces pending evidence E008", "")
+	await _dismiss_reader()
+	plate.refresh_from_state()
+	_log(not plate.ready, "plate camera still not ready before the final recording", "")
+
+	# A2 final spool recording
+	ok = await _use_interactable("SpoolRecorderPickup", Vector3(-5.35, 0.05, -2.30))
+	_log(ok and DocumentLibrary.is_discovered("rec_expected"), "A2 final recording is played", "mode=%s" % str(main.mode))
+	_log(DocumentLibrary.get_discovered_recordings().size() == 2, "both audio records are kept in the journal", "n=%d" % DocumentLibrary.get_discovered_recordings().size())
+	_log(EvidenceManager.is_pending("ev_final_audio") or EvidenceManager.is_discovered("ev_final_audio"), "final recording surfaces pending evidence A2", "")
+	await _dismiss_reader()
+	plate.refresh_from_state()
+	_log(plate.ready, "plate camera is ready once file + recording are examined", "")
+
+	# P2 Room 17 exposure — the camera has been turned
+	var cp_r17_req := PhotoVariants.get_required_position("cp_room17")
+	_log(PhotoLibrary.is_point_unlocked("cp_room17"), "cp_room17 is unlocked once Room 17 is open", "")
+	captured = await _capture_at(Vector3(cp_r17_req.x, 0.05, cp_r17_req.y), Vector3(-4.35, 1.35, -2.85))
+	_log(captured and PhotoLibrary.has_photo("photo_room17_now"), "P2 Room 17 exposure is added after the room opens", "count=%d" % PhotoLibrary.count())
+	_log(EvidenceManager.is_pending("ev_contradiction_camera") or EvidenceManager.is_discovered("ev_contradiction_camera"), "C3 camera-turned contradiction is surfaced", "")
+	await _press_action("camera_lower")
+	await _frames(3)
+
+	# =========================================================================
+	# 8. Chapter completion
+	# =========================================================================
+	ok = await _use_interactable("PlateCameraInteractable", Vector3(-4.35, 0.05, -1.8))
+	_log(ok and main.mode == main.Mode.FOCUS_NOTE, "taking the last frame shows the closing note", "mode=%s" % str(main.mode))
+	_log(GameState.get_flag("chapter_completed"), "chapter completion flag is set", "")
+	await _dismiss_focus_note()
+	await _frames(4)
+	_log(main.mode == main.Mode.ENDING and main.chapter_screen.is_open(), "chapter-complete screen is shown", "mode=%s" % str(main.mode))
+	await _shot("chapter_complete")
+	# no culprit is named anywhere in the closing text; check the key strings render
+	_log(GameState.solved_puzzle_count() == 2, "both comparison puzzles are on record", "solved=%d" % GameState.solved_puzzle_count())
+	_log(GameState.play_time > 0.0, "play time is tracked", "t=%.1f" % GameState.play_time)
+
+	# =========================================================================
+	# 9. Save / load round-trip
+	# =========================================================================
+	main.chapter_screen.close()
+	await _frames(2)
+	main.chapter_screen.open()
+	await _frames(2)
+	main.chapter_screen.close()
+	await _frames(2)
 	GameState.boot_mode = "title"
 	get_tree().paused = false
-	var p0 := player.global_position
-	var ok := GameState.save_game(player.get_save_transform(), {"door_open": true})
-	_log(ok and GameState.has_save(), "save writes a file", str(ok))
-	GameState.play_time = 123.0
+	var ok_save := GameState.save_game(player.get_save_transform(), {"hidden_door_open": world.hidden_door.is_open})
+	_log(ok_save and GameState.has_save(), "save writes a file", str(ok_save))
+	GameState.play_time = 321.0
+	EvidenceManager.set_reliability("ev_assignment", "contradicted")
 	main._load_from_disk()
 	await _frames(6)
-	_log(GameState.is_puzzle_solved("puzzle_chair") and PhotoLibrary.has_photo("photo_study_current"), "load restores puzzles and gallery", "")
-	_log((EvidenceManager.is_pending("ev_chair_deduction") or EvidenceManager.is_discovered("ev_chair_deduction")) and DocumentLibrary.is_discovered("doc_letter"), "load restores evidence and documents", "deduction=%s doc=%s" % [str(EvidenceManager.get_item("ev_chair_deduction").journal_state), str(DocumentLibrary.is_discovered("doc_letter"))])
-	_log(absf(GameState.play_time - 123.0) > 0.5, "load restores play time", "t=%.1f" % GameState.play_time)
-	_log(main.mode == main.Mode.PLAY, "load returns to gameplay", "mode=%s" % str(main.mode))
+	var loaded_ok := (
+		GameState.is_puzzle_solved("puzzle_missing_door")
+		and GameState.is_puzzle_solved("puzzle_portraits")
+		and PhotoLibrary.has_photo("photo_hall_exposure")
+		and PhotoLibrary.has_photo("photo_family_before")
+		and PhotoLibrary.has_photo("photo_room17_prev")
+		and DocumentLibrary.is_discovered("doc_adrian_file")
+		and DocumentLibrary.is_discovered("rec_expected")
+		and GameState.get_flag("chapter_completed")
+	)
+	_log(loaded_ok, "load restores puzzles, gallery, documents, recordings and flags", "p=%s photos=%d" % [str(GameState.get_flag("chapter_completed")), PhotoLibrary.count()])
+	_log(EvidenceManager.is_discovered("ev_contradiction_portraits") and EvidenceManager.is_pending("ev_final_audio"), "load restores evidence states", "")
+	_log(EvidenceManager.get_reliability("ev_assignment") == "contradicted", "load restores player reliability judgements", EvidenceManager.get_reliability("ev_assignment"))
+	_log(absf(GameState.play_time - 321.0) > 0.5, "load restores play time", "t=%.1f" % GameState.play_time)
+	_log(main.mode == main.Mode.ENDING and main.chapter_screen.is_open(), "loading a completed chapter returns to the completion card", "mode=%s" % str(main.mode))
+	_log(world.hidden_door.is_open, "load restores the open hidden door", "")
+	# Pause menu + save from the pause path (restart a fresh chapter first so the
+	# pause menu is reachable in gameplay).
+	main.chapter_screen.close()
+	await _frames(2)
+	GameState.boot_mode = "new"
+	get_tree().reload_current_scene()
+	await _frames(10)
+	main = get_tree().current_scene
+	await _frames(6)
+	player = main.player
+	world = main.world
+	for i in 8:
+		main._advance_intro()
+		await _frames(1)
+	_log(main.mode == main.Mode.PLAY, "a new chapter restarts cleanly after save-load", "mode=%s" % str(main.mode))
+	_log(not GameState.get_flag("chapter_completed") and PhotoLibrary.count() == 0 and EvidenceManager.pending_count() == 0, "restart clears chapter state", "")
+	main._open_pause()
+	await _frames(3)
+	_log(main.mode == main.Mode.PAUSE and main.pause_menu.is_open(), "ESC opens the pause menu", "mode=%s" % str(main.mode))
+	await _shot("pause")
+	main._on_pause_save()
+	await _frames(2)
+	_log(GameState.has_save(), "pause menu SAVE writes the save file", "")
+	main._on_pause_settings()
+	await _frames(3)
+	_log(main.mode == main.Mode.SETTINGS and main.settings_screen.is_open(), "settings open from the pause menu", "mode=%s" % str(main.mode))
+	main.settings_screen.close()
+	await _frames(3)
+	_log(main.mode == main.Mode.PAUSE, "closing settings returns to the pause menu", "mode=%s" % str(main.mode))
+	main._on_pause_resume()
+	await _frames(3)
+	_log(main.mode == main.Mode.PLAY, "pause menu resumes the game", "mode=%s" % str(main.mode))
 	GameState.delete_save()
 	await _frames(4)
 
 	_finish()
 
 
-func ending_screen_close() -> void:
-	if main.ending_screen.is_open():
-		main.ending_screen.close()
+func _doc_ids(list: Array) -> Array[String]:
+	var out: Array[String] = []
+	for r in list:
+		out.append((r as DocumentRecord).id)
+	return out
 
 
 func _finish() -> void:

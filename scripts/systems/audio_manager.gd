@@ -12,7 +12,11 @@ var _wind: AudioStreamPlayer
 var _step_players: Array[AudioStreamPlayer] = []
 var _step_index: int = 0
 var _step_streams: Array[AudioStream] = []
+var _ambience_base_db: float = -14.0
+var _wind_base_db: float = -17.0
 var master_volume: float = 1.0
+var ambience_volume: float = 1.0
+var sfx_volume: float = 1.0
 
 
 func _ready() -> void:
@@ -27,11 +31,14 @@ func _ready() -> void:
 		add_child(sp)
 		_step_players.append(sp)
 	_ambience = AudioStreamPlayer.new()
-	_ambience.volume_db = -14.0
+	_ambience.volume_db = _ambience_base_db
 	add_child(_ambience)
 	_wind = AudioStreamPlayer.new()
-	_wind.volume_db = -17.0
+	_wind.volume_db = _wind_base_db
 	add_child(_wind)
+	# Apply persisted volume settings (Settings load happens before the first scene).
+	var st := GameSettings.load_settings()
+	set_volumes(float(st.get("ambience_volume", GameSettings.DEFAULT_AMBIENCE_VOLUME)), float(st.get("sfx_volume", GameSettings.DEFAULT_SFX_VOLUME)))
 	for i in 4:
 		var s := _load_stream("step_wood_%d.wav" % (i + 1))
 		if s != null:
@@ -62,13 +69,23 @@ func _get_player() -> AudioStreamPlayer:
 	return p2
 
 
+## Sets linear ambience / SFX volumes (from the settings screen).
+func set_volumes(p_ambience: float, p_sfx: float) -> void:
+	ambience_volume = clampf(p_ambience, 0.0, 1.0)
+	sfx_volume = clampf(p_sfx, 0.0, 1.0)
+	if _ambience != null:
+		_ambience.volume_db = _ambience_base_db + linear_to_db(maxf(ambience_volume, 0.001))
+	if _wind != null:
+		_wind.volume_db = _wind_base_db + linear_to_db(maxf(ambience_volume, 0.001))
+
+
 func play(file_name: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	var s := _load_stream(file_name)
 	if s == null:
 		return
 	var p := _get_player()
 	p.stream = s
-	p.volume_db = volume_db
+	p.volume_db = volume_db + linear_to_db(maxf(sfx_volume, 0.001))
 	p.pitch_scale = pitch
 	p.play()
 
@@ -102,7 +119,8 @@ func start_ambience() -> void:
 
 
 func set_wind_level(volume_db: float) -> void:
-	_wind.volume_db = volume_db
+	_wind_base_db = volume_db + linear_to_db(maxf(ambience_volume, 0.001))
+	_wind.volume_db = _wind_base_db
 
 
 func stop_ambience() -> void:

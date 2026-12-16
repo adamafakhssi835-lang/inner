@@ -1,0 +1,48 @@
+{
+  "id": "puzzle_portraits",
+  "title": "THE MISSING PERSON — TWO FAMILY PORTRAITS",
+  "prompt": "Two portraits of the same family, hung side by side. Tick the detail that does not agree between them.",
+  "left_id": "photo_family_before",
+  "right_id": "photo_family_after",
+  "locked_right": false,
+  "approval_threshold": 1,
+  "choices": [
+    {
+      "id": "people_count",
+      "label": "The number of people",
+      "hint": "Count them in each portrait.",
+      "correct": true,
+      "verdict": "Four people in one portrait — Edwin Blackwood, his wife, their daughter, and a housekeeper in a grey uniform standing in the doorway. Three in the other: the housekeeper is gone. One of these two portraits was altered. Which one, the pair does not say.",
+      "evidence_id": "ev_contradiction_portraits",
+      "reaction": "The contradiction is entered in the file — recorded, not resolved. Two frames hang level with each other on the paper. Neither photograph is willing to be the false one."
+    },
+    {
+      "id": "father",
+      "label": "Edwin Blackwood",
+      "hint": "The man seated in the chair.",
+      "correct": false,
+      "verdict": "Edwin Blackwood sits in the centre of both portraits, in the same chair and the same suit. He is unchanged."
+    },
+    {
+      "id": "wife_daughter",
+      "label": "The two women at the left",
+      "hint": "The mother and the daughter.",
+      "correct": false,
+      "verdict": "The wife and the daughter stand in the same places in both portraits, hands at their sides, the same dresses. They are unchanged."
+    },
+    {
+      "id": "bookcase",
+      "label": "The bookcase",
+      "hint": "Look behind the family.",
+      "correct": false,
+      "verdict": "The bookcase stands behind them in both portraits, shelf for shelf, book for book. Nothing has changed there."
+    },
+    {
+      "id": "doorway",
+      "label": "The doorway at the right",
+      "hint": "The dark opening.",
+      "correct": false,
+      "verdict": "The doorway is in the same place in both portraits — the same frame, the same height. It is only what stands in it that differs."
+    }
+  ]
+}

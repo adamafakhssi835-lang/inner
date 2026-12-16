@@ -235,3 +235,180 @@ def make_book_texture():
     pass
 
 make_wallpaper(); make_wood_floor(); make_wood_dark(); make_plaster(); make_rug(); make_exterior(); make_curtain(); make_dust()
+
+
+# =============================================================================
+# Chapter 01 textures: chalk marks, number plates, blueprint sheet
+# =============================================================================
+import random
+from PIL import ImageFont
+
+def make_chalk_marks():
+    """Little scratched/drawn marks the household left on wallpaper and frames."""
+    # drawn as white chalk lines on transparent background (used on quads)
+    for idx, marks in enumerate([[[(10, 40), (14, 4), (40, 8), (44, 44), (8, 42)]],  # rough tally square
+                                  ]):
+        pass
+    W, H = 256, 256
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    r = random.Random(77)
+    # four upright strokes and one struck through: a tally of five
+    for i in range(4):
+        x0 = 54 + i * 28 + r.randint(-3, 3)
+        d.line([(x0, 92 + r.randint(-4, 4)), (x0 + r.randint(-4, 4), 168 + r.randint(-4, 4))], fill=(228, 222, 206, 190), width=5)
+    d.line([(40, 142), (168, 124)], fill=(228, 222, 206, 190), width=5)
+    # a faint second row, shorter
+    for i in range(3):
+        x0 = 74 + i * 28 + r.randint(-3, 3)
+        d.line([(x0, 186 + r.randint(-3, 3)), (x0 + r.randint(-3, 3), 226 + r.randint(-3, 3))], fill=(228, 222, 206, 120), width=4)
+    im = im.filter(ImageFilter.GaussianBlur(0.8))
+    im.save(os.path.join(OUT, "chalk_tally.png"))
+    print("chalk_tally.png")
+
+
+def make_number_plate():
+    """Oval brass plate reading 17 (the number on the door of the hidden studio)."""
+    W, H = 256, 160
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([4, 4, W - 4, H - 4], fill=(164, 134, 70, 255), outline=(74, 56, 24, 255), width=6)
+    d.ellipse([16, 14, W - 16, H - 14], outline=(206, 178, 110, 255), width=3)
+    try:
+        font = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "fonts", "IMFellEnglishSC-Regular.ttf"), 86)
+    except Exception:
+        font = ImageFont.load_default()
+    txt = "17"
+    bb = d.textbbox((0, 0), txt, font=font)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    d.text(((W - tw) // 2 - bb[0], (H - th) // 2 - bb[1] + 2), txt, font=font, fill=(48, 34, 14, 255))
+    im.save(os.path.join(OUT, "plate_17.png"))
+    print("plate_17.png")
+
+
+def make_blueprint():
+    """Surveyor's blueprint of the first floor: a thin cyan plan on aged paper."""
+    rnd = random.Random(414)
+    W, H = 512, 384
+    im = Image.new("RGB", (W, H), (22, 40, 66))
+    d = ImageDraw.Draw(im)
+    # paper ageing blotches
+    for _ in range(70):
+        x = rnd.randint(0, W); y = rnd.randint(0, H); r = rnd.randint(14, 60)
+        shade = rnd.choice([(28, 50, 80), (16, 32, 54), (36, 60, 92)])
+        d.ellipse([x - r, y - r, x + r, y + r], fill=shade)
+    im = im.filter(ImageFilter.GaussianBlur(6))
+    d = ImageDraw.Draw(im)
+    ink = (196, 220, 232)
+    dim = (120, 150, 172)
+    # outer border + title block
+    d.rectangle([14, 14, W - 14, H - 14], outline=dim, width=1)
+    try:
+        font = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "fonts", "CourierPrime-Regular.ttf"), 13)
+        small = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "fonts", "CourierPrime-Regular.ttf"), 10)
+    except Exception:
+        font = small = ImageFont.load_default()
+    d.text((26, 22), "BLACKWOOD HOUSE — FIRST FLOOR SURVEY", fill=ink, font=font)
+    d.text((26, 40), "RECEIVER'S OFFICE · SHEET 2 OF 3 · NOT TO SCALE", fill=dim, font=small)
+    # plan outline: hall (long), family room (above left), studio 17 (above middle),
+    # photography study (above right), entrance (below)
+    def room(x0, y0, x1, y1, label=None, door_side=None, dashed=False):
+        if dashed:
+            # dashed rectangle
+            for xx in range(x0, x1, 8):
+                d.line([(xx, y0), (min(xx + 4, x1), y0)], fill=ink, width=2)
+                d.line([(xx, y1), (min(xx + 4, x1), y1)], fill=ink, width=2)
+            for yy in range(y0, y1, 8):
+                d.line([(x0, yy), (x0, min(yy + 4, y1))], fill=ink, width=2)
+                d.line([(x1, yy), (x1, min(yy + 4, y1))], fill=ink, width=2)
+        else:
+            d.rectangle([x0, y0, x1, y1], outline=ink, width=2)
+        if label:
+            d.text((x0 + 8, y0 + 6), label, fill=ink, font=small)
+        if door_side == "S":
+            mx = (x0 + x1) // 2
+            d.arc([mx - 16, y1 - 16, mx + 16, y1 + 16], 180, 360, fill=ink, width=2)
+            d.line([(mx - 16, y1), (mx + 16, y1)], fill=(22, 40, 66), width=4)
+        if door_side == "N":
+            mx = (x0 + x1) // 2
+            d.arc([mx - 16, y0 - 16, mx + 16, y0 + 16], 0, 180, fill=ink, width=2)
+            d.line([(mx - 16, y0), (mx + 16, y0)], fill=(22, 40, 66), width=4)
+
+    # Hall: long horizontal room across the middle
+    room(96, 190, 430, 268, "MAIN HALL", None)
+    # Entrance, below-left of hall (opens from hall)
+    room(110, 268, 210, 338, "ENTRANCE", "S")
+    # Family room, above-left
+    room(110, 118, 226, 190, "FAMILY ROOM", None)
+    # Hidden studio: between family room and photo study, connected to the hall by a doorway
+    room(252, 122, 330, 190, None, "S")
+    d.text((260, 128), "17", fill=ink, font=font)
+    # Photography study, above-right
+    room(356, 118, 470, 190, "PHOTO STUDY", None)
+    # Family room <-> 17 and 17 <-> Photography study doorways (thin gaps)
+    d.line([(226, 138), (252, 138)], fill=(22, 40, 66), width=6)
+    d.line([(330, 138), (356, 138)], fill=(22, 40, 66), width=6)
+    d.arc([226, 138, 252, 160], 270, 90, fill=dim, width=1)
+    d.arc([330, 138, 356, 160], 90, 270, fill=dim, width=1)
+    # dashed measurement lines
+    d.line([(96, 104), (430, 104)], fill=dim, width=1)
+    d.line([(96, 98), (96, 110)], fill=dim, width=1)
+    d.line([(430, 98), (430, 110)], fill=dim, width=1)
+    d.text((230, 90), "38 ft", fill=dim, font=small)
+    # legend/note
+    d.text((356, 200), "SERVICE PASSAGE", fill=dim, font=small)
+    d.text((356, 214), "(SEALED — 1974)", fill=dim, font=small)
+    d.line([(330, 190), (330, 214), (352, 214)], fill=dim, width=1)
+    d.text((26, H - 52), "Note: Room 17 is not listed in the rate book.", fill=dim, font=small)
+    d.text((26, H - 38), "A doorway from the hall at the north wall, left of the radiator.", fill=dim, font=small)
+    # slightly dim + grainy
+    im = im.filter(ImageFilter.GaussianBlur(0.4))
+    im.save(os.path.join(OUT, "blueprint_floor1.png"))
+    print("blueprint_floor1.png")
+
+
+make_chalk_marks(); make_number_plate(); make_blueprint()
+
+
+def make_door_plates():
+    """Small brass doorplates naming the two open rooms off the main hall."""
+    for fname, text in [("plate_family.png", "FAMILY ROOM"), ("plate_study.png", "PHOTOGRAPHY STUDY")]:
+        W, H = 384, 96
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rectangle([2, 2, W - 2, H - 2], fill=(150, 122, 66, 255), outline=(70, 54, 24, 255), width=4)
+        d.rectangle([10, 10, W - 10, H - 10], outline=(204, 176, 110, 255), width=2)
+        try:
+            font = ImageFont.truetype(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "fonts", "IMFellEnglishSC-Regular.ttf"), 40 if len(text) < 14 else 30)
+        except Exception:
+            font = ImageFont.load_default()
+        bb = d.textbbox((0, 0), text, font=font)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        d.text(((W - tw) // 2 - bb[0], (H - th) // 2 - bb[1]), text, font=font, fill=(44, 32, 14, 255))
+        im.save(os.path.join(OUT, fname))
+        print(fname)
+
+
+make_door_plates()
+
+
+def make_chalk_17():
+    """The number 17 scratched through the wallpaper in chalk (a decal quad)."""
+    W, H = 256, 128
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    r = random.Random(17)
+    col = (226, 220, 204, 170)
+    # a rough "1" made of two strokes
+    d.line([(62 + r.randint(-2, 2), 26), (78, 98)], fill=col, width=7)
+    d.line([(46, 42), (74, 24)], fill=col, width=6)
+    d.line([(62, 100), (96, 100)], fill=col, width=6)
+    # a rough "7"
+    d.line([(126, 30), (186, 26)], fill=col, width=7)
+    d.line([(186, 28), (140, 104)], fill=col, width=7)
+    im = im.filter(ImageFilter.GaussianBlur(0.9))
+    im.save(os.path.join(OUT, "chalk_17.png"))
+    print("chalk_17.png")
+
+
+make_chalk_17()

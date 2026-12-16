@@ -1,6 +1,6 @@
 class_name DocumentRecord
 extends Resource
-## A readable document (letter, notice, ledger, slip) or a transcript of audio.
+## A readable document (letter, notice, blueprint, card) or a transcript of audio.
 
 @export var id: String = ""
 @export var title: String = ""
@@ -15,6 +15,8 @@ extends Resource
 ## "document" or "recording"
 @export var kind: String = "document"
 @export var lines: PackedStringArray = PackedStringArray()
+## Optional illustration (e.g. the survey blueprint) shown at the top of the sheet.
+@export var image_path: String = ""
 
 
 static func from_dict(d: Dictionary, p_kind: String = "document") -> DocumentRecord:
@@ -31,6 +33,7 @@ static func from_dict(d: Dictionary, p_kind: String = "document") -> DocumentRec
 	r.handwritten = str(d.get("handwritten", ""))
 	r.lines = PackedStringArray(d.get("lines", []))
 	r.discovered = bool(d.get("discovered", false))
+	r.image_path = str(d.get("image_path", ""))
 	return r
 
 

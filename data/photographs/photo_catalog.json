@@ -1,101 +1,128 @@
 {
   "fixed": [
     {
-      "id": "photo_study_1974",
-      "name": "Archive Print — The Study, 1974",
-      "description": "Plate 17. A silver print from the desk drawer. The chair is drawn up to the desk with its back to the door, facing the window. Written on the back: 'The study, the night we sealed it. The chair was not to be moved.'",
-      "location": "The desk — archive drawer",
-      "evidence_id": "ev_archive_print",
-      "image_path": "res://assets/photographs/photo_study_1974.jpg",
+      "id": "photo_hall_1974",
+      "name": "The Hallway, 12 November 1974",
+      "description": "A silver print propped on the side table. The north wall of the hall as it was: a panelled door standing ajar, warm light on its edge, the radiator to its right. The brass plate on the door reads 17.",
+      "location": "Main hall — the side table",
+      "evidence_id": "ev_hall_photo",
+      "image_path": "res://assets/photographs/photo_hall_1974.jpg",
       "source": "archive",
       "swap_on_change": false
     },
     {
       "id": "photo_family_before",
-      "name": "Corridor Photograph — 12 November 1974",
-      "description": "Taped beneath the window ledge. Four people in the first-floor corridor: Edwin Blackwood, his wife, their daughter — and a housekeeper in a grey uniform standing by the open study door.",
-      "location": "Under the window ledge",
-      "evidence_id": "ev_hallway_photo",
+      "name": "Family Portrait — Four Figures",
+      "description": "Left-hand frame in the family room. Edwin Blackwood seated; his wife Margaret and their daughter Evelyn standing; and at the right, in the open doorway, a housekeeper in a grey uniform with a white collar. Four people.",
+      "location": "Family room — left frame",
+      "evidence_id": "ev_portrait_four",
       "image_path": "res://assets/photographs/photo_family_before.jpg",
+      "source": "archive",
+      "swap_on_change": false
+    },
+    {
+      "id": "photo_family_after",
+      "name": "Family Portrait — Three Figures",
+      "description": "Right-hand frame in the family room. The same man, the same two women, the same room — and the doorway at the right empty. Four people sat for this family; here there are three.",
+      "location": "Family room — right frame",
+      "evidence_id": "ev_portrait_three",
+      "image_path": "res://assets/photographs/photo_family_after.jpg",
+      "source": "archive",
+      "swap_on_change": false
+    },
+    {
+      "id": "photo_room17_prev",
+      "name": "Room 17 — The Studio, 1974",
+      "description": "A print from the archive box, pencilled on the back: 'Room 17. The camera as it was left.' The plate camera on its tripod stands turned away from the door, aimed at the chair and the dark cloth. The door at the right is shut.",
+      "location": "Room 17 — the workbench",
+      "evidence_id": "ev_prev_photo",
+      "image_path": "res://assets/photographs/photo_room17_prev.jpg",
       "source": "archive",
       "swap_on_change": false
     }
   ],
   "capture_points": [
     {
-      "id": "cp_study",
-      "label": "the study corner",
-      "variants": [{"photo_id": "photo_study_current", "when": "always"}]
-    },
-    {
-      "id": "cp_portrait",
-      "label": "the framed portrait",
+      "id": "cp_hall",
+      "label": "the hall wall, left of the radiator",
+      "required_position": [
+        -3.05,
+        1.15
+      ],
+      "required_radius": 1.3,
+      "position_hint": "Step back toward the entrance and frame the wall as the 1974 print did.",
+      "unlock_flag": "",
       "variants": [
-        {"photo_id": "photo_portrait_4", "when": "environment_unchanged"},
-        {"photo_id": "photo_portrait_3", "when": "environment_changed"}
+        {
+          "photo_id": "photo_hall_exposure",
+          "when": "always"
+        }
       ]
     },
     {
-      "id": "cp_clock",
-      "label": "the wall clock",
-      "variants": [{"photo_id": "photo_clock", "when": "always"}]
+      "id": "cp_photo_study",
+      "label": "the study desk",
+      "required_position": [
+        4.95,
+        0.25
+      ],
+      "required_radius": 1.0,
+      "position_hint": "Stand in the middle of the study and take in the whole desk.",
+      "variants": [
+        {
+          "photo_id": "photo_study_desk",
+          "when": "always"
+        }
+      ]
     },
     {
-      "id": "cp_window",
-      "label": "the window",
-      "variants": [{"photo_id": "photo_window", "when": "always"}]
+      "id": "cp_room17",
+      "label": "the plate camera",
+      "required_position": [
+        -4.85,
+        -1.35
+      ],
+      "required_radius": 0.8,
+      "position_hint": "Take it from the doorway, the way you first saw it.",
+      "unlock_flag": "room17_open",
+      "variants": [
+        {
+          "photo_id": "photo_room17_now",
+          "when": "always"
+        }
+      ]
     }
   ],
   "exposures": [
     {
-      "id": "photo_study_current",
-      "name": "Exposure — The Study, Tonight",
-      "description": "My own exposure of the study corner, taken from near the door. The chair is turned to face me — to face the door. That is not how the archive print shows it.",
-      "location": "Study — from the doorway",
-      "evidence_id": "",
-      "image_path": "res://assets/photographs/photo_study_chair_turned.jpg",
+      "id": "photo_hall_exposure",
+      "name": "Exposure — The Hall, Tonight",
+      "description": "My own flash exposure of the hall wall, taken from the entrance end. A panelled door stands left of the radiator, shut, with a small brass plate. There is no door in the hall — only wallpaper. The camera has photographed a door that is not there.",
+      "location": "Main hall — north wall",
+      "evidence_id": "ev_impossible_frame",
+      "image_path": "res://assets/photographs/photo_hall_exposure.jpg",
       "source": "capture",
-      "capture_point_id": "cp_study"
+      "capture_point_id": "cp_hall"
     },
     {
-      "id": "photo_portrait_4",
-      "name": "Exposure — The Framed Portrait (Four Figures)",
-      "description": "The framed portrait on the study wall, as it hangs tonight: Edwin and Margaret Blackwood, their daughter Eleanor — and a housekeeper in a grey uniform by the doorway.",
-      "location": "Study — right wall",
-      "evidence_id": "",
-      "image_path": "res://assets/photographs/photo_family_before.jpg",
+      "id": "photo_study_desk",
+      "name": "Exposure — The Photography Study",
+      "description": "The study prepared for me: a camera lying in its open case, a card inside the lid, a note under the lens cap, and a chair pulled out. Someone expected a photographer to sit here tonight.",
+      "location": "Photography study — the desk",
+      "evidence_id": "ev_study_ready",
+      "image_path": "res://assets/photographs/photo_study_desk.jpg",
       "source": "capture",
-      "capture_point_id": "cp_portrait"
+      "capture_point_id": "cp_photo_study"
     },
     {
-      "id": "photo_portrait_3",
-      "name": "Exposure — The Framed Portrait (Three Figures)",
-      "description": "The framed portrait after the study door opened. Three figures now: the Blackwoods. The housekeeper who stood by the doorway is gone.",
-      "location": "Study — right wall",
-      "evidence_id": "ev_family_absent",
-      "image_path": "res://assets/photographs/photo_family_after.jpg",
+      "id": "photo_room17_now",
+      "name": "Exposure — Room 17, Tonight",
+      "description": "My exposure of the hidden studio from the doorway. The plate camera on its tripod is turned to face me — the lens points straight at the door. In the 1974 print it was aimed the other way, at the chair.",
+      "location": "Room 17 — from the doorway",
+      "evidence_id": "ev_camera_turned",
+      "image_path": "res://assets/photographs/photo_room17_now.jpg",
       "source": "capture",
-      "capture_point_id": "cp_portrait"
-    },
-    {
-      "id": "photo_clock",
-      "name": "Exposure — The Wall Clock",
-      "description": "The study clock. It has stopped at 3:17 — the minute the ledger says the room was sealed.",
-      "location": "Study — right wall",
-      "evidence_id": "ev_clock",
-      "image_path": "res://assets/photographs/photo_clock.jpg",
-      "source": "capture",
-      "capture_point_id": "cp_clock"
-    },
-    {
-      "id": "photo_window",
-      "name": "Exposure — The Window",
-      "description": "The study window, looking down the wet path to the gate. The gate is chained.",
-      "location": "Study — north wall",
-      "evidence_id": "ev_window",
-      "image_path": "res://assets/photographs/photo_window.jpg",
-      "source": "capture",
-      "capture_point_id": "cp_window"
+      "capture_point_id": "cp_room17"
     }
   ]
 }

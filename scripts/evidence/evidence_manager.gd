@@ -12,6 +12,7 @@ var _items: Dictionary = {}          # id -> EvidenceItem
 var _order: Array[String] = []       # catalog order for stable UI listing
 var _pending: Dictionary = {}        # id -> true, awaiting player inspection
 var _discovered: Dictionary = {}     # id -> true
+var _reliability: Dictionary = {}    # id -> "verified" | "contradicted" | "unresolved" | "manipulated"
 
 
 func _ready() -> void:
@@ -21,6 +22,7 @@ func _ready() -> void:
 func reload_catalog() -> void:
 	_items.clear()
 	_order.clear()
+	_reliability.clear()
 	var data := _read_json(CATALOG_PATH)
 	for raw in data.get("items", []):
 		var item := EvidenceItem.new().build_from_dict(raw)
@@ -149,6 +151,46 @@ func discover(id: String, silent: bool = false) -> bool:
 	return true
 
 
+## --- Reliability -----------------------------------------------------------
+## Reliability is a per-item judgement shown in the journal. The catalog sets a
+## default for every item; the player may change it to contradicted/unresolved.
+## "manipulated" is never assigned automatically — only set_reliability() with
+## an explicit call (from the journal's manual control) can mark an item so.
+
+func get_reliability(id: String) -> String:
+	if _reliability.has(id):
+		return str(_reliability[id])
+	var it: EvidenceItem = _items.get(id, null)
+	return it.reliability if it != null else "unresolved"
+
+
+func set_reliability(id: String, rel: String, silent: bool = false) -> bool:
+	if not _items.has(id):
+		return false
+	if not EvidenceItem.RELIABILITIES.has(rel):
+		return false
+	if get_reliability(id) == rel:
+		return false
+	_reliability[id] = rel
+	(_items[id] as EvidenceItem).reliability = rel
+	if not silent:
+		evidence_changed.emit()
+	return true
+
+
+## "manipulated" can only be chosen deliberately by the player; helper for UI.
+func can_mark_manipulated(id: String) -> bool:
+	return _items.has(id)
+
+
+func get_all_reliability() -> Dictionary:
+	return _reliability.duplicate()
+
+
+func reliability_label(id: String) -> String:
+	return EvidenceItem.reliability_label(get_reliability(id))
+
+
 func _refresh_states() -> void:
 	for id in _order:
 		var it: EvidenceItem = _items[id]
@@ -163,18 +205,26 @@ func _refresh_states() -> void:
 # --- Save / load support -----------------------------------------------------
 
 func export_state() -> Dictionary:
-	return {"discovered": _discovered.keys(), "pending": _pending.keys()}
+	return {"discovered": _discovered.keys(), "pending": _pending.keys(), "reliability": _reliability.duplicate()}
 
 
 func import_state(state: Dictionary) -> void:
 	_discovered.clear()
 	_pending.clear()
+	_reliability.clear()
+	for id in _order:
+		(_items[id] as EvidenceItem).reliability = (_items[id] as EvidenceItem).default_reliability
 	for id in state.get("discovered", []):
 		if _items.has(str(id)):
 			_discovered[str(id)] = true
 	for id in state.get("pending", []):
 		if _items.has(str(id)) and not _discovered.has(str(id)):
 			_pending[str(id)] = true
+	var rels: Dictionary = state.get("reliability", {})
+	for id in rels.keys():
+		if _items.has(str(id)) and EvidenceItem.RELIABILITIES.has(str(rels[id])):
+			_reliability[str(id)] = str(rels[id])
+			(_items[str(id)] as EvidenceItem).reliability = str(rels[id])
 	_refresh_states()
 	evidence_changed.emit()
 
@@ -182,5 +232,8 @@ func import_state(state: Dictionary) -> void:
 func reset() -> void:
 	_discovered.clear()
 	_pending.clear()
+	_reliability.clear()
+	for id in _order:
+		(_items[id] as EvidenceItem).reliability = (_items[id] as EvidenceItem).default_reliability
 	_refresh_states()
 	evidence_changed.emit()

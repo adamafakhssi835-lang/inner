@@ -26,6 +26,9 @@ var movement_enabled: bool = false
 var interaction_enabled: bool = false
 ## True while the camera viewfinder is raised.
 var photo_mode: bool = false
+## Frames to wait after the camera is raised before the capture ray may target
+## anything (keeps the F key press from taking an exposure on the same frame).
+var capture_settle_frames: int = 0
 ## Mouse look is ignored while false (e.g. during overlays).
 var look_enabled: bool = true
 var mouse_sensitivity: float = GameSettings.PLAYER_MOUSE_SENSITIVITY
@@ -111,6 +114,14 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Simulation --------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	# While the camera is being raised the capture ray is blind for a few frames,
+	# so holding F into a capture key press never fires an exposure on frame one.
+	if photo_mode and capture_settle_frames > 0:
+		capture_settle_frames -= 1
+		_clear_focus()
+		_clear_capture_focus()
+		_settle_physics(delta)
+		return
 	if controls_enabled and movement_enabled and not photo_mode:
 		_move(delta)
 	else:
@@ -174,16 +185,29 @@ func _update_head_bob(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	# FOV transitions: 72 normal, 50 viewfinder, 30 zoomed (hold right mouse).
+	# FOV transitions: 72 walking, 50 through the viewfinder.
 	var target_fov := GameSettings.CAMERA_FOV_NORMAL
 	if photo_mode:
-		target_fov = GameSettings.CAMERA_FOV_ZOOMED if Input.is_action_pressed("zoom_camera") else GameSettings.CAMERA_FOV_DEFAULT
+		target_fov = GameSettings.CAMERA_FOV_DEFAULT
 	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-GameSettings.CAMERA_FOV_ENTER_SPEED * delta))
 
 
 # --- Focus detection ---------------------------------------------------------
 
+func _settle_physics(delta: float) -> void:
+	# Bleed off horizontal velocity and settle on the floor (no walking, no focus).
+	velocity.x = move_toward(velocity.x, 0.0, 20.0 * delta)
+	velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	else:
+		velocity.y = 0.0
+	move_and_slide()
+
+
 func _update_focus() -> void:
+	if photo_mode:
+		return
 	interact_ray.force_raycast_update()
 	var new_focus: Interactable = null
 	if interact_ray.is_colliding():

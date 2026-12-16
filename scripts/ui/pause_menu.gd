@@ -7,6 +7,7 @@ signal resume_requested()
 signal save_requested()
 signal load_requested()
 signal new_game_requested()
+signal settings_requested()
 signal quit_requested()
 
 var _root: Control
@@ -75,7 +76,7 @@ func _rebuild() -> void:
 	var title := UiTheme.title_label("THE LAST FRAME", 30, GameSettings.COL_TEXT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
-	var sub := UiTheme.body_label("Blackwood House — first-floor study", 13, GameSettings.COL_TEXT_FAINT)
+	var sub := UiTheme.body_label("Blackwood House — first floor  ·  Chapter 01: The Assignment", 13, GameSettings.COL_TEXT_FAINT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
@@ -103,6 +104,12 @@ func _rebuild() -> void:
 		panel.reset_size()
 	)
 	buttons.add_child(b_controls)
+	var b_settings := UiTheme.button("SETTINGS", Vector2(280, 42), 15)
+	b_settings.pressed.connect(func() -> void:
+		AudioManager.play("ui_click.wav", -4.0)
+		settings_requested.emit()
+	)
+	buttons.add_child(b_settings)
 	var b_quit := UiTheme.button("QUIT TO DESKTOP", Vector2(280, 42), 15)
 	b_quit.pressed.connect(func() -> void: quit_requested.emit())
 	buttons.add_child(b_quit)
@@ -116,10 +123,10 @@ func _rebuild() -> void:
 		["W A S D", "Move"],
 		["MOUSE", "Look"],
 		["SHIFT", "Walk faster"],
-		["E", "Interact / read / turn page"],
-		["F", "Raise or lower the camera"],
-		["SPACE / LMB", "Take a photograph (camera raised)"],
-		["RMB (hold)", "Zoom the viewfinder"],
+		["E", "Interact / read / advance a note"],
+		["F", "Toggle the camera (raise / lower)"],
+		["LMB", "Take the photograph (camera raised)"],
+		["RMB", "Lower the camera (leave photography)"],
 		["TAB", "Investigation journal"],
 		["ESC", "Pause / close"],
 	]
@@ -135,7 +142,7 @@ func _rebuild() -> void:
 	_status = UiTheme.body_label("", 13, GameSettings.COL_TEXT_DIM)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_status)
-	var tip := UiTheme.body_label("Progress is saved to disk in your Godot user folder. Saving is always manual.", 12, GameSettings.COL_TEXT_FAINT)
+	var tip := UiTheme.body_label("Progress is saved to disk in your Godot user folder. Saving is always manual (SAVE INVESTIGATION).", 12, GameSettings.COL_TEXT_FAINT)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(tip)

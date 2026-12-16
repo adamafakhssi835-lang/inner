@@ -15,6 +15,8 @@ var has_target: bool = false:
 		queue_redraw()
 
 var target_label: String = ""
+var hint_label: String = ""
+var hint: String = ""
 
 var _flash: float = 0.0
 var _t: float = 0.0
@@ -49,6 +51,14 @@ func set_active(v: bool) -> void:
 func set_target(label: String) -> void:
 	has_target = label != ""
 	target_label = label
+	queue_redraw()
+
+
+func set_hint(text: String) -> void:
+	if hint == text:
+		return
+	hint = text
+	hint_label = text
 	queue_redraw()
 
 
@@ -114,11 +124,13 @@ func _draw() -> void:
 			draw_circle(Vector2(dot_x - (cp_total - 1 - i) * 18.0, bar * 0.5), 4.0, Color(0.86, 0.72, 0.46, 0.95) if taken else Color(0.9, 0.88, 0.84, 0.28))
 		# bottom bar: controls
 		var by := h - bar * 0.5 + 5.0
-		draw_string(f_body, Vector2(inset + 6.0, by), "[SPACE / LMB]  CAPTURE", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.88, 0.84, 0.8))
-		draw_string(f_body, Vector2(w - inset - 320.0, by), "[RMB]  ZOOM    [F]  LOWER CAMERA", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.88, 0.84, 0.8))
+		draw_string(f_body, Vector2(inset + 6.0, by), "[LMB]  CAPTURE", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.88, 0.84, 0.8))
+		draw_string(f_body, Vector2(w - inset - 330.0, by), "[RMB / F]  LOWER CAMERA", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.88, 0.84, 0.8))
 		# small framing hint when nothing is in frame
-		if not has_target:
-			draw_string(f_body, Vector2(inset, h - bar - 14.0), "No photographic subject in frame — aim at the study corner, the portrait, the clock or the window.", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.86, 0.72, 0.46, 0.75))
+		if hint_label != "":
+			draw_string(f_body, Vector2(inset, h - bar - 14.0), hint_label, HORIZONTAL_ALIGNMENT_LEFT, w - inset * 2.0 - 12.0, 14, Color(0.86, 0.72, 0.46, 0.9))
+		elif not has_target:
+			draw_string(f_body, Vector2(inset, h - bar - 14.0), "No photographic subject in frame — aim at something the viewfinder names.", HORIZONTAL_ALIGNMENT_LEFT, w - inset * 2.0 - 12.0, 14, Color(0.86, 0.72, 0.46, 0.72))
 	if _flash > 0.0:
 		draw_rect(Rect2(0, 0, w, h), Color(1, 0.98, 0.94, _flash * 0.85))
 		# aperture shutter wedge

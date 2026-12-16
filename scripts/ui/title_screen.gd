@@ -4,6 +4,7 @@ extends Control
 
 signal new_game_requested()
 signal continue_requested()
+signal settings_requested()
 signal quit_requested()
 
 var _root: Control
@@ -54,10 +55,10 @@ func _rebuild() -> void:
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", 12)
 	margin.add_child(outer)
-	outer.add_child(UiTheme.body_label("BLACKWOOD HOUSE  ·  CASE 14", 14, GameSettings.COL_ACCENT_DIM))
+	outer.add_child(UiTheme.body_label("BLACKWOOD HOUSE  ·  CHAPTER 01  ·  THE ASSIGNMENT", 14, GameSettings.COL_ACCENT_DIM))
 	var t := UiTheme.title_label("THE LAST FRAME", 74, GameSettings.COL_TEXT)
 	outer.add_child(t)
-	outer.add_child(UiTheme.body_label("A psychological mystery in one room.", 20, GameSettings.COL_TEXT_DIM))
+	outer.add_child(UiTheme.body_label("A first-person psychological mystery. One night, five rooms, one camera.", 20, GameSettings.COL_TEXT_DIM))
 	var tag := UiTheme.body_label("Photographs are not souvenirs. They are the only witnesses that stay in the room when you look away.", 15, GameSettings.COL_TEXT_FAINT)
 	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tag.custom_minimum_size = Vector2(560, 0)
@@ -67,7 +68,7 @@ func _rebuild() -> void:
 	buttons.add_theme_constant_override("separation", 10)
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	outer.add_child(buttons)
-	var b_new := UiTheme.button("BEGIN INVESTIGATION", Vector2(300, 48), 16)
+	var b_new := UiTheme.button("NEW GAME", Vector2(300, 48), 16)
 	b_new.pressed.connect(func() -> void:
 		AudioManager.play("ui_click.wav", -4.0)
 		new_game_requested.emit()
@@ -82,8 +83,16 @@ func _rebuild() -> void:
 		buttons.add_child(b_cont)
 		var saved_at := str(_save_summary.get("saved_at", ""))
 		var play_time := float(_save_summary.get("play_time", 0.0))
-		var info := UiTheme.body_label("Saved %s  ·  %s played" % [saved_at, GameSettings.format_time_seconds(play_time)], 12, GameSettings.COL_TEXT_FAINT)
+		var area_id := str(_save_summary.get("area", "entrance"))
+		var area_name := str(GameState.AREA_NAMES.get(area_id, "BLACKWOOD HOUSE"))
+		var info := UiTheme.body_label("Saved %s  ·  %s played  ·  %s" % [saved_at, GameSettings.format_time_seconds(play_time), area_name], 12, GameSettings.COL_TEXT_FAINT)
 		buttons.add_child(info)
+	var b_settings := UiTheme.button("SETTINGS", Vector2(300, 48), 16)
+	b_settings.pressed.connect(func() -> void:
+		AudioManager.play("ui_click.wav", -4.0)
+		settings_requested.emit()
+	)
+	buttons.add_child(b_settings)
 	var b_quit := UiTheme.button("QUIT", Vector2(300, 48), 16)
 	b_quit.pressed.connect(func() -> void: quit_requested.emit())
 	buttons.add_child(b_quit)
@@ -91,6 +100,6 @@ func _rebuild() -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 20)
 	outer.add_child(footer)
-	footer.add_child(UiTheme.body_label("Phase 1 prototype  ·  one room, one camera, one contradiction", 12, GameSettings.COL_TEXT_FAINT))
+	footer.add_child(UiTheme.body_label("Chapter 01: The Assignment  ·  v0.2  ·  target play time 30–45 min", 12, GameSettings.COL_TEXT_FAINT))
 	footer.add_child(UiTheme.spacer())
-	footer.add_child(UiTheme.body_label("WASD move  ·  MOUSE look  ·  E interact  ·  F camera  ·  TAB journal  ·  ESC pause", 12, GameSettings.COL_TEXT_FAINT))
+	footer.add_child(UiTheme.body_label("WASD move  ·  MOUSE look  ·  E interact  ·  F camera  ·  LMB capture  ·  RMB lower camera  ·  TAB journal  ·  ESC pause", 12, GameSettings.COL_TEXT_FAINT))

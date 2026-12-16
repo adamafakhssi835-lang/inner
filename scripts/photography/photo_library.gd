@@ -1,11 +1,11 @@
 extends Node
 ## Autoload: photograph gallery store.
-## Holds every PhotoRecord the player has come across, keeps them in a stable
-## order, and supports capture ("take an exposure") and special portrait swaps.
+## Holds every PhotoRecord the player has come across (archive prints found in
+## the house + exposures captured from capture points), in a stable order.
 ##
-## A captured exposure is unique per capture point id: re-shooting a point after
-## the world changed updates that same slot, which is exactly how
-## photo_portrait_4 becomes photo_portrait_3 after the environmental change.
+## A captured exposure is unique per capture point id: re-shooting the same
+## point updates the same gallery slot instead of duplicating it, and its
+## evidence is registered exactly once (EvidenceManager.discover is idempotent).
 
 signal photo_added(record: PhotoRecord, is_new: bool)
 signal gallery_changed()
@@ -20,8 +20,8 @@ func _ready() -> void:
 	pass
 
 
-## Adds a fixed photograph (archive print etc.) that exists from the start of a
-## session as soon as the player picks it up.
+## Adds a fixed photograph (archive print etc.) that enters the gallery when the
+## player picks it up or photographs the wall it hangs on. Idempotent.
 func add_fixed_photo(id: String) -> PhotoRecord:
 	if _records.has(id):
 		return _records[id]
@@ -33,36 +33,43 @@ func add_fixed_photo(id: String) -> PhotoRecord:
 	return null
 
 
-## Takes an exposure from a capture point. `environment_changed` picks the
-## variant (see PhotoVariants). Returns the resulting record, or null.
-func capture(point_id: String, environment_changed: bool, time_label: String = "") -> PhotoRecord:
-	var exposure := PhotoVariants.resolve_exposure(point_id, environment_changed)
+## True when the capture point may be photographed right now (optional unlock flag).
+func is_point_unlocked(point_id: String) -> bool:
+	var flag := PhotoVariants.get_unlock_flag(point_id)
+	if flag == "":
+		return true
+	return GameState.get_flag(flag)
+
+
+## True when the given floor position satisfies the capture point's viewing requirement.
+func is_position_valid(point_id: String, world_xz: Vector2) -> bool:
+	return PhotoVariants.is_position_valid(point_id, world_xz)
+
+
+## Takes an exposure from a capture point. Returns the resulting record, or null.
+func capture(point_id: String, time_label: String = "") -> PhotoRecord:
+	var exposure := PhotoVariants.resolve_exposure(point_id)
 	if exposure.is_empty():
 		return null
 	var new_id := str(exposure.get("id", ""))
 	var old_id: String = str(_slot_by_point.get(point_id, ""))
 	if old_id != "" and old_id != new_id:
-		# The world state changed the outcome: the old exposure is superseded,
-		# the gallery slot keeps its position and gets the new record.
+		# The point now resolves to a different exposure: keep the gallery slot.
 		if _by_point.has(point_id):
-			var old_rec: PhotoRecord = _by_point[point_id]
 			var replaced := PhotoRecord.from_dict(exposure)
 			replaced.discovered = true
 			replaced.captured_time = time_label
 			var idx := _order.find(old_id)
 			if idx >= 0:
 				_order[idx] = replaced.id
-			# keep any prior evidence linkage of the old photo (old evidence is already registered)
 			_records.erase(old_id)
 			_records[replaced.id] = replaced
 			_by_point[point_id] = replaced
 			_slot_by_point[point_id] = replaced.id
 			photo_added.emit(replaced, false)
 			gallery_changed.emit()
-			if replaced.evidence_id != "":
-				EvidenceManager.discover(replaced.evidence_id)
 			return replaced
-	# Normal case: first time this point is captured, or the same exposure again.
+	# First time this point is captured, or the same exposure again.
 	if _records.has(new_id):
 		var existing: PhotoRecord = _records[new_id]
 		if time_label != "":
@@ -75,8 +82,6 @@ func capture(point_id: String, environment_changed: bool, time_label: String = "
 	rec.discovered = true
 	rec.captured_time = time_label
 	_add_record(rec, point_id)
-	if rec.evidence_id != "":
-		EvidenceManager.discover(rec.evidence_id)
 	return rec
 
 
@@ -121,19 +126,9 @@ func count() -> int:
 	return _order.size()
 
 
-## Replaces the current image of a record in place (portrait swap).
-func set_record_image(id: String, new_image_path: String, new_name: String = "", new_description: String = "") -> bool:
-	if not _records.has(id):
-		return false
-	var rec: PhotoRecord = _records[id]
-	if new_image_path != "":
-		rec.image_path = new_image_path
-	if new_name != "":
-		rec.name = new_name
-	if new_description != "":
-		rec.description = new_description
-	gallery_changed.emit()
-	return true
+## Number of exposures the player has taken themselves.
+func capture_count() -> int:
+	return _by_point.size()
 
 
 # --- Save / load support -----------------------------------------------------

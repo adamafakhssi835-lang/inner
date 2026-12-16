@@ -1,20 +1,29 @@
 class_name Journal
 extends Control
-## The investigation journal (TAB): three tabs — Photographs, Documents, Evidence.
+## The investigation journal (TAB): five sections —
+##   PHOTOGRAPHS   gallery: archive prints + the player's exposures (compare A/B)
+##   DOCUMENTS     letter, blueprint, cards, notes, files the player has read
+##   AUDIO RECORDS recordings (dictaphone cylinders, spool reels) — replay transcript
+##   CONNECTIONS   evidence records E001.. / O.. / N.. / P.. / D.. with reliability
+##   CONTRADICTIONS evidence records that record a disagreement (C..), unresolved
+##
 ## A pure view over PhotoLibrary / DocumentLibrary / EvidenceManager; it never
-## owns data. Buttons drive everything so the screens are fully navigable with
-## mouse or keyboard.
+## owns data. Every evidence record shows: evidence ID, name, description, type,
+## discovery state and reliability (Verified / Contradicted / Unresolved /
+## Manipulated). Reliability can be changed by the player; "Manipulated" is only
+## ever set by an explicit player choice.
 
 signal closed()
 signal open_document_requested(doc_id: String)
 signal compare_requested(left_id: String, right_id: String)
-signal goto_page_requested(page: String)
 
 const TAB_PHOTOGRAPHS := "photographs"
 const TAB_DOCUMENTS := "documents"
-const TAB_EVIDENCE := "evidence"
+const TAB_AUDIO := "audio"
+const TAB_CONNECTIONS := "connections"
+const TAB_CONTRADICTIONS := "contradictions"
 
-var current_tab: String = TAB_EVIDENCE
+var current_tab: String = TAB_CONNECTIONS
 var _selected_photo_id: String = ""
 var _selected_doc_id: String = ""
 var _selected_evidence_id: String = ""
@@ -26,6 +35,7 @@ var _right_pane: PanelContainer
 var _status_label: Label
 var _root: Control
 var _open: bool = false
+var _rebuilding: bool = false
 
 
 func _ready() -> void:
@@ -46,7 +56,14 @@ func is_open() -> bool:
 
 
 func _on_data_changed() -> void:
-	if _open:
+	# Data can change mid-rebuild (e.g. filing an item emits evidence_changed);
+	# defer so we never free controls from inside a signal they triggered.
+	if _open and not _rebuilding:
+		call_deferred("_deferred_rebuild")
+
+
+func _deferred_rebuild() -> void:
+	if _open and is_inside_tree():
 		_rebuild()
 
 
@@ -82,7 +99,28 @@ func _switch_tab(tab: String) -> void:
 	_rebuild()
 
 
+func _contradiction_items() -> Array[EvidenceItem]:
+	var out: Array[EvidenceItem] = []
+	for it in EvidenceManager.get_all_items():
+		if it.journal_state == "hidden":
+			continue
+		if it.type == "contradiction":
+			out.append(it)
+	return out
+
+
+func _connection_items() -> Array[EvidenceItem]:
+	var out: Array[EvidenceItem] = []
+	for it in EvidenceManager.get_all_items():
+		if it.journal_state == "hidden":
+			continue
+		if it.type != "contradiction":
+			out.append(it)
+	return out
+
+
 func _rebuild() -> void:
+	_rebuilding = true
 	for c in _root.get_children():
 		c.queue_free()
 	_tab_buttons.clear()
@@ -90,39 +128,45 @@ func _rebuild() -> void:
 	# margin frame
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 48)
-	margin.add_theme_constant_override("margin_right", 48)
-	margin.add_theme_constant_override("margin_top", 34)
-	margin.add_theme_constant_override("margin_bottom", 30)
+	margin.add_theme_constant_override("margin_left", 44)
+	margin.add_theme_constant_override("margin_right", 44)
+	margin.add_theme_constant_override("margin_top", 30)
+	margin.add_theme_constant_override("margin_bottom", 26)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(margin)
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 14)
+	outer.add_theme_constant_override("separation", 12)
 	margin.add_child(outer)
 	# --- header
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 18)
 	outer.add_child(header)
 	header.add_child(UiTheme.title_label("INVESTIGATION JOURNAL", 30, GameSettings.COL_TEXT))
-	var sub := UiTheme.body_label("Case 14 — Blackwood House, first-floor study", 13, GameSettings.COL_TEXT_FAINT)
+	var sub := UiTheme.body_label("Chapter 01 — The Assignment  ·  Blackwood House, first floor", 13, GameSettings.COL_TEXT_FAINT)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(sub)
 	header.add_child(UiTheme.spacer())
 	header.add_child(UiTheme.body_label("[TAB] close", 13, GameSettings.COL_TEXT_FAINT))
 	# --- tab bar
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
+	tabs.add_theme_constant_override("separation", 4)
 	outer.add_child(tabs)
 	var pending := EvidenceManager.pending_count()
+	var conn := _connection_items()
+	var contra := _contradiction_items()
+	var docs := DocumentLibrary.get_discovered("document")
+	var recs := DocumentLibrary.get_discovered("recording")
 	var tab_defs := [
 		[TAB_PHOTOGRAPHS, "PHOTOGRAPHS (%d)" % PhotoLibrary.count()],
-		[TAB_DOCUMENTS, "DOCUMENTS (%d)" % (DocumentLibrary.get_discovered_documents().size() + DocumentLibrary.get_discovered_recordings().size())],
-		[TAB_EVIDENCE, "EVIDENCE (%d)%s" % [EvidenceManager.get_discovered_items().size(), ("  ·  %d NEW" % pending) if pending > 0 else ""]],
+		[TAB_DOCUMENTS, "DOCUMENTS (%d)" % docs.size()],
+		[TAB_AUDIO, "AUDIO RECORDS (%d)" % recs.size()],
+		[TAB_CONNECTIONS, "CONNECTIONS (%d)%s" % [conn.size(), ("  ·  %d NEW" % pending) if pending > 0 else ""]],
+		[TAB_CONTRADICTIONS, "CONTRADICTIONS (%d)" % contra.size()],
 	]
 	for def in tab_defs:
 		var tab_id := str(def[0])
-		var b := UiTheme.text_button(str(def[1]), 15, GameSettings.COL_TEXT_DIM)
-		b.custom_minimum_size = Vector2(230, 40)
+		var b := UiTheme.text_button(str(def[1]), 14, GameSettings.COL_TEXT_DIM)
+		b.custom_minimum_size = Vector2(212, 38)
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.focus_mode = Control.FOCUS_ALL
 		if tab_id == current_tab:
@@ -148,7 +192,7 @@ func _rebuild() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	outer.add_child(body)
 	var left_scroll := ScrollContainer.new()
-	left_scroll.custom_minimum_size = Vector2(500, 0)
+	left_scroll.custom_minimum_size = Vector2(480, 0)
 	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(left_scroll)
 	_left_list = VBoxContainer.new()
@@ -167,9 +211,14 @@ func _rebuild() -> void:
 		TAB_PHOTOGRAPHS:
 			_build_photographs()
 		TAB_DOCUMENTS:
-			_build_documents()
+			_build_documents("document")
+		TAB_AUDIO:
+			_build_documents("recording")
+		TAB_CONTRADICTIONS:
+			_build_evidence_list(true)
 		_:
-			_build_evidence()
+			_build_evidence_list(false)
+	_rebuilding = false
 
 
 func _clear_list() -> void:
@@ -198,7 +247,7 @@ func _build_photographs() -> void:
 	_clear_pane()
 	if photos.is_empty():
 		_left_list.add_child(UiTheme.body_label("No photographs yet.", 15, GameSettings.COL_TEXT_DIM))
-		_show_empty_pane("Take an exposure with [F], or pick up a print you find in the room.")
+		_show_empty_pane("Take an exposure with [F] and LMB, or pick up a print you find in the house.")
 		_status_label.text = ""
 		_update_compare_note()
 		return
@@ -217,7 +266,7 @@ func _build_photographs() -> void:
 
 
 func _photo_row_title(rec: PhotoRecord) -> String:
-	var t := rec.name
+	var t := ("▸ " if rec.source == "capture" else "") + rec.name
 	if rec.captured_time != "":
 		t += "  ·  " + rec.captured_time
 	return t
@@ -258,6 +307,11 @@ func _show_photo_detail(rec: PhotoRecord) -> void:
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(440, 0)
 	v.add_child(desc)
+	# Evidence link (if any)
+	if rec.evidence_id != "" and EvidenceManager.exists(rec.evidence_id):
+		var ev := EvidenceManager.get_item(rec.evidence_id)
+		if ev != null:
+			v.add_child(UiTheme.body_label("Evidence: %s — %s" % [ev.code, ev.title], 13, GameSettings.COL_TEXT_DIM))
 	# Actions: mark COMPARE A / COMPARE B
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -288,7 +342,7 @@ func _show_photo_detail(rec: PhotoRecord) -> void:
 
 
 func _load_photo_texture(rec: PhotoRecord) -> Texture2D:
-	var path := rec.resolve_image_path(GameState.get_flag("environment_changed"))
+	var path := rec.resolve_image_path(false)
 	if path != "" and ResourceLoader.exists(path):
 		return load(path) as Texture2D
 	return null
@@ -342,19 +396,23 @@ func _short_name(photo_id: String) -> String:
 
 
 # =============================================================================
-# DOCUMENTS TAB
+# DOCUMENTS TAB / AUDIO RECORDS TAB
 # =============================================================================
 
-func _build_documents() -> void:
-	var docs := DocumentLibrary.get_discovered("")
+func _build_documents(kind: String) -> void:
+	var docs := DocumentLibrary.get_discovered(kind)
 	_clear_list()
 	_clear_pane()
 	if docs.is_empty():
-		_left_list.add_child(UiTheme.body_label("No documents yet.", 15, GameSettings.COL_TEXT_DIM))
-		_show_empty_pane("Notices, letters and recordings you find will be kept here.")
+		if kind == "recording":
+			_left_list.add_child(UiTheme.body_label("No recordings yet.", 15, GameSettings.COL_TEXT_DIM))
+			_show_empty_pane("Dictaphone cylinders and spool reels you listen to will be kept here.")
+		else:
+			_left_list.add_child(UiTheme.body_label("No documents yet.", 15, GameSettings.COL_TEXT_DIM))
+			_show_empty_pane("Letters, cards, notes and files you read will be kept here.")
 		_status_label.text = ""
 		return
-	if _selected_doc_id == "" or not DocumentLibrary.is_discovered(_selected_doc_id):
+	if _selected_doc_id == "" or not DocumentLibrary.is_discovered(_selected_doc_id) or DocumentLibrary.get_record(_selected_doc_id).kind != kind:
 		_selected_doc_id = docs[0].id
 	for rec in docs:
 		var prefix := "▸ " if rec.kind == "recording" else ""
@@ -372,7 +430,8 @@ func _select_doc(id: String) -> void:
 	if _selected_doc_id == id:
 		return
 	_selected_doc_id = id
-	_build_documents()
+	var rec := DocumentLibrary.get_record(id)
+	_build_documents(rec.kind if rec != null else "document")
 
 
 func _show_doc_detail(rec: DocumentRecord) -> void:
@@ -416,8 +475,9 @@ func _show_doc_detail(rec: DocumentRecord) -> void:
 		hw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text_col.add_child(hw)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
 	v.add_child(row)
-	var view_btn := UiTheme.button("VIEW ORIGINAL", Vector2(180, 38), 13)
+	var view_btn := UiTheme.button("LISTEN AGAIN" if rec.kind == "recording" else "VIEW ORIGINAL", Vector2(190, 38), 13)
 	view_btn.pressed.connect(func() -> void: open_document_requested.emit(rec.id))
 	row.add_child(view_btn)
 	row.add_child(UiTheme.spacer())
@@ -428,25 +488,44 @@ func _show_doc_detail(rec: DocumentRecord) -> void:
 			mark_btn.pressed.connect(func() -> void:
 				EvidenceManager.mark_read(ev_id)
 				AudioManager.play("ui_click.wav", -6.0)
-				_build_documents()
+				_build_documents(rec.kind)
 			)
 			row.add_child(mark_btn)
 		elif EvidenceManager.is_discovered(ev_id):
 			row.add_child(UiTheme.body_label("✓ evidence logged", 13, GameSettings.COL_OK))
+	if rec.evidence_id != "" and EvidenceManager.exists(rec.evidence_id):
+		var ev := EvidenceManager.get_item(rec.evidence_id)
+		if ev != null:
+			v.add_child(UiTheme.body_label("Evidence %s — %s  ·  %s  ·  reliability: %s" % [ev.code, ev.title, _type_tag(ev.type), EvidenceItem.reliability_label(EvidenceManager.get_reliability(ev.id))], 13, GameSettings.COL_TEXT_DIM))
+			var open_ev := UiTheme.text_button("Open in " + ("Contradictions" if ev.type == "contradiction" else "Connections") + "  →", 13, GameSettings.COL_ACCENT)
+			open_ev.pressed.connect(func() -> void:
+				_selected_evidence_id = ev.id
+				_switch_tab(TAB_CONTRADICTIONS if ev.type == "contradiction" else TAB_CONNECTIONS)
+			)
+			v.add_child(open_ev)
 
 
 # =============================================================================
-# EVIDENCE TAB
+# CONNECTIONS / CONTRADICTIONS TABS (evidence records)
 # =============================================================================
 
-func _build_evidence() -> void:
+func _build_evidence_list(contradictions_only: bool) -> void:
 	_clear_list()
 	_clear_pane()
-	var pending := EvidenceManager.get_pending_items()
-	var discovered := EvidenceManager.get_discovered_items()
-	if pending.is_empty() and discovered.is_empty():
-		_left_list.add_child(UiTheme.body_label("No evidence logged yet.", 15, GameSettings.COL_TEXT_DIM))
-		_show_empty_pane("Evidence is logged automatically as you inspect the room and read what you find.")
+	var items: Array[EvidenceItem] = _contradiction_items() if contradictions_only else _connection_items()
+	var pending: Array[EvidenceItem] = []
+	var filed: Array[EvidenceItem] = []
+	for it in items:
+		if EvidenceManager.is_pending(it.id):
+			pending.append(it)
+		else:
+			filed.append(it)
+	if pending.is_empty() and filed.is_empty():
+		_left_list.add_child(UiTheme.body_label("Nothing recorded here yet.", 15, GameSettings.COL_TEXT_DIM))
+		if contradictions_only:
+			_show_empty_pane("Contradictions are recorded when two pieces of evidence disagree. Compare photographs, and read what you find; disagreements will be filed here — recorded, never resolved for you.")
+		else:
+			_show_empty_pane("Everything you inspect, read, listen to or photograph is logged here with its evidence ID and reliability.")
 		_status_label.text = ""
 		return
 	var all_ids: Array[String] = []
@@ -455,15 +534,16 @@ func _build_evidence() -> void:
 		for it in pending:
 			_add_evidence_row(it, true)
 			all_ids.append(it.id)
-	if not discovered.is_empty():
-		_left_list.add_child(_section_label("FILED"))
-		for it in discovered:
+	if not filed.is_empty():
+		_left_list.add_child(_section_label("ON FILE"))
+		for it in filed:
 			_add_evidence_row(it, false)
 			all_ids.append(it.id)
 	if _selected_evidence_id == "" or not all_ids.has(_selected_evidence_id):
 		_selected_evidence_id = all_ids[0] if not all_ids.is_empty() else ""
 	if _selected_evidence_id != "":
 		_show_evidence_detail(EvidenceManager.get_item(_selected_evidence_id))
+	_status_label.text = "Evidence is logged automatically. Open every NEW item to file it. Reliability is your judgement — the house never marks a record as manipulated for you."
 
 
 func _section_label(text: String) -> Control:
@@ -479,14 +559,13 @@ func _section_label(text: String) -> Control:
 func _add_evidence_row(item: EvidenceItem, is_new: bool) -> void:
 	var marker := "●  " if is_new else "    "
 	var type_tag := _type_tag(item.type)
-	# Two-line row: title on the first line, type tag underneath in smaller
-	# faint type. Long titles no longer collide with the tag or get clipped.
+	var rel_label := EvidenceItem.reliability_label(EvidenceManager.get_reliability(item.id))
 	var b := Button.new()
 	b.flat = true
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(0, 50)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0)
@@ -512,7 +591,8 @@ func _add_evidence_row(item: EvidenceItem, is_new: bool) -> void:
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(title_lbl)
-	var tag_lbl := UiTheme.body_label("      " + type_tag, 11, GameSettings.COL_ACCENT_DIM if is_new else GameSettings.COL_TEXT_FAINT)
+	var code_txt := (item.code + "  ·  ") if item.code != "" else ""
+	var tag_lbl := UiTheme.body_label("      " + code_txt + type_tag + "  ·  " + rel_label, 11, _reliability_color(EvidenceManager.get_reliability(item.id)) if not is_new else GameSettings.COL_ACCENT_DIM)
 	tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(tag_lbl)
 	b.pressed.connect(_select_evidence.bind(item.id))
@@ -533,27 +613,74 @@ func _type_tag(t: String) -> String:
 		_: return "OBSERVATION"
 
 
+func _reliability_color(rel: String) -> Color:
+	match rel:
+		"verified": return GameSettings.COL_OK
+		"contradicted": return GameSettings.COL_DANGER
+		"manipulated": return Color(0.82, 0.62, 0.28)
+		_: return GameSettings.COL_TEXT_FAINT
+
+
+func _state_tag(item: EvidenceItem) -> String:
+	if EvidenceManager.is_pending(item.id):
+		return "NEW — not yet filed"
+	return "FILED"
+
+
 func _select_evidence(id: String) -> void:
 	if _selected_evidence_id == id:
 		return
 	_selected_evidence_id = id
-	_build_evidence()
+	var item := EvidenceManager.get_item(id)
+	var is_contra := item != null and item.type == "contradiction"
+	_build_evidence_list(is_contra)
 
 
 func _show_evidence_detail(item: EvidenceItem) -> void:
 	_clear_pane()
 	if item == null:
-		_show_empty_pane("Select an evidence entry.")
+		_show_empty_pane("Select an evidence record.")
 		return
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 8)
 	_right_pane.add_child(v)
-	v.add_child(UiTheme.body_label(_type_tag(item.type), 12, GameSettings.COL_ACCENT_DIM))
+	# top row: code + type
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	v.add_child(top)
+	top.add_child(UiTheme.body_label("EVIDENCE " + (item.code if item.code != "" else "—"), 13, GameSettings.COL_ACCENT_DIM))
+	top.add_child(UiTheme.body_label("·  " + _type_tag(item.type), 13, GameSettings.COL_TEXT_FAINT))
+	top.add_child(UiTheme.body_label("·  " + _state_tag(item), 13, GameSettings.COL_ACCENT if EvidenceManager.is_pending(item.id) else GameSettings.COL_TEXT_FAINT))
 	v.add_child(UiTheme.title_label(item.title, 23, GameSettings.COL_ACCENT))
 	var desc := UiTheme.body_label(item.description, 16, GameSettings.COL_TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(desc)
+	# --- reliability block
+	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
+	var rel_row := HBoxContainer.new()
+	rel_row.add_theme_constant_override("separation", 10)
+	v.add_child(rel_row)
+	rel_row.add_child(UiTheme.body_label("RELIABILITY", 12, GameSettings.COL_ACCENT_DIM))
+	var cur_rel := EvidenceManager.get_reliability(item.id)
+	var rel_val := UiTheme.body_label(EvidenceItem.reliability_label(cur_rel), 14, _reliability_color(cur_rel))
+	rel_val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rel_row.add_child(rel_val)
+	for rel in EvidenceItem.RELIABILITIES:
+		var rb := UiTheme.text_button(EvidenceItem.reliability_label(rel), 11, _reliability_color(rel) if EvidenceManager.get_reliability(item.id) == rel else GameSettings.COL_TEXT_FAINT)
+		rb.custom_minimum_size = Vector2(86, 0)
+		rb.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rb.pressed.connect(func() -> void:
+			EvidenceManager.set_reliability(item.id, rel)
+			AudioManager.play("ui_click.wav", -10.0)
+			_rebuild()
+		)
+		rel_row.add_child(rb)
+	var rel_note := UiTheme.body_label("Reliability is your own judgement. The house never marks a record MANIPULATED for you — only you can choose that, and a contradiction alone never proves which record is false.", 12, GameSettings.COL_TEXT_FAINT)
+	rel_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rel_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(rel_note)
+	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
 	# related evidence
 	var related: Array[EvidenceItem] = []
 	for rid in item.related_ids:
@@ -562,15 +689,14 @@ func _show_evidence_detail(item: EvidenceItem) -> void:
 			if r != null:
 				related.append(r)
 	if not related.is_empty():
-		v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
-		v.add_child(UiTheme.body_label("RELATED", 12, GameSettings.COL_TEXT_FAINT))
+		v.add_child(UiTheme.body_label("RELATED RECORDS", 12, GameSettings.COL_TEXT_FAINT))
 		for r in related:
-			var rb := UiTheme.text_button("→ " + r.title, 14, GameSettings.COL_TEXT_DIM)
-			rb.pressed.connect(func() -> void:
+			var rb2 := UiTheme.text_button("→ %s  %s" % [r.code, r.title], 14, GameSettings.COL_TEXT_DIM)
+			rb2.pressed.connect(func() -> void:
 				_selected_evidence_id = r.id
-				_build_evidence()
+				_build_evidence_list(r.type == "contradiction")
 			)
-			v.add_child(rb)
+			v.add_child(rb2)
 	v.add_child(UiTheme.spacer(false, true))
 	# footer actions
 	var row := HBoxContainer.new()
@@ -581,13 +707,12 @@ func _show_evidence_detail(item: EvidenceItem) -> void:
 		btn.pressed.connect(func() -> void:
 			EvidenceManager.mark_read(item.id)
 			AudioManager.play("ui_click.wav", -6.0)
-			_build_evidence()
+			_mark_pending_marked(item)
 		)
 		row.add_child(btn)
 	else:
 		row.add_child(UiTheme.body_label("✓ filed", 13, GameSettings.COL_OK))
 	row.add_child(UiTheme.spacer())
-	# if this evidence came from a photograph or document, offer to view it
 	if item.source_kind == "photograph" and PhotoLibrary.has_photo(item.source_id):
 		var gb := UiTheme.button("VIEW IN PHOTOGRAPHS", Vector2(220, 40), 13)
 		gb.pressed.connect(func() -> void:
@@ -595,14 +720,20 @@ func _show_evidence_detail(item: EvidenceItem) -> void:
 			_switch_tab(TAB_PHOTOGRAPHS)
 		)
 		row.add_child(gb)
-	elif item.source_kind == "document" and DocumentLibrary.is_discovered(item.source_id):
-		var db := UiTheme.button("VIEW IN DOCUMENTS", Vector2(200, 40), 13)
+	elif (item.source_kind == "document" or item.source_kind == "recording") and DocumentLibrary.is_discovered(item.source_id):
+		var db := UiTheme.button("VIEW ORIGINAL", Vector2(180, 40), 13)
 		db.pressed.connect(func() -> void:
 			_selected_doc_id = item.source_id
-			_switch_tab(TAB_DOCUMENTS)
+			var rec := DocumentLibrary.get_record(item.source_id)
+			_switch_tab(TAB_AUDIO if (rec != null and rec.kind == "recording") else TAB_DOCUMENTS)
 		)
 		row.add_child(db)
-	_status_label.text = "Evidence is filed automatically. Open every NEW item to read it."
+
+
+func _mark_pending_marked(item: EvidenceItem) -> void:
+	# After filing a pending record, keep the same record selected.
+	_selected_evidence_id = item.id
+	_build_evidence_list(item.type == "contradiction")
 
 
 func _show_empty_pane(text: String) -> void:
@@ -616,11 +747,11 @@ func _show_empty_pane(text: String) -> void:
 	_right_pane.add_child(m)
 
 
-## External entry point: open the journal on the evidence tab focused on an item
-## (used right after a deduction is confirmed).
+## External entry point: open the journal on a specific evidence record.
 func focus_evidence(evidence_id: String) -> void:
 	_selected_evidence_id = evidence_id
-	current_tab = TAB_EVIDENCE
+	var item := EvidenceManager.get_item(evidence_id)
+	current_tab = TAB_CONTRADICTIONS if (item != null and item.type == "contradiction") else TAB_CONNECTIONS
 
 
 func mark_photo_pair(left_id: String, right_id: String) -> void:
