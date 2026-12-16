@@ -1,4 +1,4 @@
-checks=129 failed=0
+checks=154 failed=0
 PASS | boots to title screen | mode=0
 PASS | five areas defined in order | ["entrance", "main_hall", "photo_study", "family_room", "room17"]
 PASS | fresh boot has no evidence or photographs | 
@@ -33,6 +33,8 @@ PASS | viewing an item files it on record |
 PASS | nothing is marked manipulated automatically | 
 PASS | player can explicitly mark a record manipulated | manipulated
 PASS | Documents tab lists read documents | n=2
+PASS | journal VIEW ORIGINAL opens the reader | mode=7
+PASS | closing the document reader returns to the journal | mode=5 tab=documents
 PASS | Audio Records tab lists recordings | 
 PASS | Contradictions tab starts empty | 
 PASS | Photographs tab starts with no photographs | 
@@ -64,14 +66,25 @@ PASS | comparison resolves the missing-door case file |
 PASS | missing-door puzzle declares the locked-right hint | You have no exposure of the hall yet. Stand back by the entrance, raise the camera [F] and photograph the hall wall.
 PASS | a wrong detail is ruled out and the puzzle stays open | 
 PASS | the hidden door stays sealed after a wrong detail | 
+PASS | a ruled-out detail leaves its verdict on screen | title=NOT PROVEN — THE CAST-IRON RADIATOR body=The same radiator, in the same place, with the same ribs, in both frames. Nothing has changed there.
+
+The deduction was not accepted. That detail is ruled out. (Attempt 1)
+PASS | inspecting another detail does not wipe a standing verdict | title=NOT PROVEN — THE CAST-IRON RADIATOR body=The same radiator, in the same place, with the same ribs, in both frames. Nothing has changed there.
+
+The deduction was not accepted. That detail is ruled out. (Attempt 1)
 PASS | correct deduction solves the missing-door puzzle | 
 PASS | deduction D1 is filed as evidence | 
 PASS | comparison reports the confirmed deduction | DEDUCTION CONFIRMED
+PASS | solved comparison no longer asks for details to be ticked | This comparison is already filed — nothing further needs ticking. Press [E] to read it again.
+PASS | solved comparison locks the confirm button | CONFIRMED disabled=true
 PASS | closing the comparison returns to the journal | mode=5
+PASS | reopening a solved comparison shows it as filed | mode=6
+PASS | reopened solved comparison does not ask for ticks | This comparison is already filed — nothing further needs ticking. Press [E] to read it again.
+PASS | [E] reads the filed deduction back | title=DEDUCTION CONFIRMED — THE DOOR LEFT OF THE RADIATOR
 PASS | closing the journal returns to gameplay | mode=2
 PASS | room17_open flag is set by the deduction | 
-PASS | the hidden door splits open | waited=3106ms
-PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -1.023889)
+PASS | the hidden door splits open | waited=1688ms
+PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -0.903889)
 PASS | walking back out returns to the hall | main_hall
 PASS | entering the study sets the area | photo_study
 PASS | N1 operating card is read | mode=7
@@ -80,6 +93,7 @@ PASS | N2 photography note is read | mode=7
 PASS | photography note surfaces pending evidence N2 | 
 PASS | cp_photo_study viewing position lies inside the study | req=(4.95, 0.25)
 PASS | P3 study exposure is added to the gallery | count=3
+PASS | P3 study exposure surfaces its evidence | pending=true discovered=false
 PASS | entering the family room sets the area | family_room
 PASS | E005 left portrait opens an observation note | mode=3
 PASS | left portrait adds its photograph + pending evidence E005 | 
@@ -93,6 +107,8 @@ PASS | comparison reports 'contradiction recorded', not a solved crime | CONTRAD
 PASS | C2 contradiction is surfaced | 
 PASS | neither portrait is marked false; the contradiction stays unresolved | C2=unresolved E5=unresolved E6=unresolved
 PASS | verdict states the pair does not say which portrait is false | 
+PASS | reading the filed contradiction back keeps its wording | CONTRADICTION RECORDED — THE NUMBER OF PEOPLE
+PASS | reading the filed contradiction back keeps its verdict text | 
 PASS | Contradictions tab lists both recorded contradictions | ["ev_contradiction_door", "ev_contradiction_portraits"]
 PASS | re-entering Room 17 is possible | room17
 PASS | archive box opens an observation note + pending evidence O2 | mode=3
@@ -113,18 +129,31 @@ PASS | taking the last frame shows the closing note | mode=3
 PASS | chapter completion flag is set | 
 PASS | chapter-complete screen is shown | mode=10
 PASS | both comparison puzzles are on record | solved=2
-PASS | play time is tracked | t=24.6
+PASS | play time is tracked | t=25.6
 PASS | save writes a file | true
 PASS | load restores puzzles, gallery, documents, recordings and flags | p=true photos=7
 PASS | load restores evidence states | C2=true A2=true E8=true
 PASS | load restores player reliability judgements | contradicted
-PASS | load restores play time | t=24.6
+PASS | load restores play time | t=25.6
 PASS | loading a completed chapter returns to the completion card | mode=10
 PASS | load restores the open hidden door | 
+PASS | CONTINUE from a fresh launch restores the completed chapter | mode=10
+PASS | the open hidden door is restored on a fresh launch | 
+PASS | a taken print stays off the table after a fresh launch | visible=false
 PASS | a new chapter restarts cleanly after save-load | mode=2
 PASS | restart clears chapter state | 
+PASS | deduction is solved before the door-split timer fires | flag=false
+PASS | a save can be written inside the door-split window | 
+PASS | loading the window save returns to gameplay | mode=2
+PASS | loading a save from the door-split window still opens the wall | waited=2737ms
 PASS | ESC opens the pause menu | mode=8
+PASS | pause keeps the HUD and viewfinder processing | paused=true vf=true xh=true
+PASS | viewfinder and crosshair keep ticking while paused | vf=5.352 xh=5.352
+PASS | a HUD message animates while paused | a=1.00
+PASS | pause LOAD is disabled without a save | disabled=true
 PASS | pause menu SAVE writes the save file | 
+PASS | pause LOAD becomes available right after saving | disabled=false
+PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-16 21:17:59
 PASS | settings open from the pause menu | mode=9
 PASS | closing settings returns to the pause menu | mode=8
 PASS | pause menu resumes the game | mode=2

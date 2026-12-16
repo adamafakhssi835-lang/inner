@@ -383,7 +383,7 @@ data/
   documents/*.json                  6 documents      recordings/*.json  2 audio recordings
   puzzles/puzzle_missing_door.json, puzzle_portraits.json
 tests/
-  e2e_playthrough.gd / .tscn    automated end-to-end playthrough (129 checks + 27 screenshots)
+  e2e_playthrough.gd / .tscn    automated end-to-end playthrough (154 checks + 27 screenshots)
   gd_parse_check.py             gdtoolkit parse check over every .gd
 tools/asset_sources/            the Python generators that produced the audio, textures and photo grades
 docs/
@@ -403,7 +403,7 @@ Autoloads are used only for systems that must be global and survive `reload_curr
 - **Verified in CI on Godot 4.3** (Linux, Xvfb + Mesa llvmpipe software GL, 1280×720):
   - headless import: OK (no import errors),
   - gdtoolkit parse check: 41 files, 0 parse errors,
-  - **end-to-end playthrough: 129 checks, 0 failed**, exit code 0
+  - **end-to-end playthrough: 154 checks, 0 failed**, exit code 0
     (`docs/verification/e2e_results.txt`),
   - normal boot smoke (main scene, 240 frames): exit code 0, no script errors.
 - The e2e test drives the **real** `main.tscn`: title → settings (persist + apply) →
@@ -417,7 +417,11 @@ Autoloads are used only for systems that must be global and survive `reload_curr
   C1 + C2, no reliability auto-set → Room 17: O2, P1, plate camera not-ready, E008, A2,
   ready → P2 exposure → chapter completion card → save / load round-trip (puzzles,
   gallery, documents, recordings, flags, evidence, reliability, play time, ending card) →
-  restart → pause menu, settings from pause, resume.
+  fresh-launch CONTINUE (picked-up props stay taken) → restart → door-split window save →
+  pause menu (HUD keeps processing while paused; LOAD refreshes after SAVE), settings
+  from pause, resume. Regression checks also cover the journal's VIEW ORIGINAL returning
+  to the journal, a standing comparison verdict surviving re-inspection, and the solved
+  comparison's filed state ([E] reads it back).
   27 screenshots are written to `ci_out/shots/`; a curated copy is in `docs/screenshots/`.
 - A verbatim snapshot of the final run's logs is kept in `docs/verification/`, and the
   curated screenshots from that same run are in `docs/screenshots/`.
