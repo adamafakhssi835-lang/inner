@@ -1,2 +1,8 @@
 Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
 
+SCRIPT ERROR: Parse Error: Cannot infer the type of "solved_hint" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://tests/e2e_playthrough.gd:489)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "reopened_hint" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://tests/e2e_playthrough.gd:503)
+ERROR: Failed to load script "res://tests/e2e_playthrough.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
