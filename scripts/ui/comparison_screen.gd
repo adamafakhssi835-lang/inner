@@ -38,6 +38,7 @@ var _verdict_body: Label
 var _requirement: Label
 var _confirm_button: Button
 var _extra_holder: VBoxContainer
+var _hint_label: Label
 
 var _accepted: Dictionary = {}       # choice_id -> true
 var _ruled_out: Dictionary = {}      # choice_id -> true
@@ -157,6 +158,7 @@ func _rebuild() -> void:
 	_right_name = null
 	_left_caption = null
 	_right_caption = null
+	_hint_label = null
 	_picker_overlay = null
 	_picker_open = false
 	_root.add_child(UiTheme.scrim(0.95))
@@ -322,6 +324,7 @@ func _build_analysis(panel: PanelContainer) -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.name = "AnalysisHint"
 	v.add_child(hint)
+	_hint_label = hint
 	_choice_list = VBoxContainer.new()
 	_choice_list.add_theme_constant_override("separation", 3)
 	v.add_child(_choice_list)
@@ -365,7 +368,11 @@ func _is_contradiction_case() -> bool:
 
 
 func _set_analysis_hint(text: String) -> void:
-	var hint_lbl := _root.find_child("AnalysisHint", true, false) as Label
+	# Prefer the label built by the current layout: after a rebuild the previous
+	# layout's nodes are only queue_free()'d and would be found first by a name search.
+	var hint_lbl := _hint_label
+	if hint_lbl == null or not is_instance_valid(hint_lbl) or not hint_lbl.is_inside_tree():
+		hint_lbl = _root.find_child("AnalysisHint", true, false) as Label
 	if hint_lbl != null:
 		hint_lbl.text = text
 

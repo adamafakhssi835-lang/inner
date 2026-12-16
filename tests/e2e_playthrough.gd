@@ -486,7 +486,7 @@ func _run() -> void:
 	_log(GameState.is_puzzle_solved("puzzle_missing_door"), "correct deduction solves the missing-door puzzle", "")
 	_log(EvidenceManager.is_pending("ev_deduction_door") or EvidenceManager.is_discovered("ev_deduction_door"), "deduction D1 is filed as evidence", "")
 	_log(main.comparison._verdict_title.text.findn("DEDUCTION CONFIRMED") >= 0, "comparison reports the confirmed deduction", main.comparison._verdict_title.text)
-	var solved_hint := main.comparison._root.find_child("AnalysisHint", true, false) as Label
+	var solved_hint := main.comparison._hint_label
 	_log(solved_hint != null and solved_hint.text.findn("Tick the details") < 0, "solved comparison no longer asks for details to be ticked", "" if solved_hint == null else solved_hint.text)
 	_log(main.comparison._confirm_button.disabled and main.comparison._confirm_button.text == "CONFIRMED", "solved comparison locks the confirm button", "%s disabled=%s" % [main.comparison._confirm_button.text, str(main.comparison._confirm_button.disabled)])
 	await _shot("compare_deduction")
@@ -500,7 +500,7 @@ func _run() -> void:
 	main.journal._on_compare_pressed()
 	await _frames(4)
 	_log(main.mode == main.Mode.COMPARE and main.comparison._confirm_button.disabled and main.comparison._confirm_button.text == "CONFIRMED", "reopening a solved comparison shows it as filed", "mode=%s" % str(main.mode))
-	var reopened_hint := main.comparison._root.find_child("AnalysisHint", true, false) as Label
+	var reopened_hint := main.comparison._hint_label
 	_log(reopened_hint != null and reopened_hint.text.findn("Tick the details") < 0, "reopened solved comparison does not ask for ticks", "" if reopened_hint == null else reopened_hint.text)
 	await _press_action("interact")
 	await _frames(2)
