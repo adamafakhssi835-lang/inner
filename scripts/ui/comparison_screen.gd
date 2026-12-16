@@ -354,6 +354,22 @@ func _approval_threshold() -> int:
 	return clampi(mini(base, remaining), 1, base)
 
 
+## True when the case file records a contradiction rather than a deduction
+## (puzzle_portraits: the screen reports CONTRADICTION RECORDED, not a solution).
+func _is_contradiction_case() -> bool:
+	if _puzzle == null:
+		return false
+	if _puzzle.id == "puzzle_portraits":
+		return true
+	return str(_puzzle.get_correct_choice().get("evidence_id", "")) == "ev_contradiction_portraits"
+
+
+func _set_analysis_hint(text: String) -> void:
+	var hint_lbl := _root.find_child("AnalysisHint", true, false) as Label
+	if hint_lbl != null:
+		hint_lbl.text = text
+
+
 ## Rebuilds the candidate-detail rows and the confirm button state from the
 ## current puzzle / selection / verdict state.
 func _refresh_analysis() -> void:
@@ -373,6 +389,7 @@ func _refresh_analysis() -> void:
 		_confirm_button.disabled = true
 		_confirm_button.text = "NO DEDUCTION REGISTERED FOR THIS PAIR"
 		_requirement.text = ""
+		_set_analysis_hint("No case file is attached to this pair — study the two photographs freely.")
 		return
 	# --- solved: read-only summary
 	if _puzzle.solved:
@@ -384,20 +401,20 @@ func _refresh_analysis() -> void:
 		verdict_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		verdict_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_choice_list.add_child(verdict_lbl)
-		var solved_is_contra := _puzzle.id == "puzzle_portraits"
-		_verdict_title.text = _verdict_title_text if _shown_verdict != "" else ("CONTRADICTION RECORDED" if solved_is_contra else "DEDUCTION CONFIRMED")
+		var solved_is_contra := _is_contradiction_case()
+		if _shown_verdict == "":
+			# Solved before this screen opened (reopened from the journal): show
+			# the filed verdict text and its standing title straight away.
+			_shown_verdict = str(correct.get("verdict", ""))
+			_shown_verdict_is_error = false
+			_verdict_title_text = "CONTRADICTION RECORDED" if solved_is_contra else "DEDUCTION CONFIRMED"
+		_verdict_title.text = _verdict_title_text
 		_verdict_title.add_theme_color_override("font_color", GameSettings.COL_OK)
-		if _shown_verdict != "":
-			_verdict_body.text = _shown_verdict
-		if _verdict_body.text == "":
-			_verdict_body.text = "This comparison is already filed. Press [E] to read the recorded deduction again."
-		elif _shown_verdict == "":
-			# solved before this screen open: restore the filed verdict text
-			_shown_verdict = _verdict_body.text
-			_verdict_title_text = "DEDUCTION CONFIRMED"
+		_verdict_body.text = _shown_verdict
 		_confirm_button.disabled = true
-		_confirm_button.text = "RECORDED" if _puzzle.id == "puzzle_portraits" else "CONFIRMED"
-		_requirement.text = ("Filed in the journal under CONTRADICTIONS — recorded, not resolved.  [E] read the record." if _puzzle.id == "puzzle_portraits" else "Filed in the journal under DEDUCTION.  [E] read the deduction.")
+		_confirm_button.text = "RECORDED" if solved_is_contra else "CONFIRMED"
+		_requirement.text = ("Filed in the journal under CONTRADICTIONS — recorded, not resolved.  [E] read the record." if solved_is_contra else "Filed in the journal under DEDUCTION.  [E] read the deduction.")
+		_set_analysis_hint("This comparison is already filed — nothing further needs ticking. Press [E] to read it again.")
 		return
 	# --- the right-hand photograph is the player's own exposure and does not exist yet
 	if _locked_right_hint != "" and not PhotoLibrary.has_photo(_puzzle.right_id):
@@ -408,6 +425,7 @@ func _refresh_analysis() -> void:
 		_confirm_button.disabled = true
 		_confirm_button.text = "NO EXPOSURE TO COMPARE YET"
 		_requirement.text = ""
+		_set_analysis_hint("This case file needs your own exposure of the subject before the pair can be compared.")
 		return
 	# --- active puzzle: selectable detail rows
 	for ch in _puzzle.choices:
@@ -446,9 +464,7 @@ func _refresh_analysis() -> void:
 		_verdict_body.text = _shown_verdict
 	# --- requirement + confirm
 	var threshold := _approval_threshold()
-	var hint_lbl := _root.find_child("AnalysisHint", true, false) as Label
-	if hint_lbl != null:
-		hint_lbl.text = "Tick the details that changed, then confirm. At least %d must be ticked." % threshold
+	_set_analysis_hint("Tick the details that changed, then confirm. At least %d must be ticked." % threshold)
 	_confirm_button.disabled = _accepted.size() < threshold
 	_confirm_button.text = "CONFIRM DEDUCTION"
 	if _accepted.is_empty():
@@ -467,13 +483,15 @@ func _inspect_choice(choice_id: String) -> void:
 		return
 	if _ruled_out.has(choice_id):
 		return
+	if _shown_verdict != "":
+		# A standing verdict (confirmed deduction, rule-out) stays on screen until
+		# the player ticks or unticks something: inspecting another row must not
+		# replace its title or text.
+		return
 	AudioManager.play("ui_click.wav", -10.0)
 	var ch := _puzzle.get_choice(choice_id)
-	# A standing verdict (confirmed deduction, rule-out) stays on screen until the
-	# player ticks or unticks something — pressing E to read it back must not wipe it.
-	if _shown_verdict == "":
-		_shown_verdict_is_error = false
-		_verdict_title_text = "OBSERVATION — " + str(ch.get("label", choice_id)).to_upper()
+	_shown_verdict_is_error = false
+	_verdict_title_text = "OBSERVATION — " + str(ch.get("label", choice_id)).to_upper()
 	_verdict_title.text = _verdict_title_text
 	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
 	_verdict_body.text = _neutral_observation(ch)
@@ -534,7 +552,7 @@ func _on_confirm_pressed() -> void:
 		_shown_verdict_is_error = false
 		# A comparison that records a contradiction without resolving anything
 		# (puzzle_portraits) is filed as a contradiction, not a deduction.
-		var is_contradiction := _puzzle.id == "puzzle_portraits" or str(res.get("evidence_id", "")) == "ev_contradiction_portraits"
+		var is_contradiction := _is_contradiction_case() or str(res.get("evidence_id", "")) == "ev_contradiction_portraits"
 		_verdict_title_text = "CONTRADICTION RECORDED" if is_contradiction else "DEDUCTION CONFIRMED"
 		_verdict_body.text = _shown_verdict
 		AudioManager.play("discovery_cue.wav", -3.0)
@@ -571,9 +589,10 @@ func _read_solved_deduction() -> void:
 		return
 	var correct := _puzzle.get_correct_choice()
 	var verdict := str(correct.get("verdict", ""))
+	var prefix := "CONTRADICTION RECORDED" if _is_contradiction_case() else "DEDUCTION CONFIRMED"
 	_shown_verdict = verdict
 	_shown_verdict_is_error = false
-	_verdict_title_text = "DEDUCTION CONFIRMED — " + str(correct.get("label", "")).to_upper()
+	_verdict_title_text = prefix + " — " + str(correct.get("label", "")).to_upper()
 	_verdict_title.text = _verdict_title_text
 	_verdict_title.add_theme_color_override("font_color", GameSettings.COL_OK)
 	_verdict_body.text = _shown_verdict

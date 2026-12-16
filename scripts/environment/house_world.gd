@@ -188,6 +188,30 @@ func apply_world_state() -> void:
 		_set_portrait_note_revealed(show_note)
 	if plate_camera != null:
 		plate_camera.refresh_from_state()
+	_sync_taken_readables()
+
+
+## Props lifted from the house (hide_on_take) stay hidden once their document,
+## recording or photograph is already in the journal — including after a load.
+func _sync_taken_readables() -> void:
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is ReadableInteractable:
+			var it := n as ReadableInteractable
+			if it.hide_on_take and _readable_is_taken(it):
+				it.take_down()
+		for c in n.get_children():
+			stack.append(c)
+
+
+func _readable_is_taken(it: ReadableInteractable) -> bool:
+	match it.kind:
+		"document", "recording":
+			return DocumentLibrary.is_discovered(it.data_id)
+		"photo":
+			return PhotoLibrary.has_photo(it.data_id)
+	return false
 
 
 ## Called by main.gd when the player has examined the four-figure portrait:

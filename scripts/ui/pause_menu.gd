@@ -56,6 +56,13 @@ func close() -> void:
 
 
 func set_status(text: String) -> void:
+	# The save file may have been written since the menu opened (SAVE button):
+	# keep the LOAD button in step with the file on disk.
+	var has_save_now := GameState.has_save()
+	if has_save_now != _has_save:
+		_has_save = has_save_now
+		if _open:
+			_rebuild()
 	if _status != null:
 		_status.text = text
 

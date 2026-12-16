@@ -663,7 +663,7 @@ func _award_capture_evidence(point_id: String, _rec: PhotoRecord) -> void:
 		"cp_room17":
 			EvidenceManager.surface("ev_contradiction_camera")
 		"cp_photo_study":
-			pass
+			EvidenceManager.surface("ev_study_ready")
 
 
 func _on_photo_added(rec: PhotoRecord, is_new: bool) -> void:
@@ -885,9 +885,15 @@ func _load_from_disk() -> void:
 			_announced_areas[a] = true
 	# Re-apply world state from flags (apply_world_state opens the hidden door
 	# when room17_open is set and reveals the note when the portrait was seen).
-	world.apply_world_state()
-	_door_split_scheduled = GameState.get_flag("room17_open")
+	_door_split_scheduled = false
 	_door_split_notice = false
+	world.apply_world_state()
+	if GameState.get_flag("room17_open"):
+		_door_split_scheduled = true
+	elif GameState.is_puzzle_solved("puzzle_missing_door"):
+		# Saved inside the split window (deduction filed, wall not yet open):
+		# resume the split so the wall still opens on this load.
+		_schedule_missing_door_split(DOOR_SPLIT_DELAY)
 	# Player position: saved transform, or the area's entry point.
 	player.teleport(world.spawn_position, world.spawn_yaw, 0.0)
 	var p: Dictionary = state.get("player", {})
