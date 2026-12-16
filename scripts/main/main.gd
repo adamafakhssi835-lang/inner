@@ -80,9 +80,6 @@ func _ready() -> void:
 	# --- wire world + systems
 	if world.hidden_door != null:
 		world.hidden_door.opened.connect(_on_hidden_door_opened)
-	for area_id in world.area_triggers.keys():
-		var trig: Area3D = world.area_triggers[area_id]
-		trig.body_entered.connect(_on_area_trigger_entered.bind(str(area_id)))
 	GameState.puzzle_solved.connect(_on_puzzle_solved)
 	GameState.toast.connect(func(msg: String) -> void: _say(msg))
 	PhotoLibrary.photo_added.connect(_on_photo_added)
@@ -362,6 +359,7 @@ func _process(delta: float) -> void:
 	if _capture_cooldown > 0.0:
 		_capture_cooldown = maxf(0.0, _capture_cooldown - delta)
 	if mode == Mode.PLAY or mode == Mode.FOCUS_NOTE or mode == Mode.PHOTO:
+		_update_current_area()
 		var area_id := GameState.current_area
 		var area_name := str(GameState.AREA_NAMES.get(area_id, "BLACKWOOD HOUSE"))
 		hud.set_corner_text("BLACKWOOD HOUSE  ·  %s  ·  %s" % [area_name, _clock_string()])
@@ -380,12 +378,11 @@ func _clock_string() -> String:
 # Areas
 # =============================================================================
 
-func _on_area_trigger_entered(body: Node, area_id: String) -> void:
-	if body != player:
-		return
-	if mode == Mode.TITLE or mode == Mode.ENDING or mode == Mode.INTRO:
-		return
-	if GameState.current_area == area_id:
+## Determines which room the player is standing in from the layout rectangles
+## (exact, so a doorway never reports the room on the far side of the wall).
+func _update_current_area() -> void:
+	var area_id := world.get_area_at(player.global_position)
+	if area_id == "" or area_id == GameState.current_area:
 		return
 	GameState.set_area(area_id)
 	if not _announced_areas.has(area_id):

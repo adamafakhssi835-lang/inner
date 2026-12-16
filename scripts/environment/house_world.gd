@@ -209,6 +209,16 @@ func _set_portrait_note_revealed(show_note: bool) -> void:
 			(c as CollisionShape3D).set_deferred("disabled", not show_note)
 
 
+## The area whose layout rectangle contains the given world position ("" if
+## the position is outside every room).
+func get_area_at(world_pos: Vector3) -> String:
+	for id in AREA_RECTS.keys():
+		var r: Array = AREA_RECTS[id]
+		if world_pos.x >= float(r[0]) and world_pos.x <= float(r[1]) and world_pos.z >= float(r[2]) and world_pos.z <= float(r[3]):
+			return str(id)
+	return ""
+
+
 ## Teleport target for an area id from the save system: Vector3 position + yaw.
 func get_area_spawn(area_id: String) -> Dictionary:
 	if area_spawns.has(area_id):

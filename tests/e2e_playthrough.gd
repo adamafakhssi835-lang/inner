@@ -495,8 +495,9 @@ func _run() -> void:
 	await _shot("room17_entered")
 	# leave Room 17 again for the rest of the tour (through the doorway)
 	player.teleport(Vector3(-4.85, 0.05, 0.6), 0.0, 0.0)
-	await _physics_frames(10)
 	await _frames(4)
+	await _physics_frames(4)
+	await _frames(3)
 	_log(GameState.current_area == "main_hall", "walking back out returns to the hall", GameState.current_area)
 
 	# =========================================================================
