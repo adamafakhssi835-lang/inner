@@ -52,39 +52,39 @@ E2E SHOT: res://ci_out/shots/07_reader_dictaphone.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
 E2E PASS: front door opens an observation note
+E2E PASS: observation note closes
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E PASS: observation note closes
 E2E PASS: TAB opens the journal
 E2E PASS: journal opens on Connections
+E2E SHOT: res://ci_out/shots/08_journal_connections.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E SHOT: res://ci_out/shots/08_journal_connections.png err=0
 E2E PASS: journal focus_evidence selects a record
 E2E PASS: new evidence defaults to unresolved
 E2E PASS: viewing an item files it on record
 E2E PASS: nothing is marked manipulated automatically
 E2E PASS: player can explicitly mark a record manipulated
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: Documents tab lists read documents
 E2E SHOT: res://ci_out/shots/09_journal_documents.png err=0
-E2E PASS: journal VIEW ORIGINAL opens the reader
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E PASS: journal VIEW ORIGINAL opens the reader
 E2E PASS: closing the document reader returns to the journal
 E2E PASS: Audio Records tab lists recordings
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E SHOT: res://ci_out/shots/10_journal_audio.png err=0
 E2E PASS: Contradictions tab starts empty
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: Photographs tab starts with no photographs
-E2E PASS: TAB closes the journal
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E PASS: TAB closes the journal
 E2E PASS: entering the hall sets the area
 E2E PASS: entrance visited flag set
 E2E SHOT: res://ci_out/shots/11_hall.png err=0
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E PASS: taking the print adds E003 to the gallery
 E2E PASS: 1974 print surfaces pending evidence E003
 E2E PASS: picked-up print shows its description note
