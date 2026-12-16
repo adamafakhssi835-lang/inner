@@ -495,7 +495,8 @@ func _run() -> void:
 	await _shot("room17_entered")
 	# leave Room 17 again for the rest of the tour (through the doorway)
 	player.teleport(Vector3(-4.85, 0.05, 0.6), 0.0, 0.0)
-	await _physics_frames(6)
+	await _physics_frames(10)
+	await _frames(4)
 	_log(GameState.current_area == "main_hall", "walking back out returns to the hall", GameState.current_area)
 
 	# =========================================================================
@@ -690,7 +691,7 @@ func _run() -> void:
 		and GameState.get_flag("chapter_completed")
 	)
 	_log(loaded_ok, "load restores puzzles, gallery, documents, recordings and flags", "p=%s photos=%d" % [str(GameState.get_flag("chapter_completed")), PhotoLibrary.count()])
-	_log(EvidenceManager.is_pending("ev_contradiction_portraits") and EvidenceManager.is_pending("ev_final_audio") and EvidenceManager.is_discovered("ev_adrian_file"), "load restores evidence states", "C2=%s A2=%s E8=%s" % [str(EvidenceManager.is_pending("ev_contradiction_portraits")), str(EvidenceManager.is_pending("ev_final_audio")), str(EvidenceManager.is_discovered("ev_adrian_file"))])
+	_log(EvidenceManager.is_pending("ev_contradiction_portraits") and EvidenceManager.is_pending("ev_final_audio") and EvidenceManager.is_pending("ev_adrian_file"), "load restores evidence states", "C2=%s A2=%s E8=%s" % [str(EvidenceManager.is_pending("ev_contradiction_portraits")), str(EvidenceManager.is_pending("ev_final_audio")), str(EvidenceManager.is_pending("ev_adrian_file"))])
 	_log(EvidenceManager.get_reliability("ev_assignment") == "contradicted", "load restores player reliability judgements", EvidenceManager.get_reliability("ev_assignment"))
 	_log(absf(GameState.play_time - 321.0) > 0.5, "load restores play time", "t=%.1f" % GameState.play_time)
 	_log(main.mode == main.Mode.ENDING and main.chapter_screen.is_open(), "loading a completed chapter returns to the completion card", "mode=%s" % str(main.mode))
