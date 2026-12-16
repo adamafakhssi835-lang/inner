@@ -448,7 +448,7 @@ func _interact_wall_door(wd: WallDoor) -> void:
 func _interact_chapter_end(ender: ChapterEndInteractable) -> void:
 	ender.refresh_from_state()
 	ender.interact(player)
-	if ender.ready:
+	if ender.is_ready:
 		_show_focus_note("The Last Frame", [ender.ready_text])
 		_finish_chapter()
 	else:
@@ -504,7 +504,7 @@ func _interact_readable(item: ReadableInteractable) -> void:
 			if item.hide_on_take:
 				item.take_down()
 			AudioManager.play("photo_reveal.wav", -4.0)
-			_show_focus_note(photo.name, [photo.description])
+			_show_focus_note(photo.photo_name, [photo.description])
 			_refresh_focus_after_change()
 		_:
 			pass
@@ -656,7 +656,7 @@ func _try_capture() -> void:
 	AudioManager.play("photo_reveal.wav", -6.0)
 	AudioManager.play("capture_cue.wav", -10.0)
 	_award_capture_evidence(point_id, rec)
-	_say("Exposure taken: %s" % rec.name, 2.6)
+	_say("Exposure taken: %s" % rec.photo_name, 2.6)
 
 
 func _award_capture_evidence(point_id: String, _rec: PhotoRecord) -> void:

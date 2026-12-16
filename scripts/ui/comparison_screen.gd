@@ -274,9 +274,9 @@ func _refresh_photo_labels() -> void:
 	if _right_image != null:
 		_right_image.texture = _texture_for(right)
 	if _left_name != null:
-		_left_name.text = left.name if left != null else "—"
+		_left_name.text = left.photo_name if left != null else "—"
 	if _right_name != null:
-		_right_name.text = right.name if right != null else "—"
+		_right_name.text = right.photo_name if right != null else "—"
 	if _left_caption != null:
 		_left_caption.text = _caption_for(left, true)
 	if _right_caption != null:
@@ -642,7 +642,7 @@ func _open_picker(slot: String) -> void:
 		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		row.add_child(thumb)
-		var b := UiTheme.text_button(rec.name + ("   · in this slot" if current else ""), 14, GameSettings.COL_ACCENT if current else GameSettings.COL_TEXT)
+		var b := UiTheme.text_button(rec.photo_name + ("   · in this slot" if current else ""), 14, GameSettings.COL_ACCENT if current else GameSettings.COL_TEXT)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_text = true
 		b.disabled = other

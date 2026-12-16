@@ -266,7 +266,7 @@ func _build_photographs() -> void:
 
 
 func _photo_row_title(rec: PhotoRecord) -> String:
-	var t := ("▸ " if rec.source == "capture" else "") + rec.name
+	var t := ("▸ " if rec.source == "capture" else "") + rec.photo_name
 	if rec.captured_time != "":
 		t += "  ·  " + rec.captured_time
 	return t
@@ -298,7 +298,7 @@ func _show_photo_detail(rec: PhotoRecord) -> void:
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.custom_minimum_size = Vector2(440, 330)
 	frame.add_child(tr)
-	v.add_child(UiTheme.title_label(rec.name, 21, GameSettings.COL_ACCENT))
+	v.add_child(UiTheme.title_label(rec.photo_name, 21, GameSettings.COL_ACCENT))
 	var loc := "Location: " + (rec.location if rec.location != "" else "—")
 	if rec.captured_time != "":
 		loc += "   ·   Taken at " + rec.captured_time
@@ -390,9 +390,9 @@ func _short_name(photo_id: String) -> String:
 	var rec := PhotoLibrary.get_photo(photo_id)
 	if rec == null:
 		return "?"
-	if rec.name.length() > 26:
-		return rec.name.substr(0, 24) + "…"
-	return rec.name
+	if rec.photo_name.length() > 26:
+		return rec.photo_name.substr(0, 24) + "…"
+	return rec.photo_name
 
 
 # =============================================================================

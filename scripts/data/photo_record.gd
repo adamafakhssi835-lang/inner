@@ -4,7 +4,7 @@ extends Resource
 ## an exposure the player captured from a capture point (see PhotoVariants).
 
 @export var id: String = ""
-@export var name: String = ""
+@export var photo_name: String = ""
 @export var description: String = ""
 @export var location: String = ""
 @export var evidence_id: String = ""
@@ -25,7 +25,7 @@ extends Resource
 static func from_dict(d: Dictionary) -> PhotoRecord:
 	var r := PhotoRecord.new()
 	r.id = str(d.get("id", ""))
-	r.name = str(d.get("name", ""))
+	r.photo_name = str(d.get("name", ""))
 	r.description = str(d.get("description", ""))
 	r.location = str(d.get("location", ""))
 	r.evidence_id = str(d.get("evidence_id", ""))
@@ -47,7 +47,7 @@ func resolve_image_path(_environment_changed: bool = false) -> String:
 
 func to_dict() -> Dictionary:
 	return {
-		"id": id, "name": name, "description": description, "location": location,
+		"id": id, "name": photo_name, "description": description, "location": location,
 		"evidence_id": evidence_id, "image_path": image_path,
 		"alternate_image_path": alternate_image_path, "source": source,
 		"capture_point_id": capture_point_id, "discovered": discovered,

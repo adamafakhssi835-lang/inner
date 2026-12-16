@@ -617,7 +617,7 @@ func _run() -> void:
 
 	# The plate camera refuses to close the file before the file + recording are examined
 	var plate := _find_interactable("PlateCameraInteractable") as ChapterEndInteractable
-	_log(plate != null and not plate.ready, "plate camera is not ready before file + recording", "")
+	_log(plate != null and not plate.is_ready, "plate camera is not ready before file + recording", "")
 	ok = await _use_interactable("PlateCameraInteractable", Vector3(-4.35, 0.05, -1.8))
 	_log(ok and main.mode == main.Mode.FOCUS_NOTE and not GameState.get_flag("chapter_completed"), "examining the plate camera early gives the not-ready note", "mode=%s" % str(main.mode))
 	await _dismiss_focus_note()
@@ -628,7 +628,7 @@ func _run() -> void:
 	_log(EvidenceManager.is_pending("ev_adrian_file") or EvidenceManager.is_discovered("ev_adrian_file"), "Adrian's file surfaces pending evidence E008", "")
 	await _dismiss_reader()
 	plate.refresh_from_state()
-	_log(not plate.ready, "plate camera still not ready before the final recording", "")
+	_log(not plate.is_ready, "plate camera still not ready before the final recording", "")
 
 	# A2 final spool recording
 	ok = await _use_interactable("SpoolRecorderPickup", Vector3(-5.35, 0.05, -2.30))
@@ -637,7 +637,7 @@ func _run() -> void:
 	_log(EvidenceManager.is_pending("ev_final_audio") or EvidenceManager.is_discovered("ev_final_audio"), "final recording surfaces pending evidence A2", "")
 	await _dismiss_reader()
 	plate.refresh_from_state()
-	_log(plate.ready, "plate camera is ready once file + recording are examined", "")
+	_log(plate.is_ready, "plate camera is ready once file + recording are examined", "")
 
 	# P2 Room 17 exposure — the camera has been turned
 	var cp_r17_req := PhotoVariants.get_required_position("cp_room17")

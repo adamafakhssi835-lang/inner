@@ -15,7 +15,8 @@ extends Interactable
 @export_multiline var ready_text: String = "The holder is empty now, and the last frame is in it. The file is complete."
 @export var sound_file: String = "shutter.wav"
 
-var ready: bool = false
+## True once both required records have been examined (safe to close the file).
+var is_ready: bool = false
 
 
 func _ready() -> void:
@@ -36,8 +37,8 @@ func refresh_from_state() -> void:
 
 
 func _refresh() -> void:
-	ready = is_ready_to_close()
-	if ready:
+	is_ready = is_ready_to_close()
+	if is_ready:
 		action_label = ready_action
 		prompt_text = ready_prompt
 	else:
@@ -46,15 +47,15 @@ func _refresh() -> void:
 
 
 func get_action_label() -> String:
-	return ready_action if ready else not_ready_action
+	return ready_action if is_ready else not_ready_action
 
 
 func get_prompt_text() -> String:
-	return ready_prompt if ready else not_ready_prompt
+	return ready_prompt if is_ready else not_ready_prompt
 
 
 func get_current_text() -> String:
-	return ready_text if ready else not_ready_text
+	return ready_text if is_ready else not_ready_text
 
 
 func _on_interact(_by: Node) -> void:

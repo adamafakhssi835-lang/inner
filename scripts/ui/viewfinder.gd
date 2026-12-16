@@ -16,7 +16,6 @@ var has_target: bool = false:
 
 var target_label: String = ""
 var hint_label: String = ""
-var hint: String = ""
 
 var _flash: float = 0.0
 var _t: float = 0.0
@@ -55,9 +54,8 @@ func set_target(label: String) -> void:
 
 
 func set_hint(text: String) -> void:
-	if hint == text:
+	if hint_label == text:
 		return
-	hint = text
 	hint_label = text
 	queue_redraw()
 
