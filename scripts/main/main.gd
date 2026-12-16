@@ -564,6 +564,9 @@ func _close_focus_note(_cancelled: bool) -> void:
 
 ## After any inspect/capture, point the player at a comparison that just became possible.
 func _announce_new_comparisons() -> void:
+	# The settings screen's "Interaction hints" toggle gates these nudges.
+	if not bool(settings.get("show_hints", true)):
+		return
 	if GameState.is_puzzle_solved("puzzle_missing_door") or _door_split_scheduled:
 		pass
 	elif GameState.is_puzzle_available(GameState.get_puzzle("puzzle_missing_door")):

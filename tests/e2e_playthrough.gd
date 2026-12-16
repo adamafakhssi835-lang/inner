@@ -436,6 +436,19 @@ func _run() -> void:
 	_log(main.viewfinder.target_label.findn("radiator") >= 0, "viewfinder names the subject from the correct position", main.viewfinder.target_label)
 	await _frames(3)
 	await _shot("viewfinder_target")
+	# The settings "Interaction hints" toggle gates the comparison nudge.
+	main.hud.toast_label.text = ""
+	main._announce_new_comparisons()
+	_log(main.hud.toast_label.text.findn("Compare them") >= 0, "comparison nudge shows while interaction hints are on", main.hud.toast_label.text)
+	var hints_off := main.settings.duplicate()
+	hints_off["show_hints"] = false
+	main._on_settings_changed(hints_off)
+	main.hud.toast_label.text = ""
+	main._announce_new_comparisons()
+	_log(main.hud.toast_label.text == "", "interaction hints setting silences the comparison nudge", main.hud.toast_label.text)
+	var hints_on := main.settings.duplicate()
+	hints_on["show_hints"] = true
+	main._on_settings_changed(hints_on)
 
 	# Re-capturing the same point must not duplicate the gallery entry or evidence.
 	var count_before := PhotoLibrary.count()
