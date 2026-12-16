@@ -108,6 +108,17 @@ func _find_node(id: String) -> Node:
 	return null
 
 
+func _find_button(root: Node, text: String) -> Button:
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is Button and (n as Button).text == text:
+			return n as Button
+		for c in n.get_children():
+			stack.append(c)
+	return null
+
+
 func _aim_point(target: Node3D) -> Vector3:
 	if target is Interactable:
 		for c in target.get_children():
@@ -342,6 +353,14 @@ func _run() -> void:
 	await _frames(2)
 	_log(main.journal.current_tab == Journal.TAB_DOCUMENTS and DocumentLibrary.get_discovered_documents().size() == 2, "Documents tab lists read documents", "n=%d" % DocumentLibrary.get_discovered_documents().size())
 	await _shot("journal_documents")
+	# VIEW ORIGINAL / LISTEN AGAIN opens the reader over the journal; closing the
+	# reader must return to the journal (not to gameplay).
+	main.journal.open_document_requested.emit("doc_assignment")
+	await _frames(3)
+	_log(main.mode == main.Mode.READER and main.reader.is_open(), "journal VIEW ORIGINAL opens the reader", "mode=%s" % str(main.mode))
+	main.reader.close()
+	await _frames(3)
+	_log(main.mode == main.Mode.JOURNAL and main.journal.is_open() and main.journal.current_tab == Journal.TAB_DOCUMENTS, "closing the document reader returns to the journal", "mode=%s tab=%s" % [str(main.mode), main.journal.current_tab])
 	main.journal._switch_tab(Journal.TAB_AUDIO)
 	await _frames(2)
 	_log(main.journal.current_tab == Journal.TAB_AUDIO and DocumentLibrary.get_discovered_recordings().size() == 1, "Audio Records tab lists recordings", "")
@@ -453,6 +472,10 @@ func _run() -> void:
 	await _frames(3)
 	_log(main.comparison._ruled_out.has("radiator") and not GameState.is_puzzle_solved("puzzle_missing_door"), "a wrong detail is ruled out and the puzzle stays open", "")
 	_log(not world.hidden_door.is_open, "the hidden door stays sealed after a wrong detail", "")
+	_log(main.comparison._verdict_title.text.findn("NOT PROVEN") >= 0 and main.comparison._verdict_body.text.findn("Nothing has changed there") >= 0, "a ruled-out detail leaves its verdict on screen", "title=%s body=%s" % [main.comparison._verdict_title.text, main.comparison._verdict_body.text])
+	main.comparison._inspect_choice("runner")
+	await _frames(2)
+	_log(main.comparison._verdict_title.text.findn("NOT PROVEN") >= 0 and main.comparison._verdict_body.text.findn("Nothing has changed there") >= 0, "inspecting another detail does not wipe a standing verdict", "title=%s body=%s" % [main.comparison._verdict_title.text, main.comparison._verdict_body.text])
 
 	# Correct detail: deduction confirmed -> wall splits open.
 	main.comparison._inspect_choice("door_ajars")
@@ -463,10 +486,27 @@ func _run() -> void:
 	_log(GameState.is_puzzle_solved("puzzle_missing_door"), "correct deduction solves the missing-door puzzle", "")
 	_log(EvidenceManager.is_pending("ev_deduction_door") or EvidenceManager.is_discovered("ev_deduction_door"), "deduction D1 is filed as evidence", "")
 	_log(main.comparison._verdict_title.text.findn("DEDUCTION CONFIRMED") >= 0, "comparison reports the confirmed deduction", main.comparison._verdict_title.text)
+	var solved_hint := main.comparison._root.find_child("AnalysisHint", true, false) as Label
+	_log(solved_hint != null and solved_hint.text.findn("Tick the details") < 0, "solved comparison no longer asks for details to be ticked", "" if solved_hint == null else solved_hint.text)
+	_log(main.comparison._confirm_button.disabled and main.comparison._confirm_button.text == "CONFIRMED", "solved comparison locks the confirm button", "%s disabled=%s" % [main.comparison._confirm_button.text, str(main.comparison._confirm_button.disabled)])
 	await _shot("compare_deduction")
 	main.comparison.close()
 	await _frames(4)
 	_log(main.mode == main.Mode.JOURNAL, "closing the comparison returns to the journal", "mode=%s" % str(main.mode))
+	# Reopen the same solved pair from the journal: it shows the filed state, and
+	# [E] reads the recorded deduction back.
+	main.journal._marked_left_id = "photo_hall_1974"
+	main.journal._marked_right_id = "photo_hall_exposure"
+	main.journal._on_compare_pressed()
+	await _frames(4)
+	_log(main.mode == main.Mode.COMPARE and main.comparison._confirm_button.disabled and main.comparison._confirm_button.text == "CONFIRMED", "reopening a solved comparison shows it as filed", "mode=%s" % str(main.mode))
+	var reopened_hint := main.comparison._root.find_child("AnalysisHint", true, false) as Label
+	_log(reopened_hint != null and reopened_hint.text.findn("Tick the details") < 0, "reopened solved comparison does not ask for ticks", "" if reopened_hint == null else reopened_hint.text)
+	await _press_action("interact")
+	await _frames(2)
+	_log(main.comparison._verdict_title.text.findn("DEDUCTION CONFIRMED") >= 0 and main.comparison._verdict_body.text.findn("papered over") >= 0, "[E] reads the filed deduction back", "title=%s" % main.comparison._verdict_title.text)
+	main.comparison.close()
+	await _frames(4)
 	main.journal.close()
 	await _frames(3)
 	_log(main.mode == main.Mode.PLAY, "closing the journal returns to gameplay", "mode=%s" % str(main.mode))
@@ -529,6 +569,7 @@ func _run() -> void:
 	_log(study_req_inside, "cp_photo_study viewing position lies inside the study", "req=%s" % str(cp_study_req))
 	captured = await _capture_at(Vector3(cp_study_req.x, 0.05, cp_study_req.y), Vector3(4.85, 1.05, -0.95))
 	_log(captured and PhotoLibrary.has_photo("photo_study_desk"), "P3 study exposure is added to the gallery", "count=%d" % PhotoLibrary.count())
+	_log(EvidenceManager.is_pending("ev_study_ready") or EvidenceManager.is_discovered("ev_study_ready"), "P3 study exposure surfaces its evidence", "pending=%s discovered=%s" % [str(EvidenceManager.is_pending("ev_study_ready")), str(EvidenceManager.is_discovered("ev_study_ready"))])
 	await _press_action("camera_lower")
 	await _frames(3)
 
@@ -582,6 +623,10 @@ func _run() -> void:
 	_log(EvidenceManager.get_reliability("ev_contradiction_portraits") == "unresolved" and EvidenceManager.get_reliability("ev_portrait_four") == "unresolved" and EvidenceManager.get_reliability("ev_portrait_three") == "unresolved", "neither portrait is marked false; the contradiction stays unresolved", "C2=%s E5=%s E6=%s" % [EvidenceManager.get_reliability("ev_contradiction_portraits"), EvidenceManager.get_reliability("ev_portrait_four"), EvidenceManager.get_reliability("ev_portrait_three")])
 	_log(main.comparison._verdict_body.text.findn("Which one, the pair does not say") >= 0, "verdict states the pair does not say which portrait is false", "")
 	await _shot("contrast_portraits")
+	await _press_action("interact")
+	await _frames(2)
+	_log(main.comparison._verdict_title.text.findn("CONTRADICTION RECORDED") >= 0 and main.comparison._verdict_title.text.findn("DEDUCTION CONFIRMED") < 0, "reading the filed contradiction back keeps its wording", main.comparison._verdict_title.text)
+	_log(main.comparison._verdict_body.text.findn("Which one, the pair does not say") >= 0, "reading the filed contradiction back keeps its verdict text", "")
 	main.comparison.close()
 	await _frames(4)
 	main.journal.close()
@@ -697,6 +742,20 @@ func _run() -> void:
 	_log(absf(GameState.play_time - 321.0) > 0.5, "load restores play time", "t=%.1f" % GameState.play_time)
 	_log(main.mode == main.Mode.ENDING and main.chapter_screen.is_open(), "loading a completed chapter returns to the completion card", "mode=%s" % str(main.mode))
 	_log(world.hidden_door.is_open, "load restores the open hidden door", "")
+	# Fresh-launch CONTINUE: wipe the in-memory state, boot the scene from the
+	# save file and check the world is rebuilt from the stored state.
+	GameState.start_new_session()
+	GameState.boot_mode = "load"
+	get_tree().reload_current_scene()
+	await _frames(10)
+	main = get_tree().current_scene
+	await _frames(6)
+	player = main.player
+	world = main.world
+	_log(main.mode == main.Mode.ENDING and main.chapter_screen.is_open() and GameState.get_flag("chapter_completed"), "CONTINUE from a fresh launch restores the completed chapter", "mode=%s" % str(main.mode))
+	_log(world.hidden_door != null and world.hidden_door.is_open, "the open hidden door is restored on a fresh launch", "")
+	var print_after := _find_interactable("Hall1974PrintPickup") as Node3D
+	_log(print_after != null and not print_after.is_visible_in_tree(), "a taken print stays off the table after a fresh launch", "" if print_after == null else "visible=%s" % str(print_after.is_visible_in_tree()))
 	# Pause menu + save from the pause path (restart a fresh chapter first so the
 	# pause menu is reachable in gameplay).
 	main.chapter_screen.close()
@@ -713,13 +772,45 @@ func _run() -> void:
 		await _frames(1)
 	_log(main.mode == main.Mode.PLAY, "a new chapter restarts cleanly after save-load", "mode=%s" % str(main.mode))
 	_log(not GameState.get_flag("chapter_completed") and PhotoLibrary.count() == 0 and EvidenceManager.pending_count() == 0, "restart clears chapter state", "")
+	# A save written inside the 1.7 s window between the missing-door deduction
+	# and the wall splitting must still split the wall when loaded.
+	var window_res := GameState.submit_choice("puzzle_missing_door", "door_ajars")
+	_log(bool(window_res.get("solved", false)) and GameState.is_puzzle_solved("puzzle_missing_door") and not GameState.get_flag("room17_open"), "deduction is solved before the door-split timer fires", "flag=%s" % str(GameState.get_flag("room17_open")))
+	var ok_window_save := GameState.save_game(player.get_save_transform(), {"hidden_door_open": false})
+	_log(ok_window_save and GameState.has_save(), "a save can be written inside the door-split window", "")
+	GameState.boot_mode = "load"
+	get_tree().reload_current_scene()
+	await _frames(10)
+	main = get_tree().current_scene
+	await _frames(6)
+	player = main.player
+	world = main.world
+	_log(main.mode == main.Mode.PLAY, "loading the window save returns to gameplay", "mode=%s" % str(main.mode))
+	var split_wait_start := Time.get_ticks_msec()
+	while not world.hidden_door.is_open and Time.get_ticks_msec() - split_wait_start < 8000:
+		await get_tree().process_frame
+	_log(GameState.get_flag("room17_open") and world.hidden_door.is_open, "loading a save from the door-split window still opens the wall", "waited=%dms" % (Time.get_ticks_msec() - split_wait_start))
+	GameState.delete_save()
+	await _frames(2)
 	main._open_pause()
 	await _frames(3)
 	_log(main.mode == main.Mode.PAUSE and main.pause_menu.is_open(), "ESC opens the pause menu", "mode=%s" % str(main.mode))
+	_log(get_tree().paused and main.can_process() and main.viewfinder.can_process() and main.hud.crosshair.can_process(), "pause keeps the HUD and viewfinder processing", "paused=%s vf=%s xh=%s" % [str(get_tree().paused), str(main.viewfinder.can_process()), str(main.hud.crosshair.can_process())])
+	var vf_t := float(main.viewfinder.get("_t"))
+	var xh_t := float(main.hud.crosshair.get("_t"))
+	main.hud.show_toast("HUD stays live while paused", 5.0)
+	await _frames(12)
+	_log(float(main.viewfinder.get("_t")) > vf_t and float(main.hud.crosshair.get("_t")) > xh_t, "viewfinder and crosshair keep ticking while paused", "vf=%.3f xh=%.3f" % [float(main.viewfinder.get("_t")), float(main.hud.crosshair.get("_t"))])
+	_log(main.hud.toast_panel.modulate.a > 0.05, "a HUD message animates while paused", "a=%.2f" % main.hud.toast_panel.modulate.a)
 	await _shot("pause")
+	var load_before := _find_button(main.pause_menu, "LOAD INVESTIGATION")
+	_log(load_before != null and load_before.disabled, "pause LOAD is disabled without a save", "" if load_before == null else "disabled=%s" % str(load_before.disabled))
 	main._on_pause_save()
-	await _frames(2)
+	await _frames(3)
 	_log(GameState.has_save(), "pause menu SAVE writes the save file", "")
+	var load_after := _find_button(main.pause_menu, "LOAD INVESTIGATION")
+	_log(load_after != null and not load_after.disabled, "pause LOAD becomes available right after saving", "" if load_after == null else "disabled=%s" % str(load_after.disabled))
+	_log(main.pause_menu._status != null and main.pause_menu._status.text.findn("Investigation saved") >= 0, "pause menu keeps its saved status line", "" if main.pause_menu._status == null else main.pause_menu._status.text)
 	main._on_pause_settings()
 	await _frames(3)
 	_log(main.mode == main.Mode.SETTINGS and main.settings_screen.is_open(), "settings open from the pause menu", "mode=%s" % str(main.mode))
