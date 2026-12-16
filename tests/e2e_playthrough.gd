@@ -440,13 +440,13 @@ func _run() -> void:
 	main.hud.toast_label.text = ""
 	main._announce_new_comparisons()
 	_log(main.hud.toast_label.text.findn("Compare them") >= 0, "comparison nudge shows while interaction hints are on", main.hud.toast_label.text)
-	var hints_off := main.settings.duplicate()
+	var hints_off: Dictionary = main.settings.duplicate()
 	hints_off["show_hints"] = false
 	main._on_settings_changed(hints_off)
 	main.hud.toast_label.text = ""
 	main._announce_new_comparisons()
 	_log(main.hud.toast_label.text == "", "interaction hints setting silences the comparison nudge", main.hud.toast_label.text)
-	var hints_on := main.settings.duplicate()
+	var hints_on: Dictionary = main.settings.duplicate()
 	hints_on["show_hints"] = true
 	main._on_settings_changed(hints_on)
 
