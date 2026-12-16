@@ -13,12 +13,12 @@ in CI.
 
 ## 1. Pipeline
 
-| Step | What it does | Result of the final run (`49906875984`) |
+| Step | What it does | Result of the final run (`49909003927`) |
 |---|---|---|
 | 1. Engine | `godot --version` | `4.3.stable.official.77dcf97d8` |
 | 2. Import | `godot --headless --path . --import` | no import errors |
 | 3. Parse check | `python3 tests/gd_parse_check.py` (gdtoolkit 4.3.4) | **41 files checked, 0 with parse errors** |
-| 4. End-to-end playthrough | `xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn` | **154 checks, 0 failed**, `e2e exit code: 0`, 27 screenshots |
+| 4. End-to-end playthrough | `xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn` | **156 checks, 0 failed**, `e2e exit code: 0`, 27 screenshots |
 | 5. Boot smoke | normal `main.tscn` start, 240 frames, script errors fail the run | `boot exit code: 0`, no script errors |
 
 The CI workflow then commits `ci_out/` (logs + 27 screenshots) back to the branch with
@@ -26,7 +26,7 @@ The CI workflow then commits `ci_out/` (logs + 27 screenshots) back to the branc
 
 ---
 
-## 2. End-to-end playthrough — what the 154 checks cover
+## 2. End-to-end playthrough — what the 156 checks cover
 
 `tests/e2e_playthrough.gd` is a scene-based test that instantiates the **real**
 `res://scenes/main/main.tscn` and drives it through the same public API the player uses:
@@ -39,7 +39,7 @@ failure. The complete PASS list is `docs/verification/e2e_results.txt`.
 
 | # | Group | Checks | Covered |
 |---|---|---|---|
-| 1 | Boot & settings | 8 | boots to title; five areas defined (`entrance, main_hall, photo_study, family_room, room17`); fresh boot has no evidence/photos; settings defaults; settings open from title; changes persist to `user://settings.cfg`; sensitivity applies to the player; closes back to title |
+| 1 | Boot & settings | 10 | boots to title; five areas defined (`entrance, main_hall, photo_study, family_room, room17`); fresh boot has no evidence/photos; settings defaults; settings open from title; changes persist to `user://settings.cfg`; sensitivity applies to the player; "Interaction hints" toggle gates the comparison nudge; closes back to title |
 | 2 | New game & movement | 9 | intro card → gameplay; player starts in entrance; documents/recordings load from `data/`; unread documents hidden until read; WASD moves; walls block; mouse look rotates |
 | 3 | Entrance evidence | 9 | E001 opens in reader and surfaces pending evidence; E002 blueprint; A1 dictaphone → audio transcript + audio record; front door → observation note; TAB opens/closes journal; journal opens on CONNECTIONS; `focus_evidence` selects a record |
 | 3b | Journal / comparison regressions | 8 | VIEW ORIGINAL opens the reader and closing it returns to the journal; a ruled-out detail keeps its verdict on screen and inspecting another detail does not wipe it; solved comparison hides the tick hint and locks CONFIRMED; reopening a solved pair shows it as filed and `[E]` reads the deduction back; `[E]` on the filed portrait contradiction keeps `CONTRADICTION RECORDED` |
