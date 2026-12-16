@@ -248,7 +248,7 @@ func _run() -> void:
 	await _frames(5)
 	_log(GameState.current_area == "entrance", "player starts in the entrance", GameState.current_area)
 	_log(DocumentLibrary.exists("doc_assignment") and DocumentLibrary.exists("doc_blueprint") and DocumentLibrary.exists("rec_contractor") and DocumentLibrary.exists("rec_expected"), "documents + recordings load from data/", "")
-	_log(not DocumentLibrary.is_discovered("doc_assignment") and "doc_assignment" in _doc_ids(DocumentLibrary.get_discovered("document")), "unread documents are hidden until read", "")
+	_log(not DocumentLibrary.is_discovered("doc_assignment") and not _doc_ids(DocumentLibrary.get_discovered("document")).has("doc_assignment"), "unread documents are hidden until read", "")
 	await _shot("entrance_spawn")
 
 	# Movement + collision in the entrance
@@ -555,7 +555,7 @@ func _run() -> void:
 	await _dismiss_reader()
 
 	# E006 right portrait (three figures)
-	ok = await _use_interactable("PortraitThreeInteractable", Vector3(-0.70, 0.05, -1.75))
+	ok = await _use_interactable("PortraitThreeInteractable", Vector3(-0.55, 0.05, -2.15))
 	_log(ok and PhotoLibrary.has_photo("photo_family_after") and EvidenceManager.is_pending("ev_portrait_three"), "right portrait adds its photograph + pending evidence E006", "mode=%s" % str(main.mode))
 	await _dismiss_focus_note()
 
@@ -673,10 +673,10 @@ func _run() -> void:
 	await _frames(2)
 	GameState.boot_mode = "title"
 	get_tree().paused = false
+	EvidenceManager.set_reliability("ev_assignment", "contradicted")
 	var ok_save := GameState.save_game(player.get_save_transform(), {"hidden_door_open": world.hidden_door.is_open})
 	_log(ok_save and GameState.has_save(), "save writes a file", str(ok_save))
 	GameState.play_time = 321.0
-	EvidenceManager.set_reliability("ev_assignment", "contradicted")
 	main._load_from_disk()
 	await _frames(6)
 	var loaded_ok := (
@@ -690,7 +690,7 @@ func _run() -> void:
 		and GameState.get_flag("chapter_completed")
 	)
 	_log(loaded_ok, "load restores puzzles, gallery, documents, recordings and flags", "p=%s photos=%d" % [str(GameState.get_flag("chapter_completed")), PhotoLibrary.count()])
-	_log(EvidenceManager.is_discovered("ev_contradiction_portraits") and EvidenceManager.is_pending("ev_final_audio"), "load restores evidence states", "")
+	_log(EvidenceManager.is_pending("ev_contradiction_portraits") and EvidenceManager.is_pending("ev_final_audio") and EvidenceManager.is_discovered("ev_adrian_file"), "load restores evidence states", "C2=%s A2=%s E8=%s" % [str(EvidenceManager.is_pending("ev_contradiction_portraits")), str(EvidenceManager.is_pending("ev_final_audio")), str(EvidenceManager.is_discovered("ev_adrian_file"))])
 	_log(EvidenceManager.get_reliability("ev_assignment") == "contradicted", "load restores player reliability judgements", EvidenceManager.get_reliability("ev_assignment"))
 	_log(absf(GameState.play_time - 321.0) > 0.5, "load restores play time", "t=%.1f" % GameState.play_time)
 	_log(main.mode == main.Mode.ENDING and main.chapter_screen.is_open(), "loading a completed chapter returns to the completion card", "mode=%s" % str(main.mode))

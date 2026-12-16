@@ -181,8 +181,10 @@ func _build_hidden_door(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	var wd := WallDoor.new()
 	wd.name = "HiddenDoorPanel"
 	wd.position = Vector3(cx, 1.10, Z0 + 0.10)
-	wd.pivot_path = NodePath("../HiddenDoor/Pivot")
-	wd.paper_flap_path = NodePath("../PaperFlap")
+	# The panel is a child of HiddenDoor; the pivot is its sibling and the
+	# papered skin lives on Area_Hall (two levels up from the panel).
+	wd.pivot_path = NodePath("../Pivot")
+	wd.paper_flap_path = NodePath("../../PaperFlap")
 	wd.open_angle_deg = 106.0
 	wd.open_duration = 1.9
 	door_root.add_child(wd)

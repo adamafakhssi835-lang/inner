@@ -56,7 +56,10 @@ func _on_interact(_by: Node) -> void:
 
 ## Breaks the paper seam and swings the door open into Room 17.
 func split_open() -> void:
-	if is_open or _busy or _pivot == null:
+	if is_open or _busy:
+		return
+	if _pivot == null:
+		push_error("WallDoor %s: pivot not found at %s" % [name, String(pivot_path)])
 		return
 	_busy = true
 	AudioManager.play("latch.wav", -3.0)
@@ -71,7 +74,11 @@ func split_open() -> void:
 
 ## Puts the door straight into its open state (restoring a save, loading).
 func open_instantly() -> void:
-	if is_open or _pivot == null:
+	if is_open:
+		return
+	if _pivot == null:
+		# Nothing to animate; still mark the doorway open so the world state matches.
+		_on_open_finished()
 		return
 	_pivot.rotation.y = deg_to_rad(open_angle_deg)
 	_busy = false
