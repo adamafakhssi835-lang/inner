@@ -1,94 +1,130 @@
-checks=90 failed=0
+checks=129 failed=0
 PASS | boots to title screen | mode=0
+PASS | five areas defined in order | ["entrance", "main_hall", "photo_study", "family_room", "room17"]
+PASS | fresh boot has no evidence or photographs | 
+PASS | settings load with defaults | ["mouse_sensitivity", "master_volume", "ambience_volume", "sfx_volume", "fullscreen", "show_hints"]
+PASS | settings open from title | mode=0
+PASS | settings persist to user://settings.cfg | { "mouse_sensitivity": 1.4, "master_volume": 0.55, "ambience_volume": 0.85, "sfx_volume": 0.9, "fullscreen": false, "show_hints": true }
+PASS | mouse sensitivity applies to player | sens=0.0031
+PASS | settings close back to title | mode=0
 PASS | new game shows intro card | mode=1
 PASS | intro closes into gameplay | mode=2
-PASS | WASD movement moves the player | moved=1.70
-PASS | walls / furniture block movement | z=-3.08
+PASS | player starts in the entrance | entrance
+PASS | documents + recordings load from data/ | 
+PASS | unread documents are hidden until read | 
+PASS | WASD moves the player | moved=1.31
+PASS | walls block the player | z=1.98
 PASS | mouse motion rotates the view | dyaw=-0.264
-PASS | crosshair targets the desk interactable | DeskInteractable:<Area3D#60599305841> (aim (-0.69, 0.44, -2.66))
-PASS | interaction prompt appears | 
-PASS | E opens the observation note | mode=3
-PASS | E closes the observation note | mode=2
-PASS | prompt hides with no target | 
-PASS | crosshair targets the study door | StudyDoor:<Area3D#59072579120>
-PASS | locked door explains itself | mode=3
-PASS | crosshair targets the pinned notice | NoticePickup:<Area3D#59122910771>
-PASS | reading a document opens the reader | mode=7
-PASS | reader closes back to gameplay | mode=2
-PASS | notice surfaces evidence as NEW | pending=true
-PASS | notice recorded in documents | 
-PASS | crosshair targets the archive print | ArchivePrintPickup:<Area3D#71722600670>
-PASS | archive print enters the gallery | 
-PASS | picking up a print shows its note | mode=3
-PASS | archive print surfaces evidence | 
-PASS | picked-up print leaves the desk | 
-PASS | crosshair targets the letter | LetterPickup:<Area3D#71873595623>
-PASS | letter opens in the reader | 
-PASS | crosshair targets the photo under the ledge | CorridorPhotoPickup:<Area3D#72494352650>
-PASS | corridor photo enters the gallery | 
-PASS | crosshair targets LedgerPickup | LedgerPickup:<Area3D#72058145010>
-PASS | LedgerPickup opens in the reader | mode=7
-PASS | crosshair targets SlipPickup | SlipPickup:<Area3D#72175585529>
-PASS | SlipPickup opens in the reader | mode=7
-PASS | crosshair targets the wire recorder | RecorderPickup:<Area3D#72225917180>
-PASS | recording opens as a transcript | mode=7
-PASS | F enters photography mode with viewfinder | mode=4
-PASS | study corner is in the viewfinder | cp_study
-PASS | capture stores the study exposure | 
-PASS | contradiction surfaces after the capture | 
-PASS | viewfinder frames cp_portrait | cp_portrait
-PASS | capture stores photo_portrait_4 | 
-PASS | viewfinder frames cp_clock | cp_clock
-PASS | capture stores photo_clock | 
-PASS | viewfinder frames cp_window | cp_window
-PASS | capture stores photo_window | 
-PASS | gallery holds six photographs (2 prints + 4 exposures) | count=6
-PASS | F lowers the camera back to exploration | mode=2
+PASS | E001 assignment opens in the reader | mode=7
+PASS | reading the assignment surfaces pending evidence E001 | pending=true
+PASS | reader closes into gameplay | mode=2
+PASS | E002 blueprint opens in the reader | mode=7
+PASS | blueprint surfaces pending evidence E002 | 
+PASS | A1 dictaphone opens the audio transcript | mode=7
+PASS | A1 is recorded as an audio record | n=1
+PASS | A1 surfaces pending evidence | 
+PASS | front door opens an observation note | mode=3
+PASS | observation note closes | mode=2
 PASS | TAB opens the journal | mode=5
-PASS | journal lists photographs | 
-PASS | journal lists four documents and the recording | docs=4 recs=1
-PASS | evidence items can be opened and filed | before=7
-PASS | evidence registry holds the discovered evidence | n=9
-PASS | journal closes back to gameplay | mode=2
-PASS | chair comparison becomes available once both photos exist | 
-PASS | journal opens the comparison screen for a marked pair | mode=6
-PASS | comparison resolves the chair case file | 
-PASS | confirm is locked before enough details are ticked | 
-PASS | puzzle asks for two ticked details at the start | 2
-PASS | one ticked detail is not enough to confirm | 
-PASS | confirm unlocks after ticking the required details | 
-PASS | wrong details are ruled out and the puzzle stays open | 
-PASS | a mixed set is rejected and the wrong detail is ruled out | 
-PASS | portrait ruled out; one detail left in play | 
-PASS | threshold shrinks to the details still in play | 1
-PASS | correct deduction solves the chair puzzle | 
-PASS | deduction evidence is filed | 
-PASS | comparison stays open after confirming | mode=6
-PASS | solved deduction can be read back in the comparison screen | title=DEDUCTION CONFIRMED — THE CHAIR'S ORIENTATION
-PASS | environmental change triggers after the deduction | waited=0.4s
-PASS | door unlocks with the environmental change | 
-PASS | framed portrait texture actually swapped to three figures | res://assets/photographs/photo_family_after.jpg
-PASS | comparison returns to the journal | mode=5
-PASS | returns to gameplay after the journal | mode=2
-PASS | changed portrait is targetable | FramedPortrait:<Area3D#70548195508>
-PASS | changed portrait describes the change | mode=3
-PASS | changed portrait surfaces evidence | 
-PASS | re-shooting the portrait updates the exposure | 
-PASS | portrait comparison becomes available after the change | 
-PASS | portrait comparison resolves its case file | 
-PASS | portrait puzzle needs one detail | 1
-PASS | portrait confirm unlocks after one tick | disabled=false accepted=["housekeeper"] verdict=Where to look: Count the people in each picture.
-Keep both exposures in view before you tick this detail.
-
-Ticked in your notes. Untick it if you change your mind.
-PASS | portrait puzzle can be solved too | solved=true pending=true verdict=The woman in the grey uniform who stood by the doorway is gone. Three figures remain where there were four.
-PASS | portrait comparison closes to gameplay | mode=2
-PASS | unlocked door is targetable | StudyDoor:<Area3D#59072579120>
-PASS | E opens the unlocked door | waited=1156ms
-PASS | walking through the open door reaches the ending | mode=9 frames=60 pos=(0.001487, 0.000827, 4.458328)
-PASS | game completion flag set | 
+PASS | journal opens on Connections | connections
+PASS | journal focus_evidence selects a record | ev_assignment
+PASS | new evidence defaults to unresolved | unresolved
+PASS | viewing an item files it on record | 
+PASS | nothing is marked manipulated automatically | 
+PASS | player can explicitly mark a record manipulated | manipulated
+PASS | Documents tab lists read documents | n=2
+PASS | Audio Records tab lists recordings | 
+PASS | Contradictions tab starts empty | 
+PASS | Photographs tab starts with no photographs | 
+PASS | TAB closes the journal | mode=2
+PASS | entering the hall sets the area | main_hall
+PASS | entrance visited flag set | 
+PASS | taking the print adds E003 to the gallery | mode=3
+PASS | 1974 print surfaces pending evidence E003 | 
+PASS | picked-up print shows its description note | mode=3
+PASS | taken print is removed from the table | 
+PASS | hidden door panel exists in the hall | 
+PASS | the hall wall opens the markings observation | mode=3
+PASS | wall inspection surfaces pending evidence O1 | 
+PASS | markings note closes | mode=2
+PASS | hidden door stays sealed before the deduction | 
+PASS | F raises the camera | mode=4
+PASS | viewfinder ray hits the hall capture point | focus=cp_hall
+PASS | wrong viewing position shows the reposition hint | REPOSITION — Step back toward the entrance and frame the wall as the 1974 print did.
+PASS | capturing from the wrong position is refused | 
+PASS | capture input sent for cp_hall from the required position | 
+PASS | E004 exposure is added to the gallery | count=2
+PASS | E004 evidence is registered | pending=true discovered=false
+PASS | C1 door contradiction is surfaced | 
+PASS | viewfinder names the subject from the correct position | the hall wall, left of the radiator
+PASS | re-shooting a point does not duplicate the exposure | count=2
+PASS | RMB lowers the camera | mode=2
+PASS | comparison opens from the journal pair | mode=6
+PASS | comparison resolves the missing-door case file | 
+PASS | missing-door puzzle declares the locked-right hint | You have no exposure of the hall yet. Stand back by the entrance, raise the camera [F] and photograph the hall wall.
+PASS | a wrong detail is ruled out and the puzzle stays open | 
+PASS | the hidden door stays sealed after a wrong detail | 
+PASS | correct deduction solves the missing-door puzzle | 
+PASS | deduction D1 is filed as evidence | 
+PASS | comparison reports the confirmed deduction | DEDUCTION CONFIRMED
+PASS | closing the comparison returns to the journal | mode=5
+PASS | closing the journal returns to gameplay | mode=2
+PASS | room17_open flag is set by the deduction | 
+PASS | the hidden door splits open | waited=3106ms
+PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -1.023889)
+PASS | walking back out returns to the hall | main_hall
+PASS | entering the study sets the area | photo_study
+PASS | N1 operating card is read | mode=7
+PASS | operating card surfaces pending evidence N1 | 
+PASS | N2 photography note is read | mode=7
+PASS | photography note surfaces pending evidence N2 | 
+PASS | cp_photo_study viewing position lies inside the study | req=(4.95, 0.25)
+PASS | P3 study exposure is added to the gallery | count=3
+PASS | entering the family room sets the area | family_room
+PASS | E005 left portrait opens an observation note | mode=3
+PASS | left portrait adds its photograph + pending evidence E005 | 
+PASS | examining the portrait reveals the note behind the frame | 
+PASS | E007 note behind the portrait is read | mode=7 doc=true
+PASS | note surfaces pending evidence E007 | 
+PASS | right portrait adds its photograph + pending evidence E006 | mode=3
+PASS | portrait pair resolves the portraits case file | 
+PASS | portraits comparison records the disagreement | 
+PASS | comparison reports 'contradiction recorded', not a solved crime | CONTRADICTION RECORDED
+PASS | C2 contradiction is surfaced | 
+PASS | neither portrait is marked false; the contradiction stays unresolved | C2=unresolved E5=unresolved E6=unresolved
+PASS | verdict states the pair does not say which portrait is false | 
+PASS | Contradictions tab lists both recorded contradictions | ["ev_contradiction_door", "ev_contradiction_portraits"]
+PASS | re-entering Room 17 is possible | room17
+PASS | archive box opens an observation note + pending evidence O2 | mode=3
+PASS | P1 1974 studio print joins the gallery | mode=3
+PASS | plate camera is not ready before file + recording | 
+PASS | examining the plate camera early gives the not-ready note | mode=3
+PASS | E008 Adrian's file is read | mode=7
+PASS | Adrian's file surfaces pending evidence E008 | 
+PASS | plate camera still not ready before the final recording | 
+PASS | A2 final recording is played | mode=7
+PASS | both audio records are kept in the journal | n=2
+PASS | final recording surfaces pending evidence A2 | 
+PASS | plate camera is ready once file + recording are examined | 
+PASS | cp_room17 is unlocked once Room 17 is open | 
+PASS | P2 Room 17 exposure is added after the room opens | count=7
+PASS | C3 camera-turned contradiction is surfaced | 
+PASS | taking the last frame shows the closing note | mode=3
+PASS | chapter completion flag is set | 
+PASS | chapter-complete screen is shown | mode=10
+PASS | both comparison puzzles are on record | solved=2
+PASS | play time is tracked | t=24.6
 PASS | save writes a file | true
-PASS | load restores puzzles and gallery | 
-PASS | load restores evidence and documents | deduction=pending doc=true
-PASS | load restores play time | t=21.9
-PASS | load returns to gameplay | mode=2
+PASS | load restores puzzles, gallery, documents, recordings and flags | p=true photos=7
+PASS | load restores evidence states | C2=true A2=true E8=true
+PASS | load restores player reliability judgements | contradicted
+PASS | load restores play time | t=24.6
+PASS | loading a completed chapter returns to the completion card | mode=10
+PASS | load restores the open hidden door | 
+PASS | a new chapter restarts cleanly after save-load | mode=2
+PASS | restart clears chapter state | 
+PASS | ESC opens the pause menu | mode=8
+PASS | pause menu SAVE writes the save file | 
+PASS | settings open from the pause menu | mode=9
+PASS | closing settings returns to the pause menu | mode=8
+PASS | pause menu resumes the game | mode=2
