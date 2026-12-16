@@ -1,24 +1,2 @@
 Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: Member "ready" redefined (original in native class 'Area3D')
-          at: GDScript::reload (res://scripts/interaction/chapter_end_interactable.gd:18)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/house_world.gd:-1)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/areas/entrance_builder.gd:-1)
-ERROR: Failed to load script "res://scripts/environment/areas/entrance_builder.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Parse Error: Member "ready" redefined (original in native class 'Area3D')
-          at: GDScript::reload (res://scripts/interaction/chapter_end_interactable.gd:18)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/areas/room17_builder.gd:-1)
-ERROR: Failed to load script "res://scripts/environment/areas/room17_builder.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Parse Error: Could not resolve external class member "ready".
-          at: GDScript::reload (res://scripts/main/main.gd:451)
-ERROR: Failed to load script "res://scripts/main/main.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Parse Error: Could not resolve external class member "ready".
-          at: GDScript::reload (res://tests/e2e_playthrough.gd:620)
-ERROR: Failed to load script "res://tests/e2e_playthrough.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
