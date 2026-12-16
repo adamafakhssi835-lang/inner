@@ -50,19 +50,19 @@ E2E PASS: A1 is recorded as an audio record
 E2E PASS: A1 surfaces pending evidence
 E2E SHOT: res://ci_out/shots/07_reader_dictaphone.png err=0
 E2E PASS: front door opens an observation note
-E2E PASS: observation note closes
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E PASS: observation note closes
 E2E PASS: TAB opens the journal
 E2E PASS: journal opens on Connections
 E2E SHOT: res://ci_out/shots/08_journal_connections.png err=0
 E2E PASS: journal focus_evidence selects a record
 E2E PASS: new evidence defaults to unresolved
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E PASS: viewing an item files it on record
 E2E PASS: nothing is marked manipulated automatically
 E2E PASS: player can explicitly mark a record manipulated
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: Documents tab lists read documents
 E2E SHOT: res://ci_out/shots/09_journal_documents.png err=0
 E2E PASS: Audio Records tab lists recordings
@@ -88,15 +88,15 @@ WARNING: Target object freed before starting, aborting Tweener.
 E2E PASS: the hall wall opens the markings observation
 E2E PASS: wall inspection surfaces pending evidence O1
 E2E SHOT: res://ci_out/shots/13_wall_markings.png err=0
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E PASS: markings note closes
 E2E PASS: hidden door stays sealed before the deduction
+E2E PASS: F raises the camera
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E PASS: F raises the camera
 E2E PASS: viewfinder ray hits the hall capture point
 E2E PASS: wrong viewing position shows the reposition hint
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: capturing from the wrong position is refused
 E2E SHOT: res://ci_out/shots/14_viewfinder_reposition.png err=0
 E2E PASS: capture input sent for cp_hall from the required position
@@ -175,9 +175,9 @@ WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
 E2E PASS: taking the last frame shows the closing note
 E2E PASS: chapter completion flag is set
+E2E PASS: chapter-complete screen is shown
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E PASS: chapter-complete screen is shown
 E2E SHOT: res://ci_out/shots/26_chapter_complete.png err=0
 E2E PASS: both comparison puzzles are on record
 E2E PASS: play time is tracked
@@ -185,7 +185,7 @@ E2E PASS: save writes a file
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
 E2E PASS: load restores puzzles, gallery, documents, recordings and flags
-E2E FAIL: load restores evidence states :: C2=true A2=true E8=false
+E2E PASS: load restores evidence states
 E2E PASS: load restores player reliability judgements
 E2E PASS: load restores play time
 E2E PASS: loading a completed chapter returns to the completion card
@@ -198,7 +198,7 @@ E2E PASS: pause menu SAVE writes the save file
 E2E PASS: settings open from the pause menu
 E2E PASS: closing settings returns to the pause menu
 E2E PASS: pause menu resumes the game
-E2E SUMMARY: 129 checks, 2 failed
+E2E SUMMARY: 129 checks, 1 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 2 resources still in use at exit (run with --verbose for details).
