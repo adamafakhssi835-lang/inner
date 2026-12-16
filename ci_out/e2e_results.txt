@@ -1,4 +1,4 @@
-checks=130 failed=8
+checks=129 failed=2
 PASS | boots to title screen | mode=0
 PASS | five areas defined in order | ["entrance", "main_hall", "photo_study", "family_room", "room17"]
 PASS | fresh boot has no evidence or photographs | 
@@ -11,7 +11,7 @@ PASS | new game shows intro card | mode=1
 PASS | intro closes into gameplay | mode=2
 PASS | player starts in the entrance | entrance
 PASS | documents + recordings load from data/ | 
-FAIL | unread documents are hidden until read | 
+PASS | unread documents are hidden until read | 
 PASS | WASD moves the player | moved=1.31
 PASS | walls block the player | z=1.98
 PASS | mouse motion rotates the view | dyaw=-0.264
@@ -70,9 +70,9 @@ PASS | comparison reports the confirmed deduction | DEDUCTION CONFIRMED
 PASS | closing the comparison returns to the journal | mode=5
 PASS | closing the journal returns to gameplay | mode=2
 PASS | room17_open flag is set by the deduction | 
-FAIL | the hidden door splits open | waited=8051ms
-FAIL | the player can walk through the hidden door into Room 17 | area=main_hall pos=(-4.85, 0.000054, -0.508943)
-PASS | walking back out returns to the hall | main_hall
+PASS | the hidden door splits open | waited=3246ms
+PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -0.623889)
+FAIL | walking back out returns to the hall | room17
 PASS | entering the study sets the area | photo_study
 PASS | N1 operating card is read | mode=7
 PASS | operating card surfaces pending evidence N1 | 
@@ -86,8 +86,7 @@ PASS | left portrait adds its photograph + pending evidence E005 |
 PASS | examining the portrait reveals the note behind the frame | 
 PASS | E007 note behind the portrait is read | mode=7 doc=true
 PASS | note surfaces pending evidence E007 | 
-FAIL | interactable focused: PortraitThreeInteractable | focus=<null> aim=(-0.12, 1.62, -4.23) stand=(-0.7, 0.05, -1.75)
-FAIL | right portrait adds its photograph + pending evidence E006 | mode=2
+PASS | right portrait adds its photograph + pending evidence E006 | mode=3
 PASS | portrait pair resolves the portraits case file | 
 PASS | portraits comparison records the disagreement | 
 PASS | comparison reports 'contradiction recorded', not a solved crime | CONTRADICTION RECORDED
@@ -108,20 +107,20 @@ PASS | both audio records are kept in the journal | n=2
 PASS | final recording surfaces pending evidence A2 | 
 PASS | plate camera is ready once file + recording are examined | 
 PASS | cp_room17 is unlocked once Room 17 is open | 
-PASS | P2 Room 17 exposure is added after the room opens | count=6
+PASS | P2 Room 17 exposure is added after the room opens | count=7
 PASS | C3 camera-turned contradiction is surfaced | 
 PASS | taking the last frame shows the closing note | mode=3
 PASS | chapter completion flag is set | 
 PASS | chapter-complete screen is shown | mode=10
 PASS | both comparison puzzles are on record | solved=2
-PASS | play time is tracked | t=34.0
+PASS | play time is tracked | t=20.5
 PASS | save writes a file | true
-PASS | load restores puzzles, gallery, documents, recordings and flags | p=true photos=6
-FAIL | load restores evidence states | 
-FAIL | load restores player reliability judgements | unresolved
-PASS | load restores play time | t=34.0
+PASS | load restores puzzles, gallery, documents, recordings and flags | p=true photos=7
+FAIL | load restores evidence states | C2=true A2=true E8=false
+PASS | load restores player reliability judgements | contradicted
+PASS | load restores play time | t=20.5
 PASS | loading a completed chapter returns to the completion card | mode=10
-FAIL | load restores the open hidden door | 
+PASS | load restores the open hidden door | 
 PASS | a new chapter restarts cleanly after save-load | mode=2
 PASS | restart clears chapter state | 
 PASS | ESC opens the pause menu | mode=8

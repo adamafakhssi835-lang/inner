@@ -33,7 +33,7 @@ E2E SHOT: res://ci_out/shots/03_intro.png err=0
 E2E PASS: intro closes into gameplay
 E2E PASS: player starts in the entrance
 E2E PASS: documents + recordings load from data/
-E2E FAIL: unread documents are hidden until read :: 
+E2E PASS: unread documents are hidden until read
 E2E SHOT: res://ci_out/shots/04_entrance_spawn.png err=0
 E2E PASS: WASD moves the player
 E2E PASS: walls block the player
@@ -49,14 +49,12 @@ E2E PASS: A1 dictaphone opens the audio transcript
 E2E PASS: A1 is recorded as an audio record
 E2E PASS: A1 surfaces pending evidence
 E2E SHOT: res://ci_out/shots/07_reader_dictaphone.png err=0
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: front door opens an observation note
 E2E PASS: observation note closes
-E2E PASS: TAB opens the journal
-E2E PASS: journal opens on Connections
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E PASS: TAB opens the journal
+E2E PASS: journal opens on Connections
 E2E SHOT: res://ci_out/shots/08_journal_connections.png err=0
 E2E PASS: journal focus_evidence selects a record
 E2E PASS: new evidence defaults to unresolved
@@ -76,15 +74,13 @@ WARNING: Target object freed before starting, aborting Tweener.
 E2E PASS: TAB closes the journal
 E2E PASS: entering the hall sets the area
 E2E PASS: entrance visited flag set
+E2E SHOT: res://ci_out/shots/11_hall.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E SHOT: res://ci_out/shots/11_hall.png err=0
 E2E PASS: taking the print adds E003 to the gallery
 E2E PASS: 1974 print surfaces pending evidence E003
 E2E PASS: picked-up print shows its description note
 E2E SHOT: res://ci_out/shots/12_photo_1974.png err=0
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: taken print is removed from the table
 E2E PASS: hidden door panel exists in the hall
 WARNING: Target object freed before starting, aborting Tweener.
@@ -94,9 +90,13 @@ E2E PASS: wall inspection surfaces pending evidence O1
 E2E SHOT: res://ci_out/shots/13_wall_markings.png err=0
 E2E PASS: markings note closes
 E2E PASS: hidden door stays sealed before the deduction
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E PASS: F raises the camera
 E2E PASS: viewfinder ray hits the hall capture point
 E2E PASS: wrong viewing position shows the reposition hint
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E PASS: capturing from the wrong position is refused
 E2E SHOT: res://ci_out/shots/14_viewfinder_reposition.png err=0
 E2E PASS: capture input sent for cp_hall from the required position
@@ -120,11 +120,11 @@ E2E SHOT: res://ci_out/shots/17_compare_deduction.png err=0
 E2E PASS: closing the comparison returns to the journal
 E2E PASS: closing the journal returns to gameplay
 E2E PASS: room17_open flag is set by the deduction
-E2E FAIL: the hidden door splits open :: waited=8051ms
+E2E PASS: the hidden door splits open
 E2E SHOT: res://ci_out/shots/18_hidden_door_open.png err=0
-E2E FAIL: the player can walk through the hidden door into Room 17 :: area=main_hall pos=(-4.85, 0.000054, -0.508943)
+E2E PASS: the player can walk through the hidden door into Room 17
 E2E SHOT: res://ci_out/shots/19_room17_entered.png err=0
-E2E PASS: walking back out returns to the hall
+E2E FAIL: walking back out returns to the hall :: room17
 E2E PASS: entering the study sets the area
 E2E SHOT: res://ci_out/shots/20_study.png err=0
 E2E PASS: N1 operating card is read
@@ -141,8 +141,7 @@ E2E PASS: examining the portrait reveals the note behind the frame
 E2E SHOT: res://ci_out/shots/22_portrait_four.png err=0
 E2E PASS: E007 note behind the portrait is read
 E2E PASS: note surfaces pending evidence E007
-E2E FAIL: interactable focused: PortraitThreeInteractable :: focus=<null> aim=(-0.12, 1.62, -4.23) stand=(-0.7, 0.05, -1.75)
-E2E FAIL: right portrait adds its photograph + pending evidence E006 :: mode=2
+E2E PASS: right portrait adds its photograph + pending evidence E006
 E2E PASS: portrait pair resolves the portraits case file
 E2E PASS: portraits comparison records the disagreement
 E2E PASS: comparison reports 'contradiction recorded', not a solved crime
@@ -164,16 +163,14 @@ E2E PASS: plate camera still not ready before the final recording
 E2E PASS: A2 final recording is played
 E2E PASS: both audio records are kept in the journal
 E2E PASS: final recording surfaces pending evidence A2
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: plate camera is ready once file + recording are examined
 E2E PASS: cp_room17 is unlocked once Room 17 is open
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E PASS: P2 Room 17 exposure is added after the room opens
-E2E PASS: C3 camera-turned contradiction is surfaced
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E PASS: P2 Room 17 exposure is added after the room opens
+E2E PASS: C3 camera-turned contradiction is surfaced
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
 E2E PASS: taking the last frame shows the closing note
@@ -184,15 +181,15 @@ E2E PASS: chapter-complete screen is shown
 E2E SHOT: res://ci_out/shots/26_chapter_complete.png err=0
 E2E PASS: both comparison puzzles are on record
 E2E PASS: play time is tracked
+E2E PASS: save writes a file
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E PASS: save writes a file
 E2E PASS: load restores puzzles, gallery, documents, recordings and flags
-E2E FAIL: load restores evidence states :: 
-E2E FAIL: load restores player reliability judgements :: unresolved
+E2E FAIL: load restores evidence states :: C2=true A2=true E8=false
+E2E PASS: load restores player reliability judgements
 E2E PASS: load restores play time
 E2E PASS: loading a completed chapter returns to the completion card
-E2E FAIL: load restores the open hidden door :: 
+E2E PASS: load restores the open hidden door
 E2E PASS: a new chapter restarts cleanly after save-load
 E2E PASS: restart clears chapter state
 E2E PASS: ESC opens the pause menu
@@ -201,4 +198,8 @@ E2E PASS: pause menu SAVE writes the save file
 E2E PASS: settings open from the pause menu
 E2E PASS: closing settings returns to the pause menu
 E2E PASS: pause menu resumes the game
-E2E SUMMARY: 130 checks, 8 failed
+E2E SUMMARY: 129 checks, 2 failed
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:604)
