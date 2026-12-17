@@ -27,6 +27,16 @@ var _puzzle: PuzzleDefinition = null
 
 var _left_image: TextureRect
 var _right_image: TextureRect
+# Shared view (Phase 2.5.6): both prints zoom and pan together, and both are
+# fitted with the SAME scale factor, so a difference the player sees is a
+# difference in the photographs and not in their presentation.
+var _left_mount: Control = null
+var _right_mount: Control = null
+var _zoom_step: int = 0
+var _pan: Vector2 = Vector2.ZERO
+var _dragging: bool = false
+var _drag_from: Vector2 = Vector2.ZERO
+var _zoom_label: Label = null
 var _left_name: Label
 var _right_name: Label
 var _left_caption: Label
@@ -68,6 +78,21 @@ func is_open() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _open:
 		return
+	# Keyboard access to the shared view: same zoom on both prints, no mouse.
+	if event is InputEventKey and event.pressed and not event.echo:
+		match (event as InputEventKey).keycode:
+			KEY_EQUAL, KEY_KP_ADD:
+				get_viewport().set_input_as_handled()
+				zoom_by(1)
+				return
+			KEY_MINUS, KEY_KP_SUBTRACT:
+				get_viewport().set_input_as_handled()
+				zoom_by(-1)
+				return
+			KEY_R:
+				get_viewport().set_input_as_handled()
+				reset_view()
+				return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("journal"):
 		get_viewport().set_input_as_handled()
 		if _picker_open:
@@ -236,11 +261,16 @@ func _build_photo_column(slot: String, is_left: bool) -> Control:
 	frame.add_theme_stylebox_override("panel", GameSettings.make_panel_style(Color(0.025, 0.025, 0.03, 1.0), GameSettings.COL_BORDER, 1, 5))
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(frame)
+	var mount := Control.new()
+	mount.clip_contents = true
+	mount.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mount.mouse_filter = Control.MOUSE_FILTER_STOP
+	frame.add_child(mount)
 	var tr := TextureRect.new()
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(tr)
+	mount.add_child(tr)
 	var name_lbl := UiTheme.body_label("", 15, GameSettings.COL_TEXT)
 	name_lbl.clip_text = true
 	col.add_child(name_lbl)
@@ -249,10 +279,12 @@ func _build_photo_column(slot: String, is_left: bool) -> Control:
 	cap.custom_minimum_size = Vector2(0, 36)
 	col.add_child(cap)
 	if is_left:
+		_left_mount = mount
 		_left_image = tr
 		_left_name = name_lbl
 		_left_caption = cap
 	else:
+		_right_mount = mount
 		_right_image = tr
 		_right_name = name_lbl
 		_right_caption = cap
@@ -304,6 +336,111 @@ func _caption_for(rec: PhotoRecord, is_left: bool) -> String:
 		if not in_puzzle:
 			lines.append("Not the photograph this case file calls for.")
 	return "  ·  ".join(lines)
+
+
+const VIEW_ZOOMS := [1.0, 1.5, 2.2, 3.0]
+
+
+func zoom() -> float:
+	return float(VIEW_ZOOMS[clampi(_zoom_step, 0, VIEW_ZOOMS.size() - 1)])
+
+
+func zoom_by(direction: int) -> void:
+	var before := _zoom_step
+	_zoom_step = clampi(_zoom_step + direction, 0, VIEW_ZOOMS.size() - 1)
+	if _zoom_step != before:
+		AudioManager.play("ui_click.wav", -14.0)
+	if _zoom_step == 0:
+		_pan = Vector2.ZERO
+	_apply_view()
+
+
+func reset_view() -> void:
+	_zoom_step = 0
+	_pan = Vector2.ZERO
+	AudioManager.play("ui_click.wav", -14.0)
+	_apply_view()
+
+
+func pan_by(delta: Vector2) -> void:
+	_pan += delta
+	_apply_view()
+
+
+## One fit factor for both prints: the smaller of the two fits, so neither
+## photograph is shown at a scale the other cannot match.
+func _shared_fit() -> float:
+	var fits: Array = []
+	for pair in [[_left_mount, _left_image], [_right_mount, _right_image]]:
+		var mount: Control = pair[0]
+		var img: TextureRect = pair[1]
+		if mount == null or img == null or img.texture == null:
+			continue
+		var avail := mount.size
+		if avail.x <= 1.0 or avail.y <= 1.0:
+			continue
+		var ts := Vector2(img.texture.get_width(), img.texture.get_height())
+		if ts.x <= 0.0 or ts.y <= 0.0:
+			continue
+		fits.append(minf(avail.x / ts.x, avail.y / ts.y))
+	if fits.is_empty():
+		return 1.0
+	var best: float = float(fits[0])
+	for f in fits:
+		best = minf(best, float(f))
+	return best
+
+
+func _apply_view() -> void:
+	var fit := _shared_fit()
+	var limit := Vector2.ZERO
+	for pair in [[_left_mount, _left_image], [_right_mount, _right_image]]:
+		var mount: Control = pair[0]
+		var img: TextureRect = pair[1]
+		if mount == null or img == null or img.texture == null:
+			continue
+		var ts := Vector2(img.texture.get_width(), img.texture.get_height())
+		var shown := ts * fit * zoom()
+		# Clamp the shared pan to the tighter of the two overscans, so neither
+		# print is ever dragged past its own edge.
+		var over := (shown - mount.size) * 0.5
+		if limit == Vector2.ZERO:
+			limit = over
+		else:
+			limit = Vector2(minf(limit.x, over.x), minf(limit.y, over.y))
+	for pair in [[_left_mount, _left_image], [_right_mount, _right_image]]:
+		var mount: Control = pair[0]
+		var img: TextureRect = pair[1]
+		if mount == null or img == null or img.texture == null:
+			continue
+		var ts := Vector2(img.texture.get_width(), img.texture.get_height())
+		var shown := ts * fit * zoom()
+		var p := Vector2(clampf(_pan.x, -maxf(limit.x, 0.0), maxf(limit.x, 0.0)),
+			clampf(_pan.y, -maxf(limit.y, 0.0), maxf(limit.y, 0.0)))
+		img.size = shown
+		img.position = (mount.size - shown) * 0.5 + p
+	if _zoom_label != null:
+		_zoom_label.text = "%s   ·   %.1fx   ·   [R] reset" % ["", zoom()]
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not is_open():
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			zoom_by(1)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			zoom_by(-1)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mb.pressed
+			_drag_from = mb.position
+	elif event is InputEventMouseMotion and _dragging:
+		var mm := event as InputEventMouseMotion
+		pan_by(mm.position - _drag_from)
+		_drag_from = mm.position
 
 
 func _build_analysis(panel: PanelContainer) -> void:
@@ -702,3 +839,12 @@ func _close_picker() -> void:
 	if _picker_overlay != null and is_instance_valid(_picker_overlay):
 		_picker_overlay.queue_free()
 	_picker_overlay = null
+
+
+
+func _process(_delta: float) -> void:
+	# The view is four assignments; re-applying it each frame keeps zoom and pan
+	# correct after a texture swap, a resolution change or a picker close, which
+	# is cheaper and far more robust than signalling every one of those paths.
+	if _open and (_zoom_step > 0 or _pan != Vector2.ZERO):
+		_apply_view()

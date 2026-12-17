@@ -284,6 +284,6 @@ func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	kit.omni(root, "HallWindowLight1", Vector3(-2.75, 1.9, 1.7), Color(0.66, 0.74, 0.90), 0.55, 5.0, 1.3)
 	kit.omni(root, "HallWindowLight2", Vector3(1.15, 1.9, 1.7), Color(0.66, 0.74, 0.90), 0.55, 5.0, 1.3)
 	# West-end light near the arch from the entrance so the hall's near end is readable.
-	kit.omni(root, "HallWestFill", Vector3(-5.6, 2.5, 0.8), Color(0.62, 0.64, 0.72), 1.05, 6.2, 1.2)
+	kit.omni(root, "HallWestFill", Vector3(-5.6, 2.5, 0.8), Color(0.62, 0.64, 0.72), 2.20, 7.2, 1.2)
 	# A faint cold glimmer on the hidden wall (so the markings read in the dark).
-	kit.omni(root, "HallWallFill", Vector3(-4.8, 2.2, 0.0), Color(0.72, 0.70, 0.64), 0.85, 5.0, 1.3)
+	kit.omni(root, "HallWallFill", Vector3(-4.8, 2.2, 0.0), Color(0.72, 0.70, 0.64), 1.70, 6.0, 1.3)
