@@ -960,9 +960,10 @@ func _check_photo_viewer() -> void:
 	_log(true, "viewer frame time (software render)", "avg_ms=%.2f draws=%d vram_mb=%.1f" % [avg, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	main.photo_viewer.close()
 	await _frames(3)
-	main.journal.close()
-	await _frames(4)
-	_log(main.mode == main.Mode.PLAY, "the journal closes after the viewer", "mode=%s" % str(main.mode))
+	# Leave the journal open: the check that follows asserts that closing the
+	# comparison returns to it, and this helper must not disturb that state.
+	_log(main.mode == main.Mode.JOURNAL and main.journal.is_open(),
+		"the journal is still open after closing the viewer twice", "mode=%s" % str(main.mode))
 
 
 func _check_perf() -> void:
