@@ -136,6 +136,9 @@ func _rebuild() -> void:
 	b_quit.pressed.connect(func() -> void: quit_requested.emit())
 	nav.add_child(b_quit)
 	buttons.add_child(nav)
+	_controls_box = VBoxContainer.new()
+	_controls_box.add_theme_constant_override("separation", GameSettings.SP_XS)
+	_controls_box.visible = _show_controls
 	v.add_child(_controls_box)
 	_controls_box.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
 	var lines := [
