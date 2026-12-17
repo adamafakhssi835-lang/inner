@@ -37,7 +37,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | # | Stage | Status |
 |---|---|---|
 | 1 | Technical audit & bug fixes | done — CI run `50067029736`: 162 checks, 0 failed — see §1 |
-| 2 | Environment & lighting (materials, five areas, light sources) | done — CI run `50079044601`: 180 checks, 0 failed — see §2 |
+| 2 | Environment & lighting (materials, five areas, light sources) | done — CI run `50080895287`: 180 checks, 0 failed — see §2 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
