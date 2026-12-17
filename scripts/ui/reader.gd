@@ -9,6 +9,10 @@ signal closed(record: DocumentRecord)
 var _record: DocumentRecord = null
 var _root: Control
 var _open: bool = false
+## Per-line reveal tweens, kept so they can be killed when the reader closes.
+## Untracked tweens outlived the labels they animated and produced a stream of
+## "Target object freed before starting" warnings in the log.
+var _reveal_tweens: Array[Tween] = []
 
 
 func _ready() -> void:
@@ -44,6 +48,7 @@ func close() -> void:
 	if not _open:
 		return
 	_open = false
+	_kill_reveal_tweens()
 	visible = false
 	for c in _root.get_children():
 		c.queue_free()
@@ -51,7 +56,15 @@ func close() -> void:
 	closed.emit(_record)
 
 
+func _kill_reveal_tweens() -> void:
+	for t in _reveal_tweens:
+		if t != null and t.is_valid():
+			t.kill()
+	_reveal_tweens.clear()
+
+
 func _build() -> void:
+	_kill_reveal_tweens()
 	for c in _root.get_children():
 		c.queue_free()
 	_root.add_child(UiTheme.scrim(0.90))
@@ -189,5 +202,6 @@ func _build_recording() -> void:
 		var tw := create_tween()
 		tw.tween_interval(0.25 + i * 0.55)
 		tw.tween_property(lbl, "modulate:a", 1.0, 0.4)
+		_reveal_tweens.append(tw)
 	var foot := UiTheme.body_label("Transcribed from the wire recording. The spool is cold.", 13, GameSettings.COL_TEXT_FAINT)
 	v.add_child(foot)

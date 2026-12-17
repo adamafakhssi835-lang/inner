@@ -44,6 +44,8 @@ var _door_split_scheduled: bool = false
 var _door_split_notice: bool = false
 var _ending_pending: bool = false
 var _announced_areas: Dictionary = {}
+var _corner_area: String = ""
+var _corner_clock: String = ""
 
 
 func _ready() -> void:
@@ -91,7 +93,10 @@ func _ready() -> void:
 		"new":
 			_begin_new_investigation(true)
 		"load":
-			_load_from_disk()
+			# A failed load at launch used to leave a screen with no menu on it.
+			if not _load_from_disk():
+				_show_title()
+				title_screen.set_status("That save could not be read. Start a new investigation.")
 		"continue", "title":
 			_show_title()
 
@@ -182,10 +187,17 @@ func _refresh_input_and_ui() -> void:
 		_refresh_focus_visuals()
 
 
+## Player-facing message. The HUD is hidden while an overlay owns the screen, so
+## a toast raised on the title or pause screen would be drawn into a control the
+## player cannot see — those modes get the message on their own status line.
 func _say(message: String, seconds: float = 3.0) -> void:
-	if mode == Mode.TITLE:
-		return
-	hud.show_toast(message, seconds)
+	match mode:
+		Mode.TITLE:
+			title_screen.set_status(message)
+		Mode.PAUSE:
+			pause_menu.set_status(message)
+		_:
+			hud.show_toast(message, seconds)
 
 
 # =============================================================================
@@ -207,6 +219,9 @@ func _on_title_new_game() -> void:
 
 func _on_title_continue() -> void:
 	AudioManager.play("ui_click.wav", -4.0)
+	if not GameState.has_loadable_save():
+		title_screen.set_status("That save cannot be read by this build.")
+		return
 	_load_from_disk()
 
 
@@ -362,9 +377,14 @@ func _process(delta: float) -> void:
 		_capture_cooldown = maxf(0.0, _capture_cooldown - delta)
 	if mode == Mode.PLAY or mode == Mode.FOCUS_NOTE or mode == Mode.PHOTO:
 		_update_current_area()
+		# Rebuild the corner line only when it can have changed (area or minute),
+		# instead of allocating a new string every frame.
 		var area_id := GameState.current_area
-		var area_name := str(GameState.AREA_NAMES.get(area_id, "BLACKWOOD HOUSE"))
-		hud.set_corner_text("BLACKWOOD HOUSE  ·  %s  ·  %s" % [area_name, _clock_string()])
+		if area_id != _corner_area or _clock_string() != _corner_clock:
+			_corner_area = area_id
+			_corner_clock = _clock_string()
+			var area_name := str(GameState.AREA_NAMES.get(area_id, "BLACKWOOD HOUSE"))
+			hud.set_corner_text("BLACKWOOD HOUSE  ·  %s  ·  %s" % [area_name, _corner_clock])
 	# Refresh the viewfinder's in-frame state while the camera is raised.
 	if mode == Mode.PHOTO:
 		_refresh_viewfinder_state()
@@ -634,24 +654,24 @@ func _refresh_viewfinder_state() -> void:
 func _try_capture() -> void:
 	if mode != Mode.PHOTO or _capture_cooldown > 0.0:
 		return
-	AudioManager.play("shutter.wav", -1.0)
-	viewfinder.trigger_flash()
 	var point_id := player.get_capture_focus()
 	if point_id == "":
-		_capture_cooldown = 0.45
-		_say("Nothing worth an exposure in frame. Aim at a subject the viewfinder names.", 3.0)
+		_refuse_capture("Nothing worth an exposure in frame. Aim at a subject the viewfinder names.", 3.0)
 		return
 	if not PhotoLibrary.is_point_unlocked(point_id):
-		_capture_cooldown = 0.45
-		_say("Nothing to photograph on that wall. Yet.", 2.6)
+		_refuse_capture("Nothing to photograph on that wall. Yet.", 2.6)
 		return
 	var xz := Vector2(player.global_position.x, player.global_position.z)
 	if not PhotoLibrary.is_position_valid(point_id, xz):
-		_capture_cooldown = 0.45
 		var hint := PhotoVariants.get_position_hint(point_id)
-		_say(hint if hint != "" else "Reposition — this subject must be photographed from where it was first recorded.", 4.0)
+		_refuse_capture(hint if hint != "" else "Reposition — this subject must be photographed from where it was first recorded.", 4.0)
 		return
+	# Past this point the exposure is real: only now do the shutter and the
+	# mirror flash fire. A refused capture used to sound and look like a taken
+	# photograph, which read as a bug rather than as a refusal.
 	_capture_cooldown = GameSettings.CAMERA_CAPTURE_COOLDOWN
+	AudioManager.play("shutter.wav", -1.0)
+	viewfinder.trigger_flash()
 	var stamp := _clock_string()
 	var rec := PhotoLibrary.capture(point_id, stamp)
 	if rec == null:
@@ -661,6 +681,14 @@ func _try_capture() -> void:
 	AudioManager.play("capture_cue.wav", -10.0)
 	_award_capture_evidence(point_id, rec)
 	_say("Exposure taken: %s" % rec.photo_name, 2.6)
+
+
+## A refused exposure: no shutter, no flash, just the dry click of a camera
+## that is not going to fire from here.
+func _refuse_capture(message: String, seconds: float) -> void:
+	_capture_cooldown = 0.45
+	AudioManager.play("ui_click.wav", -14.0)
+	_say(message, seconds)
 
 
 func _award_capture_evidence(point_id: String, _rec: PhotoRecord) -> void:
@@ -856,8 +884,16 @@ func _on_pause_save() -> void:
 
 
 func _on_pause_load() -> void:
+	# Validate before tearing the menu down. Closing first left the player in a
+	# paused world with no UI and a dead ESC when the file could not be read.
+	if not GameState.has_loadable_save():
+		AudioManager.play("ui_click.wav", -8.0)
+		pause_menu.set_status("No readable save file. Save the investigation first.")
+		return
+	if not _load_from_disk():
+		pause_menu.set_status("That save could not be read. Nothing was changed.")
+		return
 	pause_menu.close()
-	_load_from_disk()
 
 
 func _on_pause_new_game() -> void:
@@ -874,15 +910,18 @@ func _export_world_state() -> Dictionary:
 	}
 
 
-func _load_from_disk() -> void:
+## Loads the save on disk. Returns false (leaving the current screen intact)
+## when there is nothing usable to load, so callers never have to undo a
+## half-finished transition.
+func _load_from_disk() -> bool:
 	var data := GameState.read_save()
 	if data.is_empty():
-		_say("No valid save found.")
-		return
+		_say("No readable save found.")
+		return false
 	var state := GameState.apply_save(data)
 	if state.is_empty():
 		_say("The save file could not be read.")
-		return
+		return false
 	title_screen.close()
 	chapter_screen.close()
 	_announced_areas.clear()
@@ -914,10 +953,11 @@ func _load_from_disk() -> void:
 	if GameState.get_flag("chapter_completed"):
 		_set_mode(Mode.ENDING)
 		chapter_screen.open()
-		return
+		return true
 	_set_mode(Mode.PLAY)
 	call_deferred("_refresh_hud_after_load")
 	_say("Investigation restored.", 2.2)
+	return true
 
 
 func _refresh_hud_after_load() -> void:

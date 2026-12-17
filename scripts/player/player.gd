@@ -42,6 +42,11 @@ var _base_eye_y: float = 0.0
 
 
 func _ready() -> void:
+	# GameSettings is the single source of truth for these two numbers; the
+	# scene used to duplicate them (1.62 m eye height, 2.4 m reach) and could
+	# drift away from the tuning constants without anything noticing.
+	head.position.y = GameSettings.PLAYER_EYE_HEIGHT
+	interact_ray.target_position = Vector3(0.0, 0.0, -GameSettings.INTERACT_RANGE)
 	_base_eye_y = head.position.y
 	_pitch = head.rotation.x
 	interact_ray.add_exception(self)

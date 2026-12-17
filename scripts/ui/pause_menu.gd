@@ -42,7 +42,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func open(status_text: String = "") -> void:
 	_open = true
 	visible = true
-	_has_save = GameState.has_save()
+	_has_save = GameState.has_loadable_save()
 	AudioManager.play("ui_open.wav", -8.0)
 	_rebuild()
 	if status_text != "" and _status != null:
@@ -58,7 +58,7 @@ func close() -> void:
 func set_status(text: String) -> void:
 	# The save file may have been written since the menu opened (SAVE button):
 	# keep the LOAD button in step with the file on disk.
-	var has_save_now := GameState.has_save()
+	var has_save_now := GameState.has_loadable_save()
 	if has_save_now != _has_save:
 		_has_save = has_save_now
 		if _open:

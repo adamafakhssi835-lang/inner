@@ -12,6 +12,8 @@ var _open: bool = false
 var _has_save: bool = false
 var _save_summary: Dictionary = {}
 var _veil: ColorRect
+var _status_text: String = ""
+var _status_label: Label = null
 
 
 func _ready() -> void:
@@ -30,9 +32,24 @@ func is_open() -> bool:
 func open() -> void:
 	_open = true
 	visible = true
-	_has_save = GameState.has_save()
+	# Only a save this build can actually read gets a CONTINUE button; a file
+	# that exists but cannot be parsed is reported instead of offered.
+	_has_save = GameState.has_loadable_save()
 	_save_summary = GameState.get_save_summary() if _has_save else {}
+	if not _has_save and GameState.has_save():
+		_status_text = "A save file exists but this build cannot read it. Start a new investigation."
+	else:
+		_status_text = ""
 	_rebuild()
+
+
+## One-line message shown under the menu buttons (used for load failures, which
+## used to be sent to the HUD and were invisible on this screen).
+func set_status(text: String) -> void:
+	_status_text = text
+	if _status_label != null and is_instance_valid(_status_label):
+		_status_label.text = text
+		_status_label.visible = text != ""
 
 
 func close() -> void:
@@ -96,6 +113,12 @@ func _rebuild() -> void:
 	var b_quit := UiTheme.button("QUIT", Vector2(300, 48), 16)
 	b_quit.pressed.connect(func() -> void: quit_requested.emit())
 	buttons.add_child(b_quit)
+	_status_label = UiTheme.body_label(_status_text, 13, GameSettings.COL_DANGER)
+	_status_label.name = "StatusLine"
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.custom_minimum_size = Vector2(560, 0)
+	_status_label.visible = _status_text != ""
+	buttons.add_child(_status_label)
 	outer.add_child(UiTheme.spacer(true, true))
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 20)

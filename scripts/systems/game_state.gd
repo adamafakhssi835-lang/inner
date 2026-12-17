@@ -16,6 +16,13 @@ signal chapter_completed()
 
 const PUZZLE_DIR := "res://data/puzzles/"
 
+## Oldest save schema this build can still read. Saves are migrated forward
+## additively (missing keys get their defaults); a *newer* save is refused
+## rather than half-loaded.
+const MIN_SUPPORTED_SAVE_VERSION := 1
+## Previous save kept next to the live one, so one bad write cannot end a run.
+const SAVE_BACKUP_PATH := "user://last_frame_save.bak.json"
+
 ## Ordered area ids of Chapter 01 (Entrance → Main Hall → Photography Study → Family Room → Room 17).
 const AREAS: Array[String] = ["entrance", "main_hall", "photo_study", "family_room", "room17"]
 const AREA_NAMES := {
@@ -259,8 +266,17 @@ func complete_game() -> void:
 
 # --- Save / load -------------------------------------------------------------
 
+## True when a save file exists. Says nothing about whether it can be read —
+## use has_loadable_save() before offering LOAD / CONTINUE to the player.
 func has_save() -> bool:
 	return FileAccess.file_exists(GameSettings.SAVE_PATH)
+
+
+## True when a save file exists *and* this build can read it. Offering a save
+## the build cannot read is what used to leave the pause menu closed over a
+## paused game (load failed after the menu had already gone away).
+func has_loadable_save() -> bool:
+	return not read_save().is_empty()
 
 
 func get_save_summary() -> Dictionary:
@@ -271,9 +287,32 @@ func get_save_summary() -> Dictionary:
 		return {}
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	f.close()
-	if parsed is Dictionary:
+	if parsed is Dictionary and _save_version_ok(parsed as Dictionary):
 		return parsed as Dictionary
 	return {}
+
+
+## A save is usable when its schema is at least the oldest we support and no
+## newer than this build (a save written by a later build may hold fields we
+## would silently drop on the next write).
+func _save_version_ok(data: Dictionary) -> bool:
+	var v := int(data.get("version", 0))
+	return v >= MIN_SUPPORTED_SAVE_VERSION and v <= GameSettings.SAVE_VERSION
+
+
+## Fills in keys added after the save was written. Additive migrations only:
+## a renamed or removed field needs an explicit branch here.
+func _migrate_save(data: Dictionary) -> Dictionary:
+	var out := data.duplicate(true)
+	var from := int(out.get("version", MIN_SUPPORTED_SAVE_VERSION))
+	if from < 2:
+		# v1 predates the world block (door state + area snapshot).
+		if not out.has("world"):
+			out["world"] = {}
+		out["version"] = 2
+	if from < GameSettings.SAVE_VERSION:
+		out["migrated_from"] = from
+	return out
 
 
 ## Writes the whole investigation to disk. `player_transform` and `world_state`
@@ -301,6 +340,14 @@ func save_game(player_transform: Transform3D, world_state: Dictionary = {}) -> b
 		},
 		"world": world_state,
 	}
+	# Keep the previous save as a fallback for the one write that goes wrong.
+	if FileAccess.file_exists(GameSettings.SAVE_PATH):
+		var prev := FileAccess.get_file_as_string(GameSettings.SAVE_PATH)
+		if prev != "":
+			var bak := FileAccess.open(SAVE_BACKUP_PATH, FileAccess.WRITE)
+			if bak != null:
+				bak.store_string(prev)
+				bak.close()
 	var f := FileAccess.open(GameSettings.SAVE_PATH, FileAccess.WRITE)
 	if f == null:
 		save_completed.emit(false)
@@ -312,18 +359,30 @@ func save_game(player_transform: Transform3D, world_state: Dictionary = {}) -> b
 	return true
 
 
-## Reads a save file. Returns the raw dictionary, or {} on failure.
+## Reads a save file. Returns the (migrated) dictionary, or {} when there is
+## no usable save. Falls back to the backup written by the last save.
 func read_save() -> Dictionary:
-	if not has_save():
+	var data := _read_save_file(GameSettings.SAVE_PATH)
+	if not data.is_empty():
+		return data
+	return _read_save_file(SAVE_BACKUP_PATH)
+
+
+func _read_save_file(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
 		return {}
-	var f := FileAccess.open(GameSettings.SAVE_PATH, FileAccess.READ)
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	var text := f.get_as_text()
 	f.close()
-	if parsed is Dictionary and int((parsed as Dictionary).get("version", 0)) == GameSettings.SAVE_VERSION:
-		return parsed as Dictionary
-	return {}
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		return {}
+	var data := parsed as Dictionary
+	if not _save_version_ok(data):
+		return {}
+	return _migrate_save(data)
 
 
 ## Applies a save dictionary to the global systems. Returns the player
@@ -359,3 +418,5 @@ func apply_save(data: Dictionary) -> Dictionary:
 func delete_save() -> void:
 	if has_save():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.SAVE_PATH))
+	if FileAccess.file_exists(SAVE_BACKUP_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_BACKUP_PATH))

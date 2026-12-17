@@ -851,10 +851,16 @@ func _run() -> void:
 	main._on_pause_resume()
 	await _frames(3)
 	_log(main.mode == main.Mode.PLAY, "pause menu resumes the game", "mode=%s" % str(main.mode))
+
+	await _check_load_recovery()
+	await _check_reader_cleanup()
+	await _check_capture_refusal()
+
 	GameState.delete_save()
 	await _frames(4)
 
 	await _check_visuals()
+	await _check_title_status()
 
 	_finish()
 
@@ -966,6 +972,116 @@ func _check_visuals() -> void:
 		_log(max_move > 0.00005, "dust motes drift over time", "max_moved=%.5f over %d motes" % [max_move, samples])
 	else:
 		_log(false, "dust motes drift over time", "no probe node")
+
+
+
+## Phase 2.5.1b — save/load failure paths. A save file that exists but cannot be
+## read must never strand the player in a paused world with no UI, and must not
+## be offered as CONTINUE on the title screen.
+func _check_load_recovery() -> void:
+	var pl: Player = main.player
+	var wrote := GameState.save_game(pl.get_save_transform(), {})
+	_log(wrote and GameState.has_save() and GameState.has_loadable_save(),
+		"a written save is loadable",
+		"exists=%s loadable=%s" % [str(GameState.has_save()), str(GameState.has_loadable_save())])
+
+	var f := FileAccess.open(GameSettings.SAVE_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string("{ this is not a save")
+		f.close()
+	if FileAccess.file_exists(GameState.SAVE_BACKUP_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_BACKUP_PATH))
+	_log(GameState.has_save() and not GameState.has_loadable_save(),
+		"an unreadable save exists but is not reported as loadable",
+		"loadable=%s" % str(GameState.has_loadable_save()))
+
+	main._open_pause()
+	await _frames(3)
+	var load_button := _find_button(main.pause_menu, "LOAD INVESTIGATION")
+	_log(load_button != null and load_button.disabled,
+		"pause LOAD is disabled when the only save is unreadable",
+		"" if load_button == null else "disabled=%s" % str(load_button.disabled))
+	main._on_pause_load()
+	await _frames(3)
+	_log(main.mode == main.Mode.PAUSE and main.pause_menu.is_open() and get_tree().paused,
+		"LOAD refuses an unreadable save without leaving the pause menu",
+		"mode=%s open=%s paused=%s" % [str(main.mode), str(main.pause_menu.is_open()), str(get_tree().paused)])
+	_log(main.pause_menu._status != null and main.pause_menu._status.text.findn("readable") >= 0,
+		"the refused load is explained on the pause status line",
+		"" if main.pause_menu._status == null else main.pause_menu._status.text)
+	main._on_pause_resume()
+	await _frames(3)
+	_log(main.mode == main.Mode.PLAY, "the player can resume after a refused load", "mode=%s" % str(main.mode))
+
+	# A corrupt live save still loads from the backup written by the last save.
+	GameState.delete_save()
+	GameState.save_game(pl.get_save_transform(), {"stage": "one"})
+	GameState.save_game(pl.get_save_transform(), {"stage": "two"})
+	var corrupt := FileAccess.open(GameSettings.SAVE_PATH, FileAccess.WRITE)
+	if corrupt != null:
+		corrupt.store_string("garbage")
+		corrupt.close()
+	var recovered := GameState.read_save()
+	var recovered_world: Dictionary = recovered.get("world", {})
+	_log(str(recovered_world.get("stage", "")) == "one",
+		"a corrupt live save falls back to the backup copy", "world=%s" % str(recovered_world))
+	GameState.delete_save()
+	await _frames(2)
+
+
+## The recording transcript's per-line reveal tweens must be released when the
+## reader closes; untracked tweens outlived their labels and logged engine
+## warnings ("Target object freed before starting").
+func _check_reader_cleanup() -> void:
+	var rec: DocumentRecord = DocumentLibrary.get_record("rec_contractor")
+	if rec == null:
+		_log(false, "reader reveal tweens are released on close", "no recording record")
+		return
+	main.reader.open(rec)
+	await _frames(2)
+	var before: int = (main.reader.get("_reveal_tweens") as Array).size()
+	main.reader.close()
+	await _frames(2)
+	var after: int = (main.reader.get("_reveal_tweens") as Array).size()
+	_log(before > 0 and after == 0, "reader reveal tweens are released on close",
+		"before=%d after=%d" % [before, after])
+
+
+## A refused exposure must not fire the shutter or the mirror flash: both used
+## to fire before the target was validated, so a refusal looked and sounded
+## like a photograph being taken.
+func _check_capture_refusal() -> void:
+	var pl: Player = main.player
+	main._enter_photo_mode()
+	await _frames(4)
+	main.set("_capture_cooldown", 0.0)
+	pl.look_at_point(pl.global_position + Vector3(0.0, -2.0, 0.0))
+	await _frames(3)
+	main.set("_capture_cooldown", 0.0)
+	main.viewfinder.set("_flash", 0.0)
+	main._try_capture()
+	await _frames(2)
+	var flash := float(main.viewfinder.get("_flash"))
+	var focus_id := pl.get_capture_focus()
+	_log(focus_id == "" and flash == 0.0, "a refused exposure fires no flash",
+		"target='%s' flash=%.2f" % [focus_id, flash])
+	main.viewfinder.set("_flash", 0.0)
+	main._exit_photo_mode()
+	await _frames(3)
+
+
+## Messages raised while the title screen owns the view must land on the title
+## screen: the HUD (and its toast) is hidden in that mode, so they used to be
+## drawn somewhere invisible.
+func _check_title_status() -> void:
+	main._show_title()
+	await _frames(3)
+	main._say("This save could not be read.")
+	await _frames(2)
+	var line := _find_node("StatusLine") as Label
+	_log(line != null and line.visible and line.text == "This save could not be read.",
+		"title-screen messages reach a visible status line",
+		"missing" if line == null else "visible=%s text=%s" % [str(line.visible), line.text])
 
 
 func _doc_ids(list: Array) -> Array[String]:
