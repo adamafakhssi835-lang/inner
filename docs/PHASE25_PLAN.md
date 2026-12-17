@@ -41,6 +41,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | 2b | Audit (Phase 2.5.1) + technical fixes (Phase 2.5.1b) | done — CI run `50129976819`: 190 checks, 0 failed — see §3 |
 | 3 | Surface relief, entrance rebuild, light balance (Phase 2.5.2) | done — CI run `50147313821`: 195 checks, 0 failed — see §4 |
 | 4 | UI & typography redesign (Phase 2.5.3) | done — 195 checks, 0 failed — see §5 |
+| 5 | Photography presentation (Phase 2.5.4) | viewer done — 204 checks, 0 failed — see §6 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -387,3 +388,69 @@ Screens reviewed as in-game captures (`docs/screenshots/phase253/`).
    was checked by the existing documents, not with new stress copy.
 4. The evidence journal's right-hand pane still uses the dark panel, not the
    paper surface: documents open in the reader, so the pane holds metadata only.
+
+---
+
+## 6. Phase 2.5.4 — photography presentation
+
+### 6.1 What went in
+
+**Full-screen print viewer** (`scripts/ui/photo_viewer.gd`) — the screen the
+Phase 2.5.1 audit listed as missing (T8). Opened from the journal's Photos tab
+(`VIEW FULL SIZE [V]`) or with `V`.
+
+- **Mounting**: the print sits in a dark mount with a border, the frame number
+  (`03 / 07`), and a caption built only from fields that already exist on the
+  record — exposed time, location, evidence id, and whether it is a capture or an
+  archive print. **No metadata is invented.**
+- **Vignette**: a generated 512 px alpha ramp (`assets/textures/film_vignette.png`,
+  18 KB) that darkens only the outer 38% of the radius and is composited on the
+  *mount*, never on the print's pixels, so the evidence stays faithful.
+- **Zoom**: 1.0 / 1.5 / 2.2 / 3.0, wheel or `+`/`−`, inside a clipped viewport —
+  zooming can never push a control off screen (this is why the image lives in a
+  clipped container instead of being scaled in place).
+- **Pan**: drag or arrows, clamped to the print's own overscan.
+- **Browse**: prev/next wrap; every move resets zoom and pan.
+- **Return**: `[E]`/`[ESC]` closes back to the journal; the mode is never changed,
+  so tab and selection survive.
+
+Wiring: `journal.photo_viewer_requested` → `main._open_photo_viewer`. The overlay
+is created in code, so **`main.tscn` is byte-identical** to the previous phase.
+
+### 6.2 Verified (automated, in-game, 1280x720)
+
+204 checks, 0 failed. New assertions for this phase (9):
+
+| Assertion | Result |
+|---|---|
+| the full-screen viewer opens on a print | PASS — "The Hallway, 12 November 1974" |
+| opening the viewer does not change the game mode | PASS — mode=JOURNAL |
+| the viewer opens at fit-to-mount zoom | PASS — 1.0x |
+| zoom enlarges the print | PASS |
+| panning is clamped to the print | PASS — pan=(300,225) limit=(300,225) |
+| browsing wraps round and returns to the same print | PASS — 0→1→0 of 2 |
+| closing the viewer returns to the journal it was opened from | PASS |
+| journal still open after closing the viewer twice | PASS |
+| viewer frame time (software render) | measured, below |
+
+**Viewer cost, measured (Mesa llvmpipe, 1280x720, 4-vCPU runner):** 191.8 ms per
+frame with the viewer up, 794 draw calls, 53.1 MB video memory — i.e. about
+**+1 MB and ~+45 ms over the journal itself on a software rasteriser**, for two
+full-screen quad layers (print + vignette) and no blur or render target. On a GPU
+this surface is trivial; that claim is **unmeasured**. The 5–8 FPS figures here
+are software rendering and say nothing about frame rate on real hardware.
+
+### 6.3 Not done in this pass
+
+1. **Capture feedback / camera HUD** — the viewfinder was left as it was apart
+   from inheriting the type and contrast tokens. The brief's "minimal, elegant
+   viewfinder" and "smooth transition after capture" were **not** delivered.
+2. **Film grain** — deliberately skipped: a grain overlay sits on top of the
+   evidence pixels, which conflicts with "photographs must remain visually
+   faithful". Vignette (on the mount) is the only analog effect added.
+3. **Comparison screen** — unchanged except inherited fonts/contrast. No zoom or
+   navigation there; the viewer's zoom model is the obvious thing to port.
+4. **Audio** — no new shutter/handling sounds were added; the existing shutter was
+   left untouched rather than layered with unverified recordings.
+5. Pan via arrow keys is wired but only drag/wheel is exercised by the automated
+   checks.
