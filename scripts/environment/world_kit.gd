@@ -369,6 +369,7 @@ func _light_shaft(win: Node3D, node_name: String, axis: String, face: float, ac:
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p))
 	var motes := (load(DUST_SCRIPT) as GDScript).new() as MultiMeshInstance3D
 	motes.name = node_name + "_Dust"
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	motes.multimesh = mm
 	win.add_child(motes)
 

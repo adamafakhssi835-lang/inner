@@ -877,13 +877,14 @@ func _check_visuals() -> void:
 	var got: Array = []
 	for i in 4:
 		got.append(int(ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/atlas_quadrant_%d_subdiv" % i, -1)))
-	_log(got == [1, 1, 2, 2], "shadow atlas quadrants are sized for cube shadows", "got=%s" % str(got))
+	var atlas := int(ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/atlas_size", -1))
+	_log(got == [1, 1, 2, 2] and atlas == 2048, "shadow atlas is sized for cube shadows", "size=%d quadrants=%s" % [atlas, str(got)])
 
 	# Exactly the five hero omnis cast shadows; the rest stay cheap.
 	var want := ["EntTableLight", "HallPendantLight", "StudyDeskLight", "FamPortraitWallLight", "R17BulbLight"]
 	var casting: Array = []
 	var total_omni := 0
-	var stack: Array = [world]
+	var stack: Array = [main.world]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		if n is OmniLight3D:
@@ -929,7 +930,7 @@ func _check_visuals() -> void:
 					faces_ok = false
 		_log(faces_ok, "%s quads face into the room" % wn, details.strip_edges())
 		# Every window except the (clear-paned) entrance has faint glass.
-		var want_glass := wn != "EntWindow"
+		var want_glass: bool = String(wn) != "EntWindow"
 		_log(has_glass == want_glass, "%s glass layer matches its design" % wn, "glass=%s" % str(has_glass))
 
 	# Light shafts + dust motes, and metallic/roughness sanity on the floor.
@@ -938,11 +939,11 @@ func _check_visuals() -> void:
 	var mote_count := 0
 	for wn in shaft_names:
 		var win := _find_node(wn)
-		var shaft := null if win == null else win.get_node_or_null(wn + "_Shaft")
-		var dust := null if win == null else win.get_node_or_null(wn + "_Dust") as MultiMeshInstance3D
+		var shaft: Node = null if win == null else win.get_node_or_null(wn + "_Shaft")
+		var dust: MultiMeshInstance3D = null if win == null else win.get_node_or_null(wn + "_Dust") as MultiMeshInstance3D
 		var shaft_mi := shaft as MeshInstance3D
 		var basis_ok := shaft_mi != null and absf(shaft_mi.transform.basis.determinant()) > 0.9
-		var n_motes := 0 if dust == null or dust.multimesh == null else dust.multimesh.instance_count
+		var n_motes: int = 0 if dust == null or dust.multimesh == null else dust.multimesh.instance_count
 		mote_count += n_motes
 		if shaft_mi == null or not basis_ok or n_motes <= 0:
 			shafts_ok = false

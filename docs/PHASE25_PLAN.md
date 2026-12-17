@@ -97,12 +97,14 @@ The house had 19 omnis, none casting shadows: geometry floated, walls met with n
 contact darkening, and the only depth cue was light falloff. Shadowing every light
 would cost hundreds of megabytes of atlas, so:
 
-- `project.godot`: positional shadow atlas quadrants **1 / 1 / 2 / 2**. The subdiv value
-  is the enum index ("Disabled, 1 Shadow, 4 Shadows, 16, 64, 256, 1024"), and GLES3
-  packs one cube shadow per slot with the six faces inside it
-  (`shadow_size = shadow_size / 2` per face in `rasterizer_scene_gles3.cpp`). That gives
-  **2 slots @ 2048 px (1024 px per face) + 8 slots @ 1024 px (512 px per face)** and
-  covers exactly the lights below. Atlas texture stays 4096 (no 8192 attempt — 134 MB).
+- `project.godot`: positional shadow atlas **2048 px** with quadrants **1 / 1 / 2 / 2**.
+  The subdiv value is the enum index ("Disabled, 1 Shadow, 4 Shadows, 16, 64, 256,
+  1024"), and GLES3 packs one cube shadow per slot with the six faces inside it
+  (`shadow_size = shadow_size / 2` per face in `rasterizer_scene_gles3.cpp`). At 2048
+  that is **2 slots @ 1024 px (512 px per face) + 8 slots @ 512 px (256 px per face)** —
+  ten slots for five lights. Atlas size only sets VRAM: the per-frame shadow cost comes
+  from the slot size, so 2048 buys the same picture as the 4096 default for a quarter of
+  the memory (16 MB at 16 bits, friendly to the target i5/iGPU). No 8192 attempt (134 MB).
 - `shadows = true` on five hero lights only: `EntTableLight`, `HallPendantLight`,
   `StudyDeskLight`, `FamPortraitWallLight`, `R17BulbLight` (`w.room17_light`). The
   remaining 14 stay shadowless. e2e asserts the casting set is exactly those five.
@@ -160,7 +162,7 @@ first one. Both keys now include `rough`.
 New e2e assertions (all in `tests/e2e_playthrough.gd`):
 
 1. screen-blended glow enabled, depth fog with `end > begin`, FILMIC exposure ≥ 1.10;
-2. project shadow-atlas quadrants read back as `[1, 1, 2, 2]`;
+2. project shadow atlas reads back as 2048 px with quadrants `[1, 1, 2, 2]`;
 3. exactly the five hero omnis have `shadow_enabled`;
 4. per window (×5): exterior/glass normals face into the room, glass present except at
    the entrance;
