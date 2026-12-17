@@ -235,7 +235,14 @@ func current_room() -> String:
 	return _room
 
 
+## Area ids in GameState are not the profile keys: the hall is "main_hall" and
+## the family room is "family_room". Normalise once instead of duplicating keys.
+const ROOM_ALIASES := {"main_hall": "hall", "family_room": "family", "hidden_passage": "room17", "room_17": "room17"}
+
+
 func set_room(area: String) -> void:
+	if ROOM_ALIASES.has(area):
+		area = str(ROOM_ALIASES[area])
 	if not ROOM_PROFILES.has(area):
 		return
 	if area == _room and _ambience != null and _ambience.playing:

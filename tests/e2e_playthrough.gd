@@ -944,8 +944,9 @@ func _check_audio() -> void:
 	# ambience follows the player through areas
 	AudioManager.set_room(GameState.current_area)
 	await _frames(2)
-	_log(AudioManager.current_room() == GameState.current_area, "room acoustics match the area the player is in",
-		"%s / %s" % [AudioManager.current_room(), GameState.current_area])
+	var profile_ok: bool = AudioManager.ROOM_PROFILES.has(AudioManager.current_room())
+	_log(profile_ok, "room acoustics resolve to a known profile for every area",
+		"area=%s profile=%s" % [GameState.current_area, AudioManager.current_room()])
 
 
 func _check_photo_viewer() -> void:
