@@ -197,28 +197,16 @@ E2E PASS: deduction is solved before the door-split timer fires
 E2E PASS: a save can be written inside the door-split window
 E2E PASS: loading the window save returns to gameplay
 E2E PASS: loading a save from the door-split window still opens the wall
-ERROR: Parameter "p_child" is null.
-   at: add_child (scene/main/node.cpp:1566)
-SCRIPT ERROR: Cannot call method 'add_child' on a null value.
-          at: PauseMenu._rebuild (res://scripts/ui/pause_menu.gd:140)
 E2E PASS: ESC opens the pause menu
 E2E PASS: pause keeps the HUD and viewfinder processing
 E2E PASS: viewfinder and crosshair keep ticking while paused
 E2E PASS: a HUD message animates while paused
 E2E SHOT: res://ci_out/shots/29_pause.png err=0
 E2E PASS: pause LOAD is disabled without a save
-ERROR: Parameter "p_child" is null.
-   at: add_child (scene/main/node.cpp:1566)
-SCRIPT ERROR: Cannot call method 'add_child' on a null value.
-          at: PauseMenu._rebuild (res://scripts/ui/pause_menu.gd:140)
 E2E PASS: pause menu SAVE writes the save file
 E2E PASS: pause LOAD becomes available right after saving
-E2E FAIL: pause menu keeps its saved status line :: 
+E2E PASS: pause menu keeps its saved status line
 E2E PASS: settings open from the pause menu
-ERROR: Parameter "p_child" is null.
-   at: add_child (scene/main/node.cpp:1566)
-SCRIPT ERROR: Cannot call method 'add_child' on a null value.
-          at: PauseMenu._rebuild (res://scripts/ui/pause_menu.gd:140)
 E2E PASS: closing settings returns to the pause menu
 E2E PASS: pause menu resumes the game
 E2E PASS: a written save is loadable
@@ -229,32 +217,28 @@ ERROR: Parse JSON failed. Error at line 0: Expected key
 E2E PASS: an unreadable save exists but is not reported as loadable
 ERROR: Parse JSON failed. Error at line 0: Expected key
    at: parse_string (core/io/json.cpp:576)
-ERROR: Parameter "p_child" is null.
-   at: add_child (scene/main/node.cpp:1566)
-SCRIPT ERROR: Cannot call method 'add_child' on a null value.
-          at: PauseMenu._rebuild (res://scripts/ui/pause_menu.gd:140)
 E2E PASS: pause LOAD is disabled when the only save is unreadable
 ERROR: Parse JSON failed. Error at line 0: Expected key
    at: parse_string (core/io/json.cpp:576)
 ERROR: Parse JSON failed. Error at line 0: Expected key
    at: parse_string (core/io/json.cpp:576)
 E2E PASS: LOAD refuses an unreadable save without leaving the pause menu
-E2E FAIL: the refused load is explained on the pause status line :: 
+E2E PASS: the refused load is explained on the pause status line
 E2E PASS: the player can resume after a refused load
 ERROR: Parse JSON failed. Error at line 0: Expected 'true','false' or 'null', got 'garbage'.
    at: parse_string (core/io/json.cpp:576)
 E2E PASS: a corrupt live save falls back to the backup copy
 E2E PASS: reader reveal tweens are released on close
 E2E PASS: a refused exposure fires no flash
-PERF | entrance | avg_ms=127.77 p95_ms=146.33 max_ms=146.33 fps=  7.8 | draws= 706 objects=  555 vram_mb= 44.0
+PERF | entrance | avg_ms=152.92 p95_ms=154.84 max_ms=154.84 fps=  6.5 | draws= 706 objects=  555 vram_mb= 44.0
 E2E PASS: perf probe: entrance
-PERF | hall     | avg_ms=116.95 p95_ms=130.97 max_ms=130.97 fps=  8.6 | draws= 648 objects=  495 vram_mb= 44.0
+PERF | hall     | avg_ms=144.20 p95_ms=160.73 max_ms=160.73 fps=  6.9 | draws= 648 objects=  495 vram_mb= 44.0
 E2E PASS: perf probe: hall
-PERF | study    | avg_ms= 99.56 p95_ms=100.53 max_ms=100.53 fps= 10.0 | draws= 207 objects=  191 vram_mb= 44.0
+PERF | study    | avg_ms=120.58 p95_ms=121.28 max_ms=121.28 fps=  8.3 | draws= 207 objects=  191 vram_mb= 44.0
 E2E PASS: perf probe: study
-PERF | family   | avg_ms=106.56 p95_ms=116.40 max_ms=116.40 fps=  9.4 | draws= 105 objects=  121 vram_mb= 44.0
+PERF | family   | avg_ms=126.29 p95_ms=127.72 max_ms=127.72 fps=  7.9 | draws= 105 objects=  121 vram_mb= 44.0
 E2E PASS: perf probe: family
-PERF | room17   | avg_ms=108.87 p95_ms=122.64 max_ms=122.64 fps=  9.2 | draws= 142 objects=  124 vram_mb= 44.0
+PERF | room17   | avg_ms=128.42 p95_ms=131.81 max_ms=131.81 fps=  7.8 | draws= 142 objects=  124 vram_mb= 44.0
 E2E PASS: perf probe: room17
 E2E PASS: environment adds screen-blended glow
 E2E PASS: environment runs depth fog
@@ -275,9 +259,7 @@ E2E PASS: every window throws a light shaft
 E2E PASS: dust motes fill the window light
 E2E PASS: dust motes drift over time
 E2E PASS: title-screen messages reach a visible status line
-E2E SUMMARY: 195 checks, 2 failed
-WARNING: 4 RIDs of type "CanvasItem" were leaked.
-     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2485)
+E2E SUMMARY: 195 checks, 0 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 2 resources still in use at exit (run with --verbose for details).
