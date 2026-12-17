@@ -876,7 +876,7 @@ func _on_pause_main_menu() -> void:
 	# Leaving for the menu saves first: the player has been told the only way to
 	# keep an investigation is to write it down, and a menu exit is not an
 	# exception. If the write fails, the menu stays open and says so.
-	if not GameState.save_game():
+	if not GameState.save_game(player.get_save_transform(), _export_world_state()):
 		pause_menu.set_status("Could not write the save file.")
 		return
 	pause_menu.close()
