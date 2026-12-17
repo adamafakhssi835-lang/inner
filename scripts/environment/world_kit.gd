@@ -16,6 +16,12 @@ const PAL_PAPER := Color(0.769, 0.725, 0.624)      # #C4B99F
 const PAL_IVORY := Color(0.871, 0.843, 0.784)      # #DED7C8
 const PAL_BURGUNDY := Color(0.408, 0.267, 0.267)   # #684444
 
+## Shadow casting on small props is wasted work: at 512 px cube faces a sheet of
+## paper or a bottle changes nothing, yet each mesh is a draw call in every
+## shadow pass (five shadow-casting lights = 30 passes). Only meshes with a real
+## silhouette cast, unless the caller explicitly asks for it.
+const SHADOW_MIN_SIZE := 0.35
+
 
 func tex(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
@@ -101,7 +107,8 @@ func box(parent: Node, node_name: String, size: Vector3, pos: Vector3, material:
 	mi.position = pos
 	mi.rotation_degrees = rot_deg
 	mi.material_override = material
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var casts := cast_shadow and maxf(size.x, maxf(size.y, size.z)) >= SHADOW_MIN_SIZE
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 
@@ -119,7 +126,8 @@ func cyl(parent: Node, node_name: String, radius_top: float, radius_bottom: floa
 	mi.position = pos
 	mi.rotation_degrees = rot_deg
 	mi.material_override = material
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var casts := cast_shadow and maxf(height, 2.0 * maxf(radius_top, radius_bottom)) >= SHADOW_MIN_SIZE
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 
