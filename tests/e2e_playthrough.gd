@@ -524,6 +524,7 @@ func _run() -> void:
 	await _shot("compare_deduction")
 	main.comparison.close()
 	await _frames(4)
+	await _check_camera_hud()
 	await _check_audio()
 	await _check_photo_viewer()
 	_log(main.mode == main.Mode.JOURNAL, "closing the comparison returns to the journal", "mode=%s" % str(main.mode))
@@ -903,6 +904,25 @@ const PERF_SPOTS := [
 ## Phase 2.5.4 — the full-screen print viewer: open, zoom, pan clamp, browse,
 ## and the return path. Timed here too, because it is a new full-screen surface.
 ## Phase 2.5.5 — the mixer, room acoustics and rare events.
+## Phase 2.5.5b — the reduced camera HUD still tells the player a frame was
+## recorded, and the confirmation fades instead of sticking.
+func _check_camera_hud() -> void:
+	var vf: Viewfinder = main.viewfinder
+	vf.confirm("RECORDED  ·  20:41  ·  test")
+	await _frames(2)
+	_log(vf.get("_confirm_text") != "" and float(vf.get("_confirm_t")) > 0.0,
+		"capturing shows a confirmation on the frame itself", "%s t=%.2f" % [vf.get("_confirm_text"), float(vf.get("_confirm_t"))])
+	vf.trigger_flash()
+	var f0 := float(vf.get("_flash"))
+	await _frames(8)
+	var f1 := float(vf.get("_flash"))
+	_log(f0 > 0.5 and f1 < f0, "the shutter blink decays instead of holding", "flash %.2f -> %.2f" % [f0, f1])
+	vf.set("_confirm_t", 0.05)
+	await _frames(6)
+	_log(str(vf.get("_confirm_text")) == "" or float(vf.get("_confirm_t")) == 0.0,
+		"the confirmation clears itself", "t=%.2f" % float(vf.get("_confirm_t")))
+
+
 func _check_audio() -> void:
 	var amb := AudioServer.get_bus_index(AudioManager.BUS_AMBIENT)
 	var sfx := AudioServer.get_bus_index(AudioManager.BUS_SFX)

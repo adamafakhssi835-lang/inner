@@ -696,6 +696,7 @@ func _try_capture() -> void:
 	AudioManager.play("photo_reveal.wav", -6.0)
 	AudioManager.play("capture_cue.wav", -10.0)
 	_award_capture_evidence(point_id, rec)
+	viewfinder.confirm("RECORDED  ·  %s  ·  %s" % [rec.captured_time, rec.photo_name])
 	_say("Exposure taken: %s" % rec.photo_name, 2.6)
 
 
