@@ -38,3 +38,14 @@ not mock-ups or painted mockups.
 
 `ci_out/shots/` on the branch holds the same 27 files from the latest CI run; they are
 regenerated on every run.
+
+## phase252/ — Phase 2.5.2 before/after
+
+`before/` is CI run `50146437768` (pre-visual environment scripts), `after/` is run
+`50148339002`. Same viewpoints, same machine, same resolution (1280x720), captured
+by the automated playthrough at fixed player positions — not by hand.
+
+- `entrance`, `main_hall`, `study`, `family`, `room17` — one matched pair each.
+- `after/entrance_table`, `after/entrance_door` — the two survey views added in this
+  phase; the entrance itself is only visible from these, because the spawn view
+  looks through the arch into the hall.
