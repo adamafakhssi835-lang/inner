@@ -43,6 +43,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | 4 | UI & typography redesign (Phase 2.5.3) | done — 195 checks, 0 failed — see §5 |
 | 5 | Photography presentation (Phase 2.5.4) | viewer done — 204 checks, 0 failed — see §6 |
 | 6 | Audio & atmosphere (Phase 2.5.5) | mixer done — 212 checks, 0 failed — see §7 |
+| 7 | Camera HUD reduction (Phase 2.5.5b) | done — 215 checks, 0 failed — see §8 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -528,3 +529,31 @@ event voice, `stop_all()`) rather than by an automated drain test.
 4. **Interaction audio** (door, camera handling, document, journal navigation)
    keeps its previous samples and volumes; only their bus routing changed.
 5. A **hush** event exists but is not triggered by any story beat yet.
+
+---
+
+## 8. Phase 2.5.5b — camera HUD, reduced
+
+The viewfinder was the last screen still built like an instrument panel: two
+opaque letterbox bars, rule-of-thirds guides, an `EXP n` counter, one film-strip
+dot per capture point and two instruction strings — six technical readouts over
+the room the player is trying to photograph.
+
+**Now:** four corner brackets (1.5 px, low alpha), a centre lock (a small
+crosshair when nothing is named, a breathing brass square when the viewfinder has
+a subject), the subject name under the lock, and two instructions on the bottom
+edge. The bars are gone, so the environment is never covered.
+
+**Capture feedback:** the flash drops from 0.85 to 0.55 alpha and no longer draws
+a white shutter ring across the frame. Instead a brass line reads
+`RECORDED · 20:40 · Exposure — The Hall, Tonight` and fades after two seconds, so
+the player never has to open the journal to know the shutter counted.
+
+**Verified:** 3 new assertions (confirmation appears, blink decays, confirmation
+clears) in run `50180324099` — 215 checks, 0 failed. The screenshot
+`docs/screenshots/17_viewfinder_target.png` from that run is the evidence; the
+first capture of it showed the confirmation colliding with the `LMB` instruction
+and the line was moved one row up.
+
+**Still open:** the comparison screen still has no zoom or navigation — it is the
+only screen of the nine that has not been through this treatment.
