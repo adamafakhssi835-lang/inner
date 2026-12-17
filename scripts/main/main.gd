@@ -71,6 +71,9 @@ func _ready() -> void:
 	$UI.add_child(photo_viewer)
 	photo_viewer.closed.connect(_on_photo_viewer_closed)
 	journal.photo_viewer_requested.connect(_open_photo_viewer)
+	# Room acoustics follow the same signal the HUD uses, so there is exactly one
+	# definition of "which room am I in".
+	GameState.area_changed.connect(_on_area_changed_audio)
 	comparison.closed.connect(_on_comparison_closed)
 	comparison.deduction_confirmed.connect(_on_deduction_confirmed)
 	reader.closed.connect(_on_reader_closed)
@@ -98,6 +101,7 @@ func _ready() -> void:
 	PhotoLibrary.photo_added.connect(_on_photo_added)
 	EvidenceManager.evidence_discovered.connect(_on_evidence_discovered)
 	AudioManager.start_ambience()
+	AudioManager.set_room(GameState.current_area)
 	# --- boot mode chosen before a scene reload
 	var boot := GameState.boot_mode
 	GameState.boot_mode = "title"
@@ -752,6 +756,10 @@ func _on_journal_open_document(doc_id: String) -> void:
 	journal.visible = false
 
 
+func _on_area_changed_audio(area_id: String) -> void:
+	AudioManager.set_room(area_id)
+
+
 func _open_photo_viewer(photo_id: String) -> void:
 	if not PhotoLibrary.has_photo(photo_id):
 		_say("That print is not in the archive yet.")
@@ -990,6 +998,7 @@ func _load_from_disk() -> bool:
 	if not p.is_empty():
 		player.teleport(Vector3(float(p.get("x", 0.0)), float(p.get("y", 0.05)), float(p.get("z", 0.0))), float(p.get("yaw", 0.0)), float(p.get("pitch", 0.0)))
 	else:
+		AudioManager.set_room(GameState.current_area)
 		var sp := world.get_area_spawn(GameState.current_area)
 		player.teleport(sp["position"], float(sp["yaw"]), 0.0)
 	GameState.intro_pending = false

@@ -524,6 +524,7 @@ func _run() -> void:
 	await _shot("compare_deduction")
 	main.comparison.close()
 	await _frames(4)
+	await _check_audio()
 	await _check_photo_viewer()
 	_log(main.mode == main.Mode.JOURNAL, "closing the comparison returns to the journal", "mode=%s" % str(main.mode))
 	# Reopen the same solved pair from the journal: it shows the filed state, and
@@ -901,6 +902,52 @@ const PERF_SPOTS := [
 
 ## Phase 2.5.4 — the full-screen print viewer: open, zoom, pan clamp, browse,
 ## and the return path. Timed here too, because it is a new full-screen surface.
+## Phase 2.5.5 — the mixer, room acoustics and rare events.
+func _check_audio() -> void:
+	var amb := AudioServer.get_bus_index(AudioManager.BUS_AMBIENT)
+	var sfx := AudioServer.get_bus_index(AudioManager.BUS_SFX)
+	var ui := AudioServer.get_bus_index(AudioManager.BUS_UI)
+	var voice := AudioServer.get_bus_index(AudioManager.BUS_VOICE)
+	_log(amb != -1 and sfx != -1 and ui != -1 and voice != -1,
+		"the mixer has Ambient / SFX / UI / Voice buses", "amb=%d sfx=%d ui=%d voice=%d" % [amb, sfx, ui, voice])
+	_log(AudioServer.get_bus_effect_count(0) > 0, "Master carries a limiter so stacked one-shots cannot clip",
+		"effects=%d" % AudioServer.get_bus_effect_count(0))
+	_log(amb != -1 and AudioServer.get_bus_effect_count(amb) > 0, "ambience carries indoor reverberation",
+		"effects=%d" % (0 if amb == -1 else AudioServer.get_bus_effect_count(amb)))
+	_log(AudioManager.bus_for("ui_click.wav") == AudioManager.BUS_UI and AudioManager.bus_for("shutter.wav") == AudioManager.BUS_SFX,
+		"sounds route to the bus their kind belongs on", "%s / %s" % [AudioManager.bus_for("ui_click.wav"), AudioManager.bus_for("shutter.wav")])
+
+	# room identity
+	AudioManager.set_room("hall")
+	await _frames(2)
+	var hall_wind := float(AudioManager.get("_wind_base_db"))
+	AudioManager.set_room("study")
+	await _frames(2)
+	var study_wind := float(AudioManager.get("_wind_base_db"))
+	_log(AudioManager.current_room() == "study" and is_equal_approx(hall_wind, -20.0) and is_equal_approx(study_wind, -25.0),
+		"each room has its own acoustic profile", "hall=%.0f dB study=%.0f dB" % [hall_wind, study_wind])
+
+	# rare events stay single-voice
+	AudioManager.set("_event_timer", 0.0)
+	var first: String = AudioManager.ambient_event(true)
+	var second: String = AudioManager.ambient_event(true)
+	_log(first != "" and second == "", "only one unattributed sound is ever in flight", "first=%s second=%s" % [first, second])
+
+	# volume 0 must silence the ambience bus rather than leave it playing quietly
+	AudioManager.set_volumes(0.0, 1.0)
+	await _frames(2)
+	var muted := AudioServer.is_bus_mute(amb)
+	AudioManager.set_volumes(GameSettings.DEFAULT_AMBIENCE_VOLUME, GameSettings.DEFAULT_SFX_VOLUME)
+	await _frames(2)
+	_log(muted and not AudioServer.is_bus_mute(amb), "the ambience slider actually silences the bus", "muted_at_zero=%s restored=%s" % [muted, AudioServer.is_bus_mute(amb)])
+
+	# ambience follows the player through areas
+	AudioManager.set_room(GameState.current_area)
+	await _frames(2)
+	_log(AudioManager.current_room() == GameState.current_area, "room acoustics match the area the player is in",
+		"%s / %s" % [AudioManager.current_room(), GameState.current_area])
+
+
 func _check_photo_viewer() -> void:
 	var photos: Array = PhotoLibrary.get_all()
 	if photos.is_empty():
