@@ -71,9 +71,9 @@ E2E PASS: viewing an item files it on record
 E2E PASS: nothing is marked manipulated automatically
 E2E PASS: player can explicitly mark a record manipulated
 E2E PASS: Documents tab lists read documents
-E2E SHOT: res://ci_out/shots/09_journal_documents.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E SHOT: res://ci_out/shots/09_journal_documents.png err=0
 E2E PASS: journal VIEW ORIGINAL opens the reader
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
