@@ -524,6 +524,7 @@ func _run() -> void:
 	await _shot("compare_deduction")
 	main.comparison.close()
 	await _frames(4)
+	await _check_photo_viewer()
 	_log(main.mode == main.Mode.JOURNAL, "closing the comparison returns to the journal", "mode=%s" % str(main.mode))
 	# Reopen the same solved pair from the journal: it shows the filed state, and
 	# [E] reads the recorded deduction back.
@@ -872,7 +873,6 @@ func _run() -> void:
 	GameState.delete_save()
 	await _frames(4)
 
-	await _check_photo_viewer()
 	await _check_perf()
 	await _check_visuals()
 	await _check_title_status()
