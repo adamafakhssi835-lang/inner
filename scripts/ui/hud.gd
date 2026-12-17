@@ -50,6 +50,12 @@ func set_corner_text(text: String) -> void:
 	corner_label.text = text
 
 
+## Hides the corner line without stopping main.gd from updating it (the camera
+## viewfinder covers that strip with its letterbox bar).
+func set_corner_visible(v: bool) -> void:
+	corner_label.visible = v
+
+
 func show_prompt(action_label: String, text: String, key_label: String = "E") -> void:
 	prompt_key.text = key_label
 	prompt_action.text = action_label.to_upper()

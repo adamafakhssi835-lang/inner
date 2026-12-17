@@ -27,7 +27,6 @@ var _overlay_return_mode: Mode = Mode.PLAY
 @onready var hud: Hud = $UI/Hud
 @onready var viewfinder: Viewfinder = $UI/Viewfinder
 @onready var focus_message: FocusMessage = $UI/FocusMessage
-@onready var toast: Toast = $UI/Toast
 @onready var journal: Journal = $UI/Journal
 @onready var comparison: ComparisonScreen = $UI/ComparisonScreen
 @onready var reader: Reader = $UI/Reader
@@ -174,6 +173,9 @@ func _refresh_input_and_ui() -> void:
 	if not in_photo:
 		viewfinder.set_target("")
 		viewfinder.set_hint("")
+	# The viewfinder owns the top and bottom letterbox bars: the engine clock /
+	# location line would ghost through the black bar behind the exposure counter.
+	hud.set_corner_visible(not in_photo)
 	if mode != Mode.PLAY and mode != Mode.PHOTO:
 		hud.hide_prompt()
 	if mode == Mode.FOCUS_NOTE:
@@ -449,7 +451,9 @@ func _interact_chapter_end(ender: ChapterEndInteractable) -> void:
 		_show_focus_note("The Last Frame", [ender.ready_text])
 		_finish_chapter()
 	else:
-		_show_focus_note("The Plate Camera", [ender.not_ready_text, "There is a folder missing from your file, and a voice you have not heard to the end. Room 17 keeps its records on the workbench."])
+		var lines: Array[String] = [ender.not_ready_text]
+		lines.append_array(ender.missing_lines())
+		_show_focus_note("The Plate Camera", lines)
 
 
 func _interact_flavor(item: FlavorInteractable) -> void:
@@ -730,7 +734,6 @@ func _on_reader_closed(record: DocumentRecord) -> void:
 	if _overlay_return_mode == Mode.JOURNAL:
 		if record != null and DocumentLibrary.is_discovered(record.id):
 			journal._selected_doc_id = record.id
-		mode = Mode.JOURNAL
 		journal.visible = true
 		journal.open(Journal.TAB_AUDIO if (record != null and record.kind == "recording") else Journal.TAB_DOCUMENTS)
 		_set_mode(Mode.JOURNAL)

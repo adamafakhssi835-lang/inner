@@ -220,6 +220,8 @@ func _run() -> void:
 	_log(PhotoLibrary.get_all().is_empty() and EvidenceManager.pending_count() == 0, "fresh boot has no evidence or photographs", "")
 	await _frames(3)
 	await _shot("title")
+	var ctrl_line := _find_node("ControlsLine") as Label
+	_log(ctrl_line != null and ctrl_line.text.findn("ESC pause") >= 0 and ctrl_line.autowrap_mode != TextServer.AUTOWRAP_OFF and ctrl_line.get_global_rect().end.x <= 1281.0, "title controls line wraps inside the 1280 px canvas", "" if ctrl_line == null else "x=%.1f wrap=%d text=%s" % [ctrl_line.get_global_rect().end.x, ctrl_line.autowrap_mode, ctrl_line.text])
 
 	# Settings: defaults, slider change, persistence
 	var st := GameSettings.load_settings()
@@ -416,6 +418,7 @@ func _run() -> void:
 	player.look_at_point(Vector3(-4.85, 1.35, -0.56))
 	await _press_action("camera_mode")
 	_log(main.mode == main.Mode.PHOTO, "F raises the camera", "mode=%s" % str(main.mode))
+	_log(not main.hud.corner_label.visible, "HUD corner line is hidden behind the viewfinder letterbox", "visible=%s" % str(main.hud.corner_label.visible))
 	await _physics_frames(6)
 	await _frames(3)
 	_log(player.get_capture_focus() == "cp_hall", "viewfinder ray hits the hall capture point", "focus=%s" % player.get_capture_focus())
@@ -461,6 +464,7 @@ func _run() -> void:
 	await _press_action("camera_lower")
 	await _frames(3)
 	_log(main.mode == main.Mode.PLAY and not player.photo_mode, "RMB lowers the camera", "mode=%s" % str(main.mode))
+	_log(main.hud.corner_label.visible, "HUD corner line returns once the camera is lowered", "visible=%s" % str(main.hud.corner_label.visible))
 
 	# --- Locked-right hint in the comparison screen
 	main._open_journal(Journal.TAB_PHOTOGRAPHS)
@@ -476,6 +480,8 @@ func _run() -> void:
 	_log(pd_missing.locked_right and pd_missing.right_locked_hint != "", "missing-door puzzle declares the locked-right hint", pd_missing.right_locked_hint)
 	await _frames(3)
 	await _shot("compare_hall")
+	var row_btn: Button = main.comparison._choice_rows["door_ajars"]["button"]
+	_log(row_btn != null and not row_btn.clip_text and row_btn.autowrap_mode != TextServer.AUTOWRAP_OFF, "comparison detail rows wrap instead of clipping", "" if row_btn == null else "clip=%s wrap=%d" % [str(row_btn.clip_text), row_btn.autowrap_mode])
 
 	# Wrong detail first: ruled out, puzzle stays open, door stays sealed.
 	main.comparison._inspect_choice("radiator")
@@ -680,6 +686,11 @@ func _run() -> void:
 	_log(plate != null and not plate.is_ready, "plate camera is not ready before file + recording", "")
 	ok = await _use_interactable("PlateCameraInteractable", Vector3(-4.35, 0.05, -1.8))
 	_log(ok and main.mode == main.Mode.FOCUS_NOTE and not GameState.get_flag("chapter_completed"), "examining the plate camera early gives the not-ready note", "mode=%s" % str(main.mode))
+	var lines_early: Array = main._focus_lines
+	var note_early := ""
+	for l in lines_early:
+		note_early += str(l) + " "
+	_log(note_early.findn("folder missing") >= 0 and note_early.findn("voice you have not heard") >= 0, "plate camera note names the missing folder and recording", note_early)
 	await _dismiss_focus_note()
 
 	# E008 Adrian's file
@@ -689,6 +700,13 @@ func _run() -> void:
 	await _dismiss_reader()
 	plate.refresh_from_state()
 	_log(not plate.is_ready, "plate camera still not ready before the final recording", "")
+	ok = await _use_interactable("PlateCameraInteractable", Vector3(-4.35, 0.05, -1.8))
+	var lines_partial: Array = main._focus_lines
+	var note_partial := ""
+	for l in lines_partial:
+		note_partial += str(l) + " "
+	_log(ok and note_partial.findn("voice you have not heard") >= 0 and note_partial.findn("folder missing") < 0, "plate camera note drops the folder line once the file is read", note_partial)
+	await _dismiss_focus_note()
 
 	# A2 final spool recording
 	ok = await _use_interactable("SpoolRecorderPickup", Vector3(-5.35, 0.05, -2.30))

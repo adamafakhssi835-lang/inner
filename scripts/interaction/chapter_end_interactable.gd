@@ -58,6 +58,23 @@ func get_current_text() -> String:
 	return ready_text if is_ready else not_ready_text
 
 
+## The records still missing before the file can be closed, one sentence each,
+## in a stable order. Empty when the camera is ready.
+func missing_lines() -> Array[String]:
+	var out: Array[String] = []
+	if is_ready_to_close():
+		return out
+	var lacks_file := not (EvidenceManager.is_discovered("ev_adrian_file") or EvidenceManager.is_pending("ev_adrian_file"))
+	var lacks_recording := not (EvidenceManager.is_discovered("ev_final_audio") or EvidenceManager.is_pending("ev_final_audio"))
+	if lacks_file and lacks_recording:
+		out.append("There is a folder missing from your file, and a voice you have not heard to the end. Room 17 keeps its records on the workbench.")
+	elif lacks_file:
+		out.append("There is a folder missing from your file — a buff folder from the archive box. Room 17 keeps it on the workbench.")
+	elif lacks_recording:
+		out.append("There is a voice you have not heard to the end — the spool recorder on the workbench in Room 17.")
+	return out
+
+
 func _on_interact(_by: Node) -> void:
 	if sound_file != "":
 		AudioManager.play(sound_file, -4.0)

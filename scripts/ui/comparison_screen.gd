@@ -439,7 +439,8 @@ func _refresh_analysis() -> void:
 		var cid := str(ch.get("id", ""))
 		var label := str(ch.get("label", cid))
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
+		row.add_theme_constant_override("separation", 6)
+		row.name = "ChoiceRow_" + cid
 		_choice_list.add_child(row)
 		var ruled := _ruled_out.has(cid)
 		var accepted := _accepted.has(cid)
@@ -451,19 +452,25 @@ func _refresh_analysis() -> void:
 		elif ruled:
 			mark = "×"
 			col = GameSettings.COL_TEXT_FAINT
+		# The detail label wraps onto as many lines as it needs (no clipping, no
+		# ellipsis) so every detail is readable in full; the tick control stays in
+		# its own fixed-width column, aligned with the first line of the label.
 		var b := UiTheme.text_button("%s  %s" % [mark, label], 15, col)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.clip_text = true
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.clip_text = false
+		b.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		b.disabled = ruled
 		b.pressed.connect(_inspect_choice.bind(cid))
 		b.focus_entered.connect(_inspect_choice.bind(cid))
 		row.add_child(b)
 		var acc_btn := UiTheme.text_button("TICK  ✓" if not accepted else "UNTICK", 12, GameSettings.COL_TEXT_FAINT if not accepted else GameSettings.COL_ACCENT)
-		acc_btn.custom_minimum_size = Vector2(76, 0)
+		acc_btn.custom_minimum_size = Vector2(84, 26)
+		acc_btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		acc_btn.disabled = ruled
 		acc_btn.pressed.connect(_toggle_accept.bind(cid))
 		row.add_child(acc_btn)
-		_choice_rows[cid] = {"button": b, "accept": acc_btn}
+		_choice_rows[cid] = {"button": b, "accept": acc_btn, "row": row}
 	# --- verdict text takes priority over the inspection text once one exists
 	if _shown_verdict != "":
 		_verdict_title.text = _verdict_title_text

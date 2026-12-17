@@ -96,7 +96,7 @@ func play_step() -> void:
 	var p := _step_players[_step_index % _step_players.size()]
 	_step_index += 1
 	p.stream = _step_streams[randi() % _step_streams.size()]
-	p.volume_db = -9.0 + randf() * 2.0
+	p.volume_db = -9.0 + randf() * 2.0 + linear_to_db(maxf(sfx_volume, 0.001))
 	p.pitch_scale = 0.94 + randf() * 0.12
 	p.play()
 
@@ -118,9 +118,11 @@ func start_ambience() -> void:
 		_wind.play()
 
 
+## Sets the base wind level in dB (before the ambience volume multiplier).
 func set_wind_level(volume_db: float) -> void:
-	_wind_base_db = volume_db + linear_to_db(maxf(ambience_volume, 0.001))
-	_wind.volume_db = _wind_base_db
+	_wind_base_db = volume_db
+	if _wind != null:
+		_wind.volume_db = _wind_base_db + linear_to_db(maxf(ambience_volume, 0.001))
 
 
 func stop_ambience() -> void:

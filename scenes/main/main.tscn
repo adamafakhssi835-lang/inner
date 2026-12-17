@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://scripts/ui/crosshair.gd" id="5_crosshair"]
 [ext_resource type="Script" path="res://scripts/ui/viewfinder.gd" id="6_viewfinder"]
 [ext_resource type="Script" path="res://scripts/ui/focus_message.gd" id="7_focus"]
-[ext_resource type="Script" path="res://scripts/ui/toast.gd" id="8_toast"]
 [ext_resource type="Script" path="res://scripts/ui/journal.gd" id="9_journal"]
 [ext_resource type="Script" path="res://scripts/ui/comparison_screen.gd" id="10_compare"]
 [ext_resource type="Script" path="res://scripts/ui/reader.gd" id="11_reader"]
@@ -247,16 +246,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("7_focus")
-
-[node name="Toast" type="Control" parent="UI"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("8_toast")
 
 [node name="Journal" type="Control" parent="UI"]
 layout_mode = 3

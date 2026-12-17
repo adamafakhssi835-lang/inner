@@ -100,6 +100,14 @@ func _rebuild() -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 20)
 	outer.add_child(footer)
-	footer.add_child(UiTheme.body_label("Chapter 01: The Assignment  ·  v0.2  ·  target play time 30–45 min", 12, GameSettings.COL_TEXT_FAINT))
+	var build_lbl := UiTheme.body_label("Chapter 01: The Assignment  ·  v0.2  ·  target play time 30–45 min", 12, GameSettings.COL_TEXT_FAINT)
+	build_lbl.name = "BuildLine"
+	footer.add_child(build_lbl)
 	footer.add_child(UiTheme.spacer())
-	footer.add_child(UiTheme.body_label("WASD move  ·  MOUSE look  ·  E interact  ·  F camera  ·  LMB capture  ·  RMB lower camera  ·  TAB journal  ·  ESC pause", 12, GameSettings.COL_TEXT_FAINT))
+	footer.add_child(UiTheme.body_label("v0.2.0-chapter01  ·  Godot 4.3", 12, GameSettings.COL_TEXT_FAINT))
+	# One controls line, wrapped instead of clipped, kept inside the canvas width.
+	var ctrl := UiTheme.body_label("WASD move  ·  MOUSE look  ·  E interact  ·  F camera  ·  LMB capture  ·  RMB lower camera  ·  TAB journal  ·  ESC pause", 12, GameSettings.COL_TEXT_FAINT)
+	ctrl.name = "ControlsLine"
+	ctrl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ctrl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.add_child(ctrl)
