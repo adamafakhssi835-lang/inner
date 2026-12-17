@@ -52,14 +52,16 @@ E2E PASS: A1 surfaces pending evidence
 E2E SHOT: res://ci_out/shots/07_reader_dictaphone.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
-E2E PASS: front door opens an observation note
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E PASS: front door opens an observation note
 E2E PASS: observation note closes
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
 E2E PASS: TAB opens the journal
 E2E PASS: journal opens on Connections
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 E2E SHOT: res://ci_out/shots/08_journal_connections.png err=0
 E2E PASS: journal focus_evidence selects a record
 E2E PASS: new evidence defaults to unresolved
@@ -73,15 +75,13 @@ E2E SHOT: res://ci_out/shots/09_journal_documents.png err=0
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
 E2E PASS: journal VIEW ORIGINAL opens the reader
-E2E PASS: closing the document reader returns to the journal
-E2E PASS: Audio Records tab lists recordings
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
+E2E PASS: closing the document reader returns to the journal
+E2E PASS: Audio Records tab lists recordings
 E2E SHOT: res://ci_out/shots/10_journal_audio.png err=0
 E2E PASS: Contradictions tab starts empty
 E2E PASS: Photographs tab starts with no photographs
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: TAB closes the journal
 E2E PASS: entering the hall sets the area
 E2E PASS: entrance visited flag set
@@ -183,10 +183,10 @@ E2E PASS: plate camera note drops the folder line once the file is read
 E2E PASS: A2 final recording is played
 E2E PASS: both audio records are kept in the journal
 E2E PASS: final recording surfaces pending evidence A2
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: plate camera is ready once file + recording are examined
 E2E PASS: cp_room17 is unlocked once Room 17 is open
+WARNING: Target object freed before starting, aborting Tweener.
+     at: start (scene/animation/tween.cpp:550)
 WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
 WARNING: Target object freed before starting, aborting Tweener.
@@ -199,8 +199,6 @@ WARNING: Target object freed before starting, aborting Tweener.
      at: start (scene/animation/tween.cpp:550)
 E2E PASS: taking the last frame shows the closing note
 E2E PASS: chapter completion flag is set
-WARNING: Target object freed before starting, aborting Tweener.
-     at: start (scene/animation/tween.cpp:550)
 E2E PASS: chapter-complete screen is shown
 E2E SHOT: res://ci_out/shots/26_chapter_complete.png err=0
 E2E PASS: both comparison puzzles are on record
