@@ -40,6 +40,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | 2 | Environment & lighting (materials, five areas, light sources) | done — CI run `50080895287`: 180 checks, 0 failed — see §2 |
 | 2b | Audit (Phase 2.5.1) + technical fixes (Phase 2.5.1b) | done — CI run `50129976819`: 190 checks, 0 failed — see §3 |
 | 3 | Surface relief, entrance rebuild, light balance (Phase 2.5.2) | done — CI run `50147313821`: 195 checks, 0 failed — see §4 |
+| 4 | UI & typography redesign (Phase 2.5.3) | done — 195 checks, 0 failed — see §5 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -316,3 +317,73 @@ on a real renderer, not more numbers guessed from CI screenshots.
 - No new shaders (the project still has none, which keeps the GL Compatibility
   path simple).
 - No UI, puzzle-logic or Chapter 02 work, per the phase brief.
+
+---
+
+## 5. Phase 2.5.3 — UI and typography
+
+### 5.1 The problem this addressed
+
+The audit measured the interface as one monospace face everywhere, 40 labels at
+13 px or under (some at 11), `COL_TEXT_FAINT` at 3.66:1 and `COL_DANGER` at 3.61:1,
+seven equal-weight pause buttons, and no visible keyboard focus against a dark
+room.
+
+### 5.2 Type system
+
+| Role | Face | Used for |
+|---|---|---|
+| Archival title | IMFellEnglishSC | screen titles, chapter headings |
+| Interface | IBM Plex Sans (OFL 1.1) | buttons, labels, tabs, body copy, prompts |
+| Document | Special Elite | document and recording bodies inside the paper sheet |
+| Mechanical | Courier Prime | clock, counters, file identifiers only |
+
+One scale: 12 / 13 / 15 / 17 / 19 / 26 / 46. Nothing rendered below 12 px.
+`tracked_label()` wraps a face in a `FontVariation` so kickers, tab labels and
+state chips can carry real letter-spacing, which the archive look depends on.
+
+### 5.3 Tokens and components
+
+Colour tokens for ink-on-paper, aged stock and the four evidence states
+(Verified / Contradicted / Unresolved / Manipulated). Components: `menu_button`
+(primary variant with a brass edge), `section_header`, `state_chip`,
+`paper_panel` (aged stock, cut edge, soft shadow), `rule`, `mono_label`,
+`ink_label`, `paper_typewriter`. Buttons are 46 px tall with a **2 px brass focus
+ring** so keyboard focus is unmistakable.
+
+### 5.4 Screens changed
+
+- **Title** — tracked eyebrow, serif title with a 148 px brass rule, primary NEW
+  GAME, CONTINUE with a tracked save summary, SETTINGS/QUIT as quiet text
+  buttons. The only animation is a 12 s breathing scrim over the live 3D room.
+- **Pause** — header with area and play time, RESUME primary, **JOURNAL** as a
+  first-class action, save/load/new grouped, and controls/settings/main menu/quit
+  on one quiet row. **MAIN MENU** was added (the brief's fourth item): it saves
+  first and refuses with a status line if the write fails. Save/Load were kept
+  rather than dropped to match the brief's four-item list, because they are the
+  only way to persist an investigation.
+- **Journal** — eyebrow + serif heading, tracked `[TAB] CLOSE`, tabs in the sans
+  face, existing evidence rows and states unchanged.
+- **Document reader** — wider sheet (660 px), typewriter body at 17 px, tracked
+  put-away hint, sans subtitle.
+- **Camera HUD, comparison screen** — inherit the token changes (fonts, contrast,
+  focus ring) but were **not** redesigned: see 5.6.
+
+### 5.5 Verified
+
+195/195 automated checks, including pause/resume, journal tabs, evidence states,
+save/load round-trip, settings persistence and the failure paths from 2.5.1B.
+Screens reviewed as in-game captures (`docs/screenshots/phase253/`).
+
+### 5.6 Remaining issues
+
+1. **Comparison screen** still has the old layout: no zoom control, fixed image
+   scaling, no explicit navigation hint. The brief asks for these; they were not
+   done in this pass.
+2. **Camera HUD** got the type/contrast tokens but not a dedicated minimal
+   redesign — the frame marks and readouts still carry more indicators than the
+   brief wants.
+3. **Typography** measured at 1280x720 from captures only; longer document text
+   was checked by the existing documents, not with new stress copy.
+4. The evidence journal's right-hand pane still uses the dark panel, not the
+   paper surface: documents open in the reader, so the pane holds metadata only.
