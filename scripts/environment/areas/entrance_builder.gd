@@ -39,7 +39,12 @@ func _build_shell(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	kit.wall_z(root, "EntEast", X1 + T * 0.5, Z0, Z1, H, T, Color(0.64, 0.63, 0.59),
 		[{"a": 0.35, "b": 1.65, "y0": 0.0, "y1": 2.45}])
 
-	# Arch casing (dark wood trim around the opening).
+	# Arch casing (dark wood trim around the opening). Opening spans live here so
+	# the casing, the reveal and the skirting all agree on where the holes are.
+	var arch_a := 0.35
+	var arch_b := 1.65
+	var door_a := 0.02
+	var door_b := 1.09
 	var trim := kit.flat("trim_dark", Color(0.15, 0.115, 0.085), 0.85)
 	kit.box(root, "ArchPostL", Vector3(0.10, 2.50, 0.10), Vector3(X1, 1.25, 0.31), trim)
 	kit.box(root, "ArchPostR", Vector3(0.10, 2.50, 0.10), Vector3(X1, 1.25, 1.69), trim)
@@ -60,10 +65,6 @@ func _build_shell(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# to catch.
 	var skirt := kit.flat("skirting", Color(0.22, 0.18, 0.14), 0.85)
 	var skirt_cap := kit.flat("skirting_cap", Color(0.27, 0.22, 0.17), 0.8)
-	var door_a := 0.02
-	var door_b := 1.09
-	var arch_a := 0.35
-	var arch_b := 1.65
 	_skirt_run(kit, root, "SkirtN", "x", Z0 + 0.014, X0, X1, skirt, skirt_cap)
 	_skirt_run(kit, root, "SkirtS", "x", Z1 - 0.014, X0, X1, skirt, skirt_cap)
 	_skirt_run(kit, root, "SkirtW1", "z", X0 + 0.014, Z0, door_a, skirt, skirt_cap)
