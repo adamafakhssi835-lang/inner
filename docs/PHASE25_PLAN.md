@@ -38,6 +38,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 |---|---|---|
 | 1 | Technical audit & bug fixes | done — CI run `50067029736`: 162 checks, 0 failed — see §1 |
 | 2 | Environment & lighting (materials, five areas, light sources) | done — CI run `50080895287`: 180 checks, 0 failed — see §2 |
+| 2b | Audit (Phase 2.5.1) + technical fixes (Phase 2.5.1b) | done — CI run `50129976819`: 190 checks, 0 failed — see §3 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -194,3 +195,28 @@ also helps real hardware, where draw-call submission — not fill rate — is th
 
 Known cosmetic residue: a thin warm specular streak on the hall's south wall where the
 smooth mirror glass catches the pendant at a grazing angle. Physically plausible, left as is.
+
+---
+
+## 3. Phase 2.5.1B — technical fixes from the audit
+
+The Phase 2.5.1 audit produced 31 findings. This pass fixed every technical one that
+could be fixed and *verified* in this environment; visual findings (shaft falloff, room
+luma, typography scale, photo viewer) were deliberately left for the visual pass.
+
+| ID | Severity | Root cause | Fix | Verified by |
+|---|---|---|---|---|
+| T1 | Critical | `_on_pause_load()` closed the menu *before* the load could fail, leaving a paused world with no UI and a dead ESC | validate `has_loadable_save()` first; `_load_from_disk()` now returns success/failure; failure keeps the menu open with a status line | e2e: "LOAD refuses an unreadable save without leaving the pause menu" (mode=8, open=true, paused=true) |
+| T2 | High | title CONTINUE reported its error through the HUD, which is hidden in TITLE mode | title gates CONTINUE on loadability, owns a status line, and a failed launch-time load opens the title instead of a bare screen | e2e: "pause LOAD is disabled when the only save is unreadable", "title-screen messages reach a visible status line" |
+| T9 | Medium | save reader demanded an exact version match and had no fallback | accept `MIN_SUPPORTED_SAVE_VERSION..SAVE_VERSION`, migrate additively, keep `last_frame_save.bak.json`, validate the summary the same way, delete both on delete | e2e: "a corrupt live save falls back to the backup copy" (world={"stage":"one"}) |
+| T18 | Medium | `_say()` always wrote to the HUD | routes to title status, pause status or HUD toast depending on mode | e2e title-status assertion |
+| T10 | Medium | shutter + mirror flash fired before the target was validated | validate first; a refusal is a quiet dry click (`_refuse_capture`) | e2e: "a refused exposure fires no flash" (flash=0.00) |
+| T13 | Medium | per-line reveal tweens were untracked and outlived their labels | tweens tracked in `_reveal_tweens`, killed on close and on rebuild | 13 engine warnings per run → **0**; e2e: "reader reveal tweens are released on close" (before=8, after=0) |
+| T20 | Low | `PLAYER_EYE_HEIGHT` / `INTERACT_RANGE` were duplicated in the scene | `Player._ready()` applies both from `GameSettings` | parse + full e2e run (no regression) |
+| T22 | Low | corner label string rebuilt every frame | rebuilt only when area or minute changes | full e2e run |
+
+**Still open after this pass (technical):** T21 exit-time leak warnings (needs a
+`--verbose` capture to attribute), T23 audio bus layout, T24 unused `knock.wav` /
+`clock_tick.wav`, T7 Windows export (no export templates in this environment), T12
+committed `.import` settings (needs a Godot import run), T11 draw-call reduction (needs a
+measured frame time on real hardware first).

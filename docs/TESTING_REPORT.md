@@ -13,12 +13,12 @@ in CI.
 
 ## 1. Pipeline
 
-| Step | What it does | Result of the final run (`50080895287`) |
+| Step | What it does | Result of the final run (`50129976819`) |
 |---|---|---|
 | 1. Engine | `godot --version` | `4.3.stable.official.77dcf97d8` |
 | 2. Import | `godot --headless --path . --import` | no import errors |
 | 3. Parse check | `python3 tests/gd_parse_check.py` (gdtoolkit 4.3.4) | **40 files checked, 0 with parse errors** |
-| 4. End-to-end playthrough | `xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn` | **180 checks, 0 failed**, `e2e exit code: 0`, 27 screenshots |
+| 4. End-to-end playthrough | `xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn` | **190 checks, 0 failed**, `e2e exit code: 0`, 27 screenshots |
 | 5. Boot smoke | normal `main.tscn` start, 120 frames, script errors fail the run (a boot/crash check — its wall time on software GL is not a frame-rate measurement) | `boot exit code: 0`, no script errors |
 
 The CI workflow then commits `ci_out/` (logs + 27 screenshots) back to the branch with
@@ -26,7 +26,7 @@ The CI workflow then commits `ci_out/` (logs + 27 screenshots) back to the branc
 
 ---
 
-## 2. End-to-end playthrough — what the 180 checks cover
+## 2. End-to-end playthrough — what the 190 checks cover
 
 `tests/e2e_playthrough.gd` is a scene-based test that instantiates the **real**
 `res://scenes/main/main.tscn` and drives it through the same public API the player uses:
@@ -52,8 +52,9 @@ failure. The complete PASS list is `docs/verification/e2e_results.txt`.
 | 10 | Save / load / restart | 15 | save file written; load restores puzzles, gallery (7 photos), documents, recordings, flags; evidence states; player reliability judgement (`contradicted`); play time; loading a completed chapter returns to the completion card; **open hidden door restored**; fresh-launch CONTINUE restores the completed chapter + open door and keeps a taken print off the table; new chapter restarts cleanly; restart clears chapter state; a save written inside the door-split window still opens the wall on load |
 | 11 | Pause & settings | 11 | ESC opens pause; **HUD, viewfinder and crosshair keep processing while the tree is paused** (toast animates, timers tick); LOAD disabled without a save and enabled right after SAVE, status line kept; SAVE writes the file; settings open from pause; closing settings returns to pause; resume returns to gameplay |
 | 12 | Environment & windows (Stage 2) | 18 | screen-blended glow, depth fog and the FILMIC exposure read back from the live `Environment`; positional shadow atlas 2048 px with quadrants `[1, 1, 2, 2]`; exactly the five hero omnis cast shadows out of 19; for all five windows the exterior and glass quads face into the room and the glass layer matches the design (absent only at the entrance); every window throws a light shaft with a valid basis; 170 dust motes across the house; the motes drift |
+| 13 | Failure paths (Phase 2.5.1b) | 10 | a written save is loadable; an unreadable save exists but is not offered; pause LOAD is disabled for an unreadable save; **LOAD refuses it without leaving the pause menu** (no paused dead-end); the refusal is explained on the status line; the player can still resume; a corrupt live save falls back to the backup copy; reader reveal tweens are released on close; a refused exposure fires no flash; title-screen messages reach a visible status line |
 
-Group counts describe each group's narrative coverage; the machine total is `checks=180` in `docs/verification/e2e_results.txt`.
+Group counts describe each group's narrative coverage; the machine total is `checks=190` in `docs/verification/e2e_results.txt`.
 
 Screenshot points (27) are taken at the states listed in `docs/screenshots/README.md`,
 covering title, settings, intro, all five rooms, readers, journal tabs, viewfinder
