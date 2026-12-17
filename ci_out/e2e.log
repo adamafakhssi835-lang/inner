@@ -117,19 +117,29 @@ E2E PASS: comparison reports the confirmed deduction
 E2E PASS: solved comparison no longer asks for details to be ticked
 E2E PASS: solved comparison locks the confirm button
 E2E SHOT: res://ci_out/shots/19_compare_deduction.png err=0
-E2E PASS: closing the comparison returns to the journal
+E2E PASS: the full-screen viewer opens on a print
+E2E PASS: opening the viewer does not change the game mode
+E2E PASS: the viewer opens at fit-to-mount zoom
+E2E SHOT: res://ci_out/shots/20_photo_viewer.png err=0
+E2E PASS: zoom enlarges the print
+E2E PASS: panning is clamped to the print, so no control can leave the screen
+E2E PASS: browsing wraps round and returns to the same print
+E2E PASS: closing the viewer returns to the journal it was opened from
+E2E PASS: viewer frame time (software render)
+E2E PASS: the journal closes after the viewer
+E2E FAIL: closing the comparison returns to the journal :: mode=2
 E2E PASS: reopening a solved comparison shows it as filed
 E2E PASS: reopened solved comparison does not ask for ticks
 E2E PASS: [E] reads the filed deduction back
 E2E PASS: closing the journal returns to gameplay
 E2E PASS: room17_open flag is set by the deduction
 E2E PASS: the hidden door splits open
-E2E SHOT: res://ci_out/shots/20_hidden_door_open.png err=0
+E2E SHOT: res://ci_out/shots/21_hidden_door_open.png err=0
 E2E PASS: the player can walk through the hidden door into Room 17
-E2E SHOT: res://ci_out/shots/21_room17_entered.png err=0
+E2E SHOT: res://ci_out/shots/22_room17_entered.png err=0
 E2E PASS: walking back out returns to the hall
 E2E PASS: entering the study sets the area
-E2E SHOT: res://ci_out/shots/22_study.png err=0
+E2E SHOT: res://ci_out/shots/23_study.png err=0
 E2E PASS: N1 operating card is read
 E2E PASS: operating card surfaces pending evidence N1
 E2E PASS: N2 photography note is read
@@ -138,11 +148,11 @@ E2E PASS: cp_photo_study viewing position lies inside the study
 E2E PASS: P3 study exposure is added to the gallery
 E2E PASS: P3 study exposure surfaces its evidence
 E2E PASS: entering the family room sets the area
-E2E SHOT: res://ci_out/shots/23_family_room.png err=0
+E2E SHOT: res://ci_out/shots/24_family_room.png err=0
 E2E PASS: E005 left portrait opens an observation note
 E2E PASS: left portrait adds its photograph + pending evidence E005
 E2E PASS: examining the portrait reveals the note behind the frame
-E2E SHOT: res://ci_out/shots/24_portrait_four.png err=0
+E2E SHOT: res://ci_out/shots/25_portrait_four.png err=0
 E2E PASS: E007 note behind the portrait is read
 E2E PASS: note surfaces pending evidence E007
 E2E PASS: right portrait adds its photograph + pending evidence E006
@@ -152,13 +162,13 @@ E2E PASS: comparison reports 'contradiction recorded', not a solved crime
 E2E PASS: C2 contradiction is surfaced
 E2E PASS: neither portrait is marked false; the contradiction stays unresolved
 E2E PASS: verdict states the pair does not say which portrait is false
-E2E SHOT: res://ci_out/shots/25_contrast_portraits.png err=0
+E2E SHOT: res://ci_out/shots/26_contrast_portraits.png err=0
 E2E PASS: reading the filed contradiction back keeps its wording
 E2E PASS: reading the filed contradiction back keeps its verdict text
 E2E PASS: Contradictions tab lists both recorded contradictions
-E2E SHOT: res://ci_out/shots/26_journal_contradictions.png err=0
+E2E SHOT: res://ci_out/shots/27_journal_contradictions.png err=0
 E2E PASS: re-entering Room 17 is possible
-E2E SHOT: res://ci_out/shots/27_room17.png err=0
+E2E SHOT: res://ci_out/shots/28_room17.png err=0
 E2E PASS: archive box opens an observation note + pending evidence O2
 E2E PASS: P1 1974 studio print joins the gallery
 E2E PASS: plate camera is not ready before file + recording
@@ -178,7 +188,7 @@ E2E PASS: C3 camera-turned contradiction is surfaced
 E2E PASS: taking the last frame shows the closing note
 E2E PASS: chapter completion flag is set
 E2E PASS: chapter-complete screen is shown
-E2E SHOT: res://ci_out/shots/28_chapter_complete.png err=0
+E2E SHOT: res://ci_out/shots/29_chapter_complete.png err=0
 E2E PASS: both comparison puzzles are on record
 E2E PASS: play time is tracked
 E2E PASS: save writes a file
@@ -201,7 +211,7 @@ E2E PASS: ESC opens the pause menu
 E2E PASS: pause keeps the HUD and viewfinder processing
 E2E PASS: viewfinder and crosshair keep ticking while paused
 E2E PASS: a HUD message animates while paused
-E2E SHOT: res://ci_out/shots/29_pause.png err=0
+E2E SHOT: res://ci_out/shots/30_pause.png err=0
 E2E PASS: pause LOAD is disabled without a save
 E2E PASS: pause menu SAVE writes the save file
 E2E PASS: pause LOAD becomes available right after saving
@@ -230,16 +240,15 @@ ERROR: Parse JSON failed. Error at line 0: Expected 'true','false' or 'null', go
 E2E PASS: a corrupt live save falls back to the backup copy
 E2E PASS: reader reveal tweens are released on close
 E2E PASS: a refused exposure fires no flash
-E2E FAIL: viewer has a photograph to open :: archive empty
-PERF | entrance | avg_ms=165.45 p95_ms=169.05 max_ms=169.05 fps=  6.0 | draws= 706 objects=  555 vram_mb= 44.0
+PERF | entrance | avg_ms=162.90 p95_ms=165.27 max_ms=165.27 fps=  6.1 | draws= 706 objects=  555 vram_mb= 44.3
 E2E PASS: perf probe: entrance
-PERF | hall     | avg_ms=153.77 p95_ms=157.10 max_ms=158.40 fps=  6.5 | draws= 648 objects=  495 vram_mb= 44.0
+PERF | hall     | avg_ms=151.93 p95_ms=154.49 max_ms=154.49 fps=  6.6 | draws= 648 objects=  495 vram_mb= 44.3
 E2E PASS: perf probe: hall
-PERF | study    | avg_ms=130.48 p95_ms=132.49 max_ms=132.49 fps=  7.7 | draws= 207 objects=  191 vram_mb= 44.0
+PERF | study    | avg_ms=128.45 p95_ms=130.41 max_ms=130.41 fps=  7.8 | draws= 207 objects=  191 vram_mb= 44.3
 E2E PASS: perf probe: study
-PERF | family   | avg_ms=137.29 p95_ms=147.10 max_ms=147.10 fps=  7.3 | draws= 105 objects=  121 vram_mb= 44.0
+PERF | family   | avg_ms=135.92 p95_ms=146.44 max_ms=146.44 fps=  7.4 | draws= 105 objects=  121 vram_mb= 44.3
 E2E PASS: perf probe: family
-PERF | room17   | avg_ms=137.36 p95_ms=146.02 max_ms=146.02 fps=  7.3 | draws= 142 objects=  124 vram_mb= 44.0
+PERF | room17   | avg_ms=136.81 p95_ms=140.18 max_ms=140.18 fps=  7.3 | draws= 142 objects=  124 vram_mb= 44.3
 E2E PASS: perf probe: room17
 E2E PASS: environment adds screen-blended glow
 E2E PASS: environment runs depth fog
@@ -260,7 +269,7 @@ E2E PASS: every window throws a light shaft
 E2E PASS: dust motes fill the window light
 E2E PASS: dust motes drift over time
 E2E PASS: title-screen messages reach a visible status line
-E2E SUMMARY: 196 checks, 1 failed
+E2E SUMMARY: 204 checks, 1 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 2 resources still in use at exit (run with --verbose for details).
