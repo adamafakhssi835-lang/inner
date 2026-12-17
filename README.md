@@ -383,7 +383,7 @@ data/
   documents/*.json                  6 documents      recordings/*.json  2 audio recordings
   puzzles/puzzle_missing_door.json, puzzle_portraits.json
 tests/
-  e2e_playthrough.gd / .tscn    automated end-to-end playthrough (190 checks + 27 screenshots)
+  e2e_playthrough.gd / .tscn    automated end-to-end playthrough (195 checks + 29 screenshots)
   gd_parse_check.py             gdtoolkit parse check over every .gd
 tools/asset_sources/            the Python generators that produced the audio, textures and photo grades
 docs/
@@ -403,7 +403,7 @@ Autoloads are used only for systems that must be global and survive `reload_curr
 - **Verified in CI on Godot 4.3** (Linux, Xvfb + Mesa llvmpipe software GL, 1280×720):
   - headless import: OK (no import errors),
   - gdtoolkit parse check: 40 files, 0 parse errors,
-  - **end-to-end playthrough: 190 checks, 0 failed**, exit code 0
+  - **end-to-end playthrough: 195 checks, 0 failed**, exit code 0
     (`docs/verification/e2e_results.txt`),
   - normal boot smoke (main scene, 240 frames): exit code 0, no script errors.
 - The e2e test drives the **real** `main.tscn`: title → settings (persist + apply) →

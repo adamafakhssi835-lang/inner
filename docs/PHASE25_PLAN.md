@@ -39,6 +39,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | 1 | Technical audit & bug fixes | done — CI run `50067029736`: 162 checks, 0 failed — see §1 |
 | 2 | Environment & lighting (materials, five areas, light sources) | done — CI run `50080895287`: 180 checks, 0 failed — see §2 |
 | 2b | Audit (Phase 2.5.1) + technical fixes (Phase 2.5.1b) | done — CI run `50129976819`: 190 checks, 0 failed — see §3 |
+| 3 | Surface relief, entrance rebuild, light balance (Phase 2.5.2) | done — CI run `50147313821`: 195 checks, 0 failed — see §4 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -220,3 +221,91 @@ luma, typography scale, photo viewer) were deliberately left for the visual pass
 `clock_tick.wav`, T7 Windows export (no export templates in this environment), T12
 committed `.import` settings (needs a Godot import run), T11 draw-call reduction (needs a
 measured frame time on real hardware first).
+
+---
+
+## 4. Phase 2.5.2 — environment, lighting, materials
+
+Approved direction unchanged: cinematic realism, balanced quality/performance.
+Everything below was verified from the player's camera at 1280x720, through the
+automated playthrough's fixed viewpoints (the only renderer available here — see
+the limitation at the end).
+
+### 4.1 The system that went in (shared kit, all five areas)
+
+| Change | File | Why |
+|---|---|---|
+| Tiling normal maps derived from the existing albedo textures, attached by convention (`<albedo>_n.png`) | `world_kit.gd`, `tools/make_material_maps.py` | Every plane was a colour field; raking lamplight had nothing to catch |
+| Low-frequency grunge tile used as a UV2 detail multiply, offset per material | `world_kit.gd`, `grunge_detail.jpg` | Wallpaper tiled identically on every wall; aging was uniform |
+| `variant_tint()` / `variant_rough()` — deterministic +-3% drift per wall segment | `world_kit.gd` | A nine-metre run of wallpaper read as one flat surface |
+| `glow_pool_mat()` / `floor_pool()` — one-quad, texture-masked additive spill | `world_kit.gd` | Practicals had no light on the floor under them |
+| Shaft quads: back faces culled, alpha 0.22 -> 0.14, no depth write | `world_kit.gd` | Audit T3: an edge-on pair stacked into a hard white sliver |
+
+### 4.2 Entrance — the reference area
+
+- Two-piece skirting (base + cap bead) on all four walls, **broken where the arch
+  and the front door actually interrupt it**; dado rail on the read-at-eye-height
+  walls; casing around the front door; reveal faces and an oak threshold in the
+  archway, so the doorway has depth instead of being a hole in paper.
+- Window: projecting stone sill, and the daylight the window throws — a soft cold
+  pool on the boards in front of it plus spill at the sill. The table lamp's light
+  moved from "somewhere above the table" to the shade, with a warm pool beneath it.
+- Wear is **placed, not sprinkled**: two scuff patches where the door is opened and
+  the traffic line crosses, and a rubbed rug edge at the arch. Nothing else in the
+  room is distressed.
+- Light levels: fill 0.32 -> 0.42, window wash 0.55 -> 0.82, lamp 1.15 -> 1.30,
+  after the first pass (fill 0.26) dropped the near walls to black.
+
+### 4.3 The other four areas
+
+Same material system, since they all build through the shared kit. Composition:
+the hall gets the pendant's pool on the floor and warmer fills (0.40/0.42 ->
+1.05/0.85) because it was the house's tonal outlier; study and family lose a
+little wide fill (0.34 -> 0.29) so their practicals carry the contrast. No new
+lights anywhere, no new shadow-casting lights, no map enlargement.
+
+### 4.4 Measured: before vs after, same route, same machine
+
+Both columns are the `PERF` probe (fixed viewpoints, 24-frame warm-up, 90
+samples, `TIME_PROCESS`), desktop 1280x720. **Software rendering**: Mesa llvmpipe
+under xvfb on a 4-vCPU GitHub runner — a regression guard, not a GPU frame rate.
+
+| Area | Before (ms) | After (ms) | Delta | Draws b -> a | FPS b -> a (llvmpipe) |
+|---|---|---|---|---|---|
+| Entrance | 137.10 | 148.09 | +8.0% | 671 -> 706 | 7.3 -> 6.8 |
+| Main Hall | 128.89 | 139.88 | +8.5% | 606 -> 648 | 7.8 -> 7.1 |
+| Photography Study | 105.27 | 117.71 | +11.8% | 175 -> 207 | 9.5 -> 8.5 |
+| Family Room | 115.19 | 124.56 | +8.1% | 111 -> 105 | 8.7 -> 8.0 |
+| Hidden Passage / R17 | 120.98 | 125.77 | +4.0% | 148 -> 142 | 8.3 -> 8.0 |
+
+Video memory: **41.6 MB -> 43.6 MB** (+2.0 MB: six normal maps and the grunge
+tile). Scene objects are unchanged in study/family/room 17 (191 / 121 / 124) and
+rise only where geometry was added (entrance +24, hall +11).
+
+The ~8% cost is the extra texture fetch per fragment. That is the worst case: a
+software rasterizer is per-pixel bound, while a GPU pays a fraction of it. **The
+hardware number is unmeasured.**
+
+### 4.5 Tonal balance (measured mean luma of the same screenshots)
+
+| Area | Before | After |
+|---|---|---|
+| Entrance | 0.117 | 0.109 |
+| Main Hall | 0.063 | 0.068 |
+| Study | 0.185 | 0.186 |
+| Family Room | 0.211 | 0.210 |
+| Room 17 | 0.171 | 0.171 |
+
+The band is **not closed**: the hall is still roughly three times darker than the
+family room. Raising three fills and adding a pool moved it only 8% relative. This
+is the honest state of audit finding T4 — it needs a lighting pass judged by eye
+on a real renderer, not more numbers guessed from CI screenshots.
+
+### 4.6 What this phase did not do
+
+- No hardware frame rate, no 30 FPS claim.
+- No decal-based wear or authored normal maps: relief is derived from albedo
+  luminance, so it is plausible rather than physically exact.
+- No new shaders (the project still has none, which keeps the GL Compatibility
+  path simple).
+- No UI, puzzle-logic or Chapter 02 work, per the phase brief.

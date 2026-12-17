@@ -264,6 +264,18 @@ func _run() -> void:
 	_log(DocumentLibrary.exists("doc_assignment") and DocumentLibrary.exists("doc_blueprint") and DocumentLibrary.exists("rec_contractor") and DocumentLibrary.exists("rec_expected"), "documents + recordings load from data/", "")
 	_log(not DocumentLibrary.is_discovered("doc_assignment") and not _doc_ids(DocumentLibrary.get_discovered("document")).has("doc_assignment"), "unread documents are hidden until read", "")
 	await _shot("entrance_spawn")
+	# Two fixed survey views of the entrance itself, so the reference area can be
+	# reviewed from the player's camera and not only from the arch: the document
+	# table under the lamp, and the front door with the window light behind it.
+	var pl0: Player = main.player
+	pl0.teleport(Vector3(-7.55, 0.05, 1.62), 0.0, -0.06)
+	await _frames(6)
+	await _shot("entrance_table")
+	pl0.teleport(Vector3(-8.05, 0.05, 1.30), 1.15, -0.02)
+	await _frames(6)
+	await _shot("entrance_door")
+	pl0.teleport(Vector3(-7.55, 0.05, 1.62), 0.0, 0.0)
+	await _frames(4)
 
 	# Movement + collision in the entrance
 	var start_pos := player.global_position
