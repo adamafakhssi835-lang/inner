@@ -125,7 +125,8 @@ func _draw() -> void:
 	if _confirm_text != "":
 		# A recorded frame is confirmed on the frame itself, in brass, and fades.
 		var a := clampf(_confirm_t / 0.6, 0.0, 1.0)
-		draw_string(f_ui, Vector2(inset, h - inset + 20.0), _confirm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.86, 0.72, 0.46, 0.95 * a))
+		# Sits one line above the instruction it used to collide with.
+		draw_string(f_ui, Vector2(inset, h - inset - 6.0), _confirm_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.86, 0.72, 0.46, 0.95 * a))
 	if _flash > 0.0:
 		# Softer than before: a shutter blink, not a white-out of the room.
 		draw_rect(Rect2(0, 0, w, h), Color(1, 0.98, 0.94, _flash * 0.55))
