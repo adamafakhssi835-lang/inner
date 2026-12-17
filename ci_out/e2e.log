@@ -18,14 +18,6 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
      at: initialize (servers/audio_server.cpp:247)
 
 E2E BEGIN
-SCRIPT ERROR: Parse Error: Identifier "arch_a" not declared in the current scope.
-          at: GDScript::reload (res://scripts/environment/areas/entrance_builder.gd:50)
-SCRIPT ERROR: Parse Error: Identifier "arch_b" not declared in the current scope.
-          at: GDScript::reload (res://scripts/environment/areas/entrance_builder.gd:51)
-ERROR: Failed to load script "res://scripts/environment/areas/entrance_builder.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: HouseWorld._run_builder (res://scripts/environment/house_world.gd:70)
 E2E PASS: boots to title screen
 E2E PASS: five areas defined in order
 E2E PASS: fresh boot has no evidence or photographs
@@ -45,24 +37,20 @@ E2E PASS: documents + recordings load from data/
 E2E PASS: unread documents are hidden until read
 E2E SHOT: res://ci_out/shots/04_entrance_spawn.png err=0
 E2E PASS: WASD moves the player
-E2E FAIL: walls block the player :: z=4.51
+E2E PASS: walls block the player
 E2E PASS: mouse motion rotates the view
-E2E FAIL: interactable exists: AssignmentPickup :: not found
-E2E FAIL: E001 assignment opens in the reader :: mode=2
-E2E FAIL: reading the assignment surfaces pending evidence E001 :: pending=false
+E2E PASS: E001 assignment opens in the reader
+E2E PASS: reading the assignment surfaces pending evidence E001
 E2E SHOT: res://ci_out/shots/05_reader_assignment.png err=0
 E2E PASS: reader closes into gameplay
-E2E FAIL: interactable exists: BlueprintPickup :: not found
-E2E FAIL: E002 blueprint opens in the reader :: mode=2
-E2E FAIL: blueprint surfaces pending evidence E002 :: 
+E2E PASS: E002 blueprint opens in the reader
+E2E PASS: blueprint surfaces pending evidence E002
 E2E SHOT: res://ci_out/shots/06_reader_blueprint.png err=0
-E2E FAIL: interactable exists: DictaphonePickup :: not found
-E2E FAIL: A1 dictaphone opens the audio transcript :: mode=2
-E2E FAIL: A1 is recorded as an audio record :: n=0
-E2E FAIL: A1 surfaces pending evidence :: 
+E2E PASS: A1 dictaphone opens the audio transcript
+E2E PASS: A1 is recorded as an audio record
+E2E PASS: A1 surfaces pending evidence
 E2E SHOT: res://ci_out/shots/07_reader_dictaphone.png err=0
-E2E FAIL: interactable exists: FrontDoorInteractable :: not found
-E2E FAIL: front door opens an observation note :: mode=2
+E2E PASS: front door opens an observation note
 E2E PASS: observation note closes
 E2E PASS: TAB opens the journal
 E2E PASS: journal opens on Connections
@@ -72,11 +60,11 @@ E2E PASS: new evidence defaults to unresolved
 E2E PASS: viewing an item files it on record
 E2E PASS: nothing is marked manipulated automatically
 E2E PASS: player can explicitly mark a record manipulated
-E2E FAIL: Documents tab lists read documents :: n=0
+E2E PASS: Documents tab lists read documents
 E2E SHOT: res://ci_out/shots/09_journal_documents.png err=0
 E2E PASS: journal VIEW ORIGINAL opens the reader
 E2E PASS: closing the document reader returns to the journal
-E2E FAIL: Audio Records tab lists recordings :: 
+E2E PASS: Audio Records tab lists recordings
 E2E SHOT: res://ci_out/shots/10_journal_audio.png err=0
 E2E PASS: Contradictions tab starts empty
 E2E PASS: Photographs tab starts with no photographs
@@ -179,7 +167,7 @@ E2E PASS: Adrian's file surfaces pending evidence E008
 E2E PASS: plate camera still not ready before the final recording
 E2E PASS: plate camera note drops the folder line once the file is read
 E2E PASS: A2 final recording is played
-E2E FAIL: both audio records are kept in the journal :: n=1
+E2E PASS: both audio records are kept in the journal
 E2E PASS: final recording surfaces pending evidence A2
 E2E PASS: plate camera is ready once file + recording are examined
 E2E PASS: cp_room17 is unlocked once Room 17 is open
@@ -198,19 +186,13 @@ E2E PASS: load restores player reliability judgements
 E2E PASS: load restores play time
 E2E PASS: loading a completed chapter returns to the completion card
 E2E PASS: load restores the open hidden door
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: HouseWorld._run_builder (res://scripts/environment/house_world.gd:70)
 E2E PASS: CONTINUE from a fresh launch restores the completed chapter
 E2E PASS: the open hidden door is restored on a fresh launch
 E2E PASS: a taken print stays off the table after a fresh launch
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: HouseWorld._run_builder (res://scripts/environment/house_world.gd:70)
 E2E PASS: a new chapter restarts cleanly after save-load
 E2E PASS: restart clears chapter state
 E2E PASS: deduction is solved before the door-split timer fires
 E2E PASS: a save can be written inside the door-split window
-SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: HouseWorld._run_builder (res://scripts/environment/house_world.gd:70)
 E2E PASS: loading the window save returns to gameplay
 E2E PASS: loading a save from the door-split window still opens the wall
 E2E PASS: ESC opens the pause menu
@@ -246,22 +228,23 @@ ERROR: Parse JSON failed. Error at line 0: Expected 'true','false' or 'null', go
 E2E PASS: a corrupt live save falls back to the backup copy
 E2E PASS: reader reveal tweens are released on close
 E2E PASS: a refused exposure fires no flash
-PERF | entrance | avg_ms=106.63 p95_ms=108.57 max_ms=108.79 fps=  9.4 | draws= 422 objects=  354 vram_mb= 39.9
+PERF | entrance | avg_ms=165.45 p95_ms=167.35 max_ms=167.35 fps=  6.0 | draws= 694 objects=  545 vram_mb= 43.6
 E2E PASS: perf probe: entrance
-PERF | hall     | avg_ms=154.62 p95_ms=158.73 max_ms=158.73 fps=  6.5 | draws= 587 objects=  466 vram_mb= 39.9
+PERF | hall     | avg_ms=154.24 p95_ms=156.89 max_ms=156.89 fps=  6.5 | draws= 606 objects=  485 vram_mb= 43.6
 E2E PASS: perf probe: hall
-PERF | study    | avg_ms=128.93 p95_ms=131.59 max_ms=131.59 fps=  7.8 | draws= 175 objects=  191 vram_mb= 39.9
+PERF | study    | avg_ms=128.83 p95_ms=135.10 max_ms=135.10 fps=  7.8 | draws= 175 objects=  191 vram_mb= 43.6
 E2E PASS: perf probe: study
-PERF | family   | avg_ms=137.77 p95_ms=147.93 max_ms=147.93 fps=  7.3 | draws= 105 objects=  121 vram_mb= 39.9
+PERF | family   | avg_ms=136.84 p95_ms=140.63 max_ms=140.63 fps=  7.3 | draws= 105 objects=  121 vram_mb= 43.6
 E2E PASS: perf probe: family
-PERF | room17   | avg_ms=137.85 p95_ms=140.55 max_ms=140.55 fps=  7.3 | draws= 142 objects=  124 vram_mb= 39.9
+PERF | room17   | avg_ms=138.44 p95_ms=145.41 max_ms=145.41 fps=  7.2 | draws= 142 objects=  124 vram_mb= 43.6
 E2E PASS: perf probe: room17
 E2E PASS: environment adds screen-blended glow
 E2E PASS: environment runs depth fog
 E2E PASS: filmic tonemap runs at the brighter exposure
 E2E PASS: shadow atlas is sized for cube shadows
-E2E FAIL: only the five hero lights cast shadows :: casting=["FamPortraitWallLight", "HallPendantLight", "R17BulbLight", "StudyDeskLight"] of 16 omnis
-E2E FAIL: EntWindow exists :: missing
+E2E PASS: only the five hero lights cast shadows
+E2E PASS: EntWindow quads face into the room
+E2E PASS: EntWindow glass layer matches its design
 E2E PASS: HallWindow1 quads face into the room
 E2E PASS: HallWindow1 glass layer matches its design
 E2E PASS: HallWindow2 quads face into the room
@@ -270,11 +253,11 @@ E2E PASS: StuWindow quads face into the room
 E2E PASS: StuWindow glass layer matches its design
 E2E PASS: FamWindow quads face into the room
 E2E PASS: FamWindow glass layer matches its design
-E2E FAIL: every window throws a light shaft :: windows=5
-E2E FAIL: dust motes fill the window light :: motes=136
+E2E PASS: every window throws a light shaft
+E2E PASS: dust motes fill the window light
 E2E PASS: dust motes drift over time
 E2E PASS: title-screen messages reach a visible status line
-E2E SUMMARY: 198 checks, 20 failed
+E2E SUMMARY: 195 checks, 0 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 2 resources still in use at exit (run with --verbose for details).

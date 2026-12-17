@@ -1,8 +1,2 @@
 Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
 
-SCRIPT ERROR: Parse Error: Identifier "arch_a" not declared in the current scope.
-          at: GDScript::reload (res://scripts/environment/areas/entrance_builder.gd:50)
-SCRIPT ERROR: Parse Error: Identifier "arch_b" not declared in the current scope.
-          at: GDScript::reload (res://scripts/environment/areas/entrance_builder.gd:51)
-ERROR: Failed to load script "res://scripts/environment/areas/entrance_builder.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
