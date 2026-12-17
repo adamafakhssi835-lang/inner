@@ -85,6 +85,9 @@ func _rebuild() -> void:
 	var rule := ColorRect.new()
 	rule.color = GameSettings.COL_ACCENT_DIM
 	rule.custom_minimum_size = Vector2(148, 2)
+	# A VBox stretches children by default: without this the brass underline ran
+	# the full width of the screen and read as a divider between sections.
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	outer.add_child(t)
 	outer.add_child(rule)
@@ -119,7 +122,9 @@ func _rebuild() -> void:
 	var b_quit := UiTheme.text_button("QUIT", GameSettings.FS_SMALL, GameSettings.COL_TEXT_FAINT)
 	b_quit.pressed.connect(func() -> void: quit_requested.emit())
 	nav.add_child(b_quit)
-	buttons.add_child(UiTheme.spacer(false, false))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, GameSettings.SP_M)
+	buttons.add_child(gap)
 	buttons.add_child(nav)
 	_status_label = UiTheme.body_label(_status_text, 13, GameSettings.COL_DANGER)
 	_status_label.name = "StatusLine"
