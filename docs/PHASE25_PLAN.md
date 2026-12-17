@@ -44,6 +44,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | 5 | Photography presentation (Phase 2.5.4) | viewer done — 204 checks, 0 failed — see §6 |
 | 6 | Audio & atmosphere (Phase 2.5.5) | mixer done — 212 checks, 0 failed — see §7 |
 | 7 | Camera HUD reduction (Phase 2.5.5b) | done — 215 checks, 0 failed — see §8 |
+| 8 | Comparison view + hall lighting (Phase 2.5.6) | done — 215 checks, 0 failed — see §9 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -557,3 +558,38 @@ and the line was moved one row up.
 
 **Still open:** the comparison screen still has no zoom or navigation — it is the
 only screen of the nine that has not been through this treatment.
+
+---
+
+## 9. Phase 2.5.6 — comparison view and hall lighting
+
+### 9.1 Comparison screen (the last un-redesigned screen)
+
+Both prints now sit in **clipped mounts** and share **one fit factor** — the
+smaller of the two fits — so a difference the player sees is a difference in the
+photographs, not in how they were scaled. Zoom 1.0 / 1.5 / 2.2 / 3.0 and a single
+pan move both prints together, clamped to the tighter of the two overscans.
+Wheel, `+`/`−` and `[R]` reset; left-drag pans.
+
+Comparison logic, verdicts and evidence are untouched: this changes how the
+photographs are shown, not what the game concludes from them.
+
+Two defects were caught by looking at the captures rather than the code:
+1. The mounts rendered **black** — a clipped `Control` does not size itself from
+   its texture the way a bare `TextureRect` did, so the view had to be applied
+   every frame (run `50184245119` → fixed in `50185207698`; measured left-print
+   mean luma went from ~0 to 40.6).
+2. Zoom has no on-screen readout yet (keyboard/mouse only).
+
+### 9.2 Hall lighting
+
+West fill 1.05 → 2.20, wall fill 0.85 → 1.70, same two lights, no new shadow
+passes. Measured mean luma of the hall capture: **0.063 → 0.077** (family room
+0.211). The gap is narrower but **still open** — the hall remains the darkest
+room, which may be right for the space and wrong for readability; that is a
+judgement call that needs a human eye on a real renderer.
+
+### 9.3 Verified
+
+Run `50185207698` — 215 checks, 0 failed. Screenshots: `18_compare_hall.png`
+(prints visible, analysis panel intact).
