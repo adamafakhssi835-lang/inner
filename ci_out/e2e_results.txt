@@ -1,4 +1,4 @@
-checks=180 failed=1
+checks=180 failed=0
 PASS | boots to title screen | mode=0
 PASS | five areas defined in order | ["entrance", "main_hall", "photo_study", "family_room", "room17"]
 PASS | fresh boot has no evidence or photographs | 
@@ -89,8 +89,8 @@ PASS | reopened solved comparison does not ask for ticks | This comparison is al
 PASS | [E] reads the filed deduction back | title=DEDUCTION CONFIRMED — THE DOOR LEFT OF THE RADIATOR
 PASS | closing the journal returns to gameplay | mode=2
 PASS | room17_open flag is set by the deduction | 
-PASS | the hidden door splits open | waited=736ms
-PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -1.063889)
+PASS | the hidden door splits open | waited=720ms
+PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -1.023889)
 PASS | walking back out returns to the hall | main_hall
 PASS | entering the study sets the area | photo_study
 PASS | N1 operating card is read | mode=7
@@ -137,12 +137,12 @@ PASS | taking the last frame shows the closing note | mode=3
 PASS | chapter completion flag is set | 
 PASS | chapter-complete screen is shown | mode=10
 PASS | both comparison puzzles are on record | solved=2
-PASS | play time is tracked | t=37.4
+PASS | play time is tracked | t=37.5
 PASS | save writes a file | true
 PASS | load restores puzzles, gallery, documents, recordings and flags | p=true photos=7
 PASS | load restores evidence states | C2=true A2=true E8=true
 PASS | load restores player reliability judgements | contradicted
-PASS | load restores play time | t=37.4
+PASS | load restores play time | t=37.5
 PASS | loading a completed chapter returns to the completion card | mode=10
 PASS | load restores the open hidden door | 
 PASS | CONTINUE from a fresh launch restores the completed chapter | mode=10
@@ -153,15 +153,15 @@ PASS | restart clears chapter state |
 PASS | deduction is solved before the door-split timer fires | flag=false
 PASS | a save can be written inside the door-split window | 
 PASS | loading the window save returns to gameplay | mode=2
-PASS | loading a save from the door-split window still opens the wall | waited=2173ms
+PASS | loading a save from the door-split window still opens the wall | waited=2103ms
 PASS | ESC opens the pause menu | mode=8
 PASS | pause keeps the HUD and viewfinder processing | paused=true vf=true xh=true
-PASS | viewfinder and crosshair keep ticking while paused | vf=6.128 xh=6.128
+PASS | viewfinder and crosshair keep ticking while paused | vf=6.123 xh=6.123
 PASS | a HUD message animates while paused | a=1.00
 PASS | pause LOAD is disabled without a save | disabled=true
 PASS | pause menu SAVE writes the save file | 
 PASS | pause LOAD becomes available right after saving | disabled=false
-PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-17 14:42:31
+PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-17 14:46:24
 PASS | settings open from the pause menu | mode=9
 PASS | closing settings returns to the pause menu | mode=8
 PASS | pause menu resumes the game | mode=2
@@ -182,4 +182,4 @@ PASS | FamWindow quads face into the room | Exterior=1.00 Glass=1.00
 PASS | FamWindow glass layer matches its design | glass=true
 PASS | every window throws a light shaft | windows=5
 PASS | dust motes fill the window light | motes=170
-FAIL | dust motes drift over time | moved=0.00007
+PASS | dust motes drift over time | max_moved=0.00109 over 8 motes
