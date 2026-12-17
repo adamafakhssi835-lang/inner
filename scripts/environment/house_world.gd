@@ -146,13 +146,13 @@ func _build_shell() -> void:
 	shell.name = "Shell"
 	add_child(shell)
 	# One floor slab under the whole first floor.
-	var floor_mat := kit.mat("floor", "res://assets/textures/wood_floor.jpg", Vector2(7.2, 3.6), Color(0.80, 0.78, 0.76), 0.72, false, 1.0, 0.75)
+	var floor_mat := kit.mat("floor", "res://assets/textures/wood_floor.jpg", Vector2(7.2, 3.6), Color(0.80, 0.78, 0.76), 0.72)
 	var cx := -1.3
 	var cz := -1.05
 	kit.box(shell, "Floor", Vector3(16.4, 0.1, 7.6), Vector3(cx, -0.05, cz), floor_mat, Vector3.ZERO, false)
 	kit.static_box(shell, "FloorBody", Vector3(17.0, 0.3, 8.2), Vector3(cx, -0.15, cz))
 	# One ceiling slab.
-	var ceil_mat := kit.mat("ceil", "res://assets/textures/plaster_ceiling.jpg", Vector2(5.6, 2.8), Color(0.56, 0.54, 0.50), 0.95, false, 0.6, 0.5)
+	var ceil_mat := kit.mat("ceil", "res://assets/textures/plaster_ceiling.jpg", Vector2(5.6, 2.8), Color(0.56, 0.54, 0.50))
 	kit.box(shell, "Ceiling", Vector3(16.4, 0.12, 7.6), Vector3(cx, H + 0.06, cz), ceil_mat, Vector3.ZERO, false)
 
 

@@ -215,4 +215,4 @@ func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# Cold window light from the east.
 	kit.omni(root, "FamWindowLight", Vector3(0.45, 1.85, -2.65), Color(0.64, 0.74, 0.90), 0.58, 5.2, 1.3)
 	# Ceiling fill.
-	kit.omni(root, "FamFill", Vector3(-1.0, 2.6, -2.3), Color(0.62, 0.64, 0.72), 0.29, 6.0, 1.2)
+	kit.omni(root, "FamFill", Vector3(-1.0, 2.6, -2.3), Color(0.62, 0.64, 0.72), 0.34, 6.0, 1.2)
