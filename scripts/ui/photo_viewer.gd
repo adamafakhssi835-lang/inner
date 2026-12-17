@@ -243,9 +243,9 @@ func _apply_zoom() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_SORT_CHILDREN:
-		if _open:
-			_set_pan(_pan)
+	# Re-fit when the mount changes size (resolution change, fullscreen toggle).
+	if what == NOTIFICATION_RESIZED and _open:
+		_set_pan(_pan)
 
 
 func _gui_input(event: InputEvent) -> void:
