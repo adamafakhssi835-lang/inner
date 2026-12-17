@@ -9,6 +9,8 @@ signal load_requested()
 signal new_game_requested()
 signal settings_requested()
 signal quit_requested()
+signal main_menu_requested()
+signal journal_requested()
 
 var _root: Control
 var _open: bool = false
@@ -74,56 +76,66 @@ func _rebuild() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
-	var panel := UiTheme.panel(Color(0.075, 0.075, 0.085, 0.99), GameSettings.COL_BORDER, 1, 34)
-	panel.custom_minimum_size = Vector2(620, 0)
+	var panel := UiTheme.panel(Color(0.062, 0.062, 0.070, 0.985), GameSettings.COL_BORDER, 1, GameSettings.SP_XL)
+	panel.custom_minimum_size = Vector2(560, 0)
 	center.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
-	var title := UiTheme.title_label("THE LAST FRAME", 30, GameSettings.COL_TEXT)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Header: an eyebrow, the screen's name in the serif, and a hairline. Same
+	# structure as the title screen and the journal, so the three read as one
+	# archive rather than three menus.
+	v.add_child(UiTheme.tracked_label("BLACKWOOD HOUSE  ·  CHAPTER 01", GameSettings.FS_MICRO, GameSettings.COL_ACCENT_DIM, 3))
+	var title := UiTheme.title_label("PAUSED", GameSettings.FS_HEAD, GameSettings.COL_TEXT)
 	v.add_child(title)
-	var sub := UiTheme.body_label("Blackwood House — first floor  ·  Chapter 01: The Assignment", 13, GameSettings.COL_TEXT_FAINT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub := UiTheme.body_label("%s  ·  %s" % [GameState.current_area.capitalize(), GameSettings.format_time_seconds(GameState.play_time)], GameSettings.FS_SMALL, GameSettings.COL_TEXT_FAINT)
 	v.add_child(sub)
 	v.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
 	var buttons := VBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 8)
+	buttons.add_theme_constant_override("separation", GameSettings.SP_S)
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(buttons)
-	var b_resume := UiTheme.button("RESUME", Vector2(280, 42), 15)
+	var b_resume := UiTheme.menu_button("RESUME", true)
 	b_resume.pressed.connect(func() -> void: resume_requested.emit())
 	buttons.add_child(b_resume)
-	var b_save := UiTheme.button("SAVE INVESTIGATION", Vector2(280, 42), 15)
+	buttons.add_child(UiTheme.rule(GameSettings.COL_BORDER_SOFT))
+	# Journal is a first-class pause action: it is where the player checks what
+	# they have before deciding to save.
+	var b_journal := UiTheme.button("JOURNAL", Vector2(320, 40), GameSettings.FS_SMALL)
+	b_journal.pressed.connect(func() -> void: journal_requested.emit())
+	buttons.add_child(b_journal)
+	var b_save := UiTheme.button("SAVE INVESTIGATION", Vector2(320, 40), GameSettings.FS_SMALL)
 	b_save.pressed.connect(func() -> void: save_requested.emit())
 	buttons.add_child(b_save)
-	var b_load := UiTheme.button("LOAD INVESTIGATION", Vector2(280, 42), 15)
+	var b_load := UiTheme.button("LOAD INVESTIGATION", Vector2(320, 40), GameSettings.FS_SMALL)
 	b_load.disabled = not _has_save
 	b_load.pressed.connect(func() -> void: load_requested.emit())
 	buttons.add_child(b_load)
-	var b_new := UiTheme.button("NEW INVESTIGATION", Vector2(280, 42), 15)
+	var b_new := UiTheme.button("NEW INVESTIGATION", Vector2(320, 40), GameSettings.FS_SMALL)
 	b_new.pressed.connect(func() -> void: new_game_requested.emit())
 	buttons.add_child(b_new)
-	var b_controls := UiTheme.button("CONTROLS", Vector2(280, 42), 15)
+	buttons.add_child(UiTheme.rule(GameSettings.COL_BORDER_SOFT))
+	# Navigation leaves the game: lowest weight on the screen, all four on one
+	# line so they cannot be mistaken for the primary actions.
+	var nav := HBoxContainer.new()
+	nav.add_theme_constant_override("separation", GameSettings.SP_M)
+	nav.alignment = BoxContainer.ALIGNMENT_CENTER
+	var b_controls := UiTheme.text_button("CONTROLS", GameSettings.FS_SMALL, GameSettings.COL_TEXT_DIM)
 	b_controls.pressed.connect(func() -> void:
 		_show_controls = not _show_controls
 		_controls_box.visible = _show_controls
-		panel.reset_size()
-	)
-	buttons.add_child(b_controls)
-	var b_settings := UiTheme.button("SETTINGS", Vector2(280, 42), 15)
-	b_settings.pressed.connect(func() -> void:
-		AudioManager.play("ui_click.wav", -4.0)
-		settings_requested.emit()
-	)
-	buttons.add_child(b_settings)
-	var b_quit := UiTheme.button("QUIT TO DESKTOP", Vector2(280, 42), 15)
+		panel.reset_size())
+	nav.add_child(b_controls)
+	var b_settings := UiTheme.text_button("SETTINGS", GameSettings.FS_SMALL, GameSettings.COL_TEXT_DIM)
+	b_settings.pressed.connect(func() -> void: settings_requested.emit())
+	nav.add_child(b_settings)
+	var b_main := UiTheme.text_button("MAIN MENU", GameSettings.FS_SMALL, GameSettings.COL_TEXT_DIM)
+	b_main.pressed.connect(func() -> void: main_menu_requested.emit())
+	nav.add_child(b_main)
+	var b_quit := UiTheme.text_button("QUIT", GameSettings.FS_SMALL, GameSettings.COL_TEXT_FAINT)
 	b_quit.pressed.connect(func() -> void: quit_requested.emit())
-	buttons.add_child(b_quit)
-	# controls reference (toggled)
-	_controls_box = VBoxContainer.new()
-	_controls_box.add_theme_constant_override("separation", 4)
-	_controls_box.visible = _show_controls
+	nav.add_child(b_quit)
+	buttons.add_child(nav)
 	v.add_child(_controls_box)
 	_controls_box.add_child(UiTheme.hsep(GameSettings.COL_BORDER_SOFT))
 	var lines := [

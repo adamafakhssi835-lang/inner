@@ -103,7 +103,7 @@ func _build_document() -> void:
 	sb.shadow_size = 18
 	sb.shadow_offset = Vector2(0, 8)
 	sheet.add_theme_stylebox_override("panel", sb)
-	sheet.custom_minimum_size = Vector2(620, 0)
+	sheet.custom_minimum_size = Vector2(660, 0)
 	sheet_holder.add_child(sheet)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
@@ -111,14 +111,14 @@ func _build_document() -> void:
 	# header row
 	var head := HBoxContainer.new()
 	v.add_child(head)
-	var t := UiTheme.label(_record.title, GameSettings.FONT_TYPEWRITER, 22, cols[1])
+	var t := UiTheme.label(_record.title, GameSettings.FONT_TYPEWRITER, 21, cols[1])
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	var close_hint := UiTheme.body_label("[E] put away", 12, cols[2])
+	var close_hint := UiTheme.tracked_label("[E]  PUT AWAY", GameSettings.FS_MICRO, cols[2], 2)
 	close_hint.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(close_hint)
 	if _record.subtitle != "":
-		v.add_child(UiTheme.label(_record.subtitle, GameSettings.FONT_BODY_ITALIC, 13, cols[2]))
+		v.add_child(UiTheme.label(_record.subtitle, GameSettings.FONT_UI_MEDIUM, GameSettings.FS_MICRO, cols[2]))
 	var sep := ColorRect.new()
 	sep.color = cols[2]
 	sep.custom_minimum_size = Vector2(0, 1)
@@ -141,12 +141,12 @@ func _build_document() -> void:
 		var line := _record.body[i]
 		if line == "":
 			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(0, 8)
+			gap.custom_minimum_size = Vector2(0, 10)
 			v.add_child(gap)
 			continue
-		var lbl := UiTheme.label(line, GameSettings.FONT_TYPEWRITER, 16, cols[1])
+		var lbl := UiTheme.label(line, GameSettings.FONT_TYPEWRITER, GameSettings.FS_LEAD, cols[1])
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.custom_minimum_size = Vector2(520, 0)
+		lbl.custom_minimum_size = Vector2(552, 0)
 		v.add_child(lbl)
 	if _record.signature != "":
 		var sig := UiTheme.label(_record.signature, GameSettings.FONT_BODY_ITALIC, 14, cols[2])
@@ -158,7 +158,7 @@ func _build_document() -> void:
 		v.add_child(gap2)
 		var hw := UiTheme.label(_record.handwritten, GameSettings.FONT_BODY_ITALIC, 15, Color(0.28, 0.20, 0.30))
 		hw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hw.custom_minimum_size = Vector2(520, 0)
+		hw.custom_minimum_size = Vector2(552, 0)
 		v.add_child(hw)
 
 

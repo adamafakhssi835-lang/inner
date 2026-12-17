@@ -141,12 +141,16 @@ func _rebuild() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 18)
 	outer.add_child(header)
-	header.add_child(UiTheme.title_label("INVESTIGATION JOURNAL", 30, GameSettings.COL_TEXT))
-	var sub := UiTheme.body_label("Chapter 01 — The Assignment  ·  Blackwood House, first floor", 13, GameSettings.COL_TEXT_FAINT)
+	var head_box := VBoxContainer.new()
+	head_box.add_theme_constant_override("separation", 2)
+	head_box.add_child(UiTheme.tracked_label("BLACKWOOD HOUSE  ·  INVESTIGATION FILE", GameSettings.FS_MICRO, GameSettings.COL_ACCENT_DIM, 3))
+	head_box.add_child(UiTheme.title_label("JOURNAL", GameSettings.FS_HEAD, GameSettings.COL_TEXT))
+	header.add_child(head_box)
+	var sub := UiTheme.body_label("Chapter 01 — The Assignment  ·  first floor", GameSettings.FS_SMALL, GameSettings.COL_TEXT_FAINT)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(sub)
 	header.add_child(UiTheme.spacer())
-	header.add_child(UiTheme.body_label("[TAB] close", 13, GameSettings.COL_TEXT_FAINT))
+	header.add_child(UiTheme.tracked_label("[TAB]  CLOSE", GameSettings.FS_MICRO, GameSettings.COL_TEXT_FAINT, 2))
 	# --- tab bar
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
@@ -165,13 +169,13 @@ func _rebuild() -> void:
 	]
 	for def in tab_defs:
 		var tab_id := str(def[0])
-		var b := UiTheme.text_button(str(def[1]), 14, GameSettings.COL_TEXT_DIM)
+		var b := UiTheme.text_button(str(def[1]), GameSettings.FS_SMALL, GameSettings.COL_TEXT_DIM)
 		b.custom_minimum_size = Vector2(212, 38)
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.focus_mode = Control.FOCUS_ALL
 		if tab_id == current_tab:
 			b.add_theme_color_override("font_color", GameSettings.COL_ACCENT)
-			b.add_theme_font_override("font", GameSettings.load_ttf(GameSettings.FONT_BODY_BOLD))
+			b.add_theme_font_override("font", GameSettings.load_ttf(GameSettings.FONT_UI_BOLD))
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(0.14, 0.13, 0.115, 1.0)
 			sb.border_color = GameSettings.COL_ACCENT_DIM

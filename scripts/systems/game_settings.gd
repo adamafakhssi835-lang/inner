@@ -11,12 +11,23 @@ const COL_BORDER := Color(0.34, 0.32, 0.29, 1.0)
 const COL_BORDER_SOFT := Color(0.24, 0.23, 0.21, 1.0)
 const COL_TEXT := Color(0.92, 0.90, 0.86, 1.0)
 const COL_TEXT_DIM := Color(0.66, 0.64, 0.60, 1.0)
-const COL_TEXT_FAINT := Color(0.45, 0.44, 0.41, 1.0)
+const COL_TEXT_FAINT := Color(0.56, 0.55, 0.52, 1.0)   # was 3.66:1 on the panel — now ~5.3:1
 const COL_ACCENT := Color(0.76, 0.62, 0.40, 1.0)       # warm brass / sepia highlight
 const COL_ACCENT_DIM := Color(0.48, 0.40, 0.27, 1.0)
-const COL_DANGER := Color(0.70, 0.32, 0.28, 1.0)
+const COL_DANGER := Color(0.80, 0.44, 0.40, 1.0)       # was 3.61:1 — now ~5:1
 const COL_OK := Color(0.50, 0.66, 0.48, 1.0)
 const COL_SCRIM := Color(0.02, 0.02, 0.025, 0.86)
+
+# --- archival surface + evidence-state tokens (Phase 2.5.3) ----------------
+const COL_INK := Color(0.118, 0.110, 0.102, 1.0)        # document text on paper
+const COL_INK_SOFT := Color(0.290, 0.270, 0.245, 1.0)
+const COL_PAPER := Color(0.858, 0.831, 0.769, 1.0)      # aged stock
+const COL_PAPER_SHADE := Color(0.788, 0.757, 0.690, 1.0)
+const COL_PAPER_EDGE := Color(0.639, 0.604, 0.533, 1.0)
+const COL_STATE_VERIFIED := Color(0.52, 0.68, 0.50, 1.0)
+const COL_STATE_CONTRADICTED := Color(0.80, 0.44, 0.40, 1.0)
+const COL_STATE_UNRESOLVED := Color(0.76, 0.62, 0.40, 1.0)
+const COL_STATE_MANIPULATED := Color(0.62, 0.56, 0.74, 1.0)
 
 # --- Typography (all fonts are OFL/Apache licensed, see assets/fonts) ---
 const FONT_BODY := "res://assets/fonts/CourierPrime-Regular.ttf"
@@ -24,6 +35,30 @@ const FONT_BODY_BOLD := "res://assets/fonts/CourierPrime-Bold.ttf"
 const FONT_BODY_ITALIC := "res://assets/fonts/CourierPrime-Italic.ttf"
 const FONT_TITLE := "res://assets/fonts/IMFellEnglishSC-Regular.ttf"
 const FONT_TYPEWRITER := "res://assets/fonts/SpecialElite-Regular.ttf"
+
+# --- typography system (Phase 2.5.3): serif for archival titles, sans for every
+# piece of interface text, typewriter for documents, Courier only for readouts.
+# IBM Plex Sans, SIL Open Font License 1.1 (assets/fonts/OFL-IBMPlexSans.txt).
+const FONT_UI := "res://assets/fonts/IBMPlexSans-Regular.woff2"
+const FONT_UI_MEDIUM := "res://assets/fonts/IBMPlexSans-Medium.woff2"
+const FONT_UI_BOLD := "res://assets/fonts/IBMPlexSans-SemiBold.woff2"
+
+# One scale, used by every screen. Nothing in the interface is smaller than
+# FS_MICRO: the audit measured 40 labels at 13 px or under, some at 11 px.
+const FS_MICRO := 12
+const FS_SMALL := 13
+const FS_BODY := 15
+const FS_LEAD := 17
+const FS_SUBHEAD := 19
+const FS_HEAD := 26
+const FS_DISPLAY := 46
+
+# Spacing steps (4 px grid).
+const SP_XS := 4
+const SP_S := 8
+const SP_M := 14
+const SP_L := 22
+const SP_XL := 34
 
 # --- Player ---
 const PLAYER_WALK_SPEED := 2.4

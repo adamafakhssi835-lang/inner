@@ -69,6 +69,8 @@ func _ready() -> void:
 	pause_menu.load_requested.connect(_on_pause_load)
 	pause_menu.new_game_requested.connect(_on_pause_new_game)
 	pause_menu.settings_requested.connect(_on_pause_settings)
+	pause_menu.journal_requested.connect(_on_pause_journal)
+	pause_menu.main_menu_requested.connect(_on_pause_main_menu)
 	pause_menu.quit_requested.connect(_on_quit)
 	title_screen.new_game_requested.connect(_on_title_new_game)
 	title_screen.continue_requested.connect(_on_title_continue)
@@ -861,6 +863,25 @@ func _open_pause() -> void:
 	AudioManager.play("ui_open.wav", -8.0)
 	_set_mode(Mode.PAUSE)
 	pause_menu.open()
+
+
+func _on_pause_journal() -> void:
+	# Journal is reachable from the pause menu without leaving the pause state's
+	# bookkeeping to chance: close the menu, then open the journal the normal way.
+	pause_menu.close()
+	_open_journal(Journal.TAB_CONNECTIONS)
+
+
+func _on_pause_main_menu() -> void:
+	# Leaving for the menu saves first: the player has been told the only way to
+	# keep an investigation is to write it down, and a menu exit is not an
+	# exception. If the write fails, the menu stays open and says so.
+	if not GameState.save_game():
+		pause_menu.set_status("Could not write the save file.")
+		return
+	pause_menu.close()
+	_show_title()
+	_say("Investigation saved. Continue from the main menu.")
 
 
 func _on_pause_resume() -> void:
