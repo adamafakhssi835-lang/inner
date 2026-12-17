@@ -279,10 +279,11 @@ func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	kit.omni(root, "HallTableLight", Vector3(-0.62, 1.45, Z1 - 0.55), Color(1.0, 0.80, 0.56), 0.95, 4.4, 1.4)
 	# Pendant light mid-hall (casts shadows).
 	kit.omni(root, "HallPendantLight", Vector3(-1.9, 2.15, 0.7), Color(1.0, 0.82, 0.60), 0.95, 6.4, 1.3, true)
+	kit.floor_pool(root, "HallPendantPool", Vector3(-1.9, 0.0, 0.7), Vector2(2.6, 2.2), Color(0.92, 0.74, 0.50), 0.20)
 	# Cold daylight from the two south windows.
 	kit.omni(root, "HallWindowLight1", Vector3(-2.75, 1.9, 1.7), Color(0.66, 0.74, 0.90), 0.55, 5.0, 1.3)
 	kit.omni(root, "HallWindowLight2", Vector3(1.15, 1.9, 1.7), Color(0.66, 0.74, 0.90), 0.55, 5.0, 1.3)
 	# West-end light near the arch from the entrance so the hall's near end is readable.
-	kit.omni(root, "HallWestFill", Vector3(-5.6, 2.5, 0.8), Color(0.62, 0.64, 0.72), 0.40, 5.4, 1.2)
+	kit.omni(root, "HallWestFill", Vector3(-5.6, 2.5, 0.8), Color(0.62, 0.64, 0.72), 0.50, 5.8, 1.2)
 	# A faint cold glimmer on the hidden wall (so the markings read in the dark).
-	kit.omni(root, "HallWallFill", Vector3(-4.8, 2.2, 0.0), Color(0.72, 0.70, 0.64), 0.42, 4.2, 1.3)
+	kit.omni(root, "HallWallFill", Vector3(-4.8, 2.2, 0.0), Color(0.72, 0.70, 0.64), 0.50, 4.6, 1.3)

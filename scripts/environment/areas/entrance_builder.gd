@@ -44,20 +44,60 @@ func _build_shell(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	kit.box(root, "ArchPostL", Vector3(0.10, 2.50, 0.10), Vector3(X1, 1.25, 0.31), trim)
 	kit.box(root, "ArchPostR", Vector3(0.10, 2.50, 0.10), Vector3(X1, 1.25, 1.69), trim)
 	kit.box(root, "ArchLintel", Vector3(0.10, 0.10, 1.48), Vector3(X1, 2.48, 1.0), trim)
+	# Reveal faces inside the wall thickness, so the doorway has depth instead of
+	# being a hole cut in paper, and a worn oak threshold underfoot.
+	var reveal := kit.flat("reveal", Color(0.19, 0.17, 0.15), 0.9)
+	kit.box(root, "ArchRevealL", Vector3(0.17, 2.45, 0.02), Vector3(X1 + 0.008, 1.225, arch_a - 0.005), reveal, Vector3.ZERO, false)
+	kit.box(root, "ArchRevealR", Vector3(0.17, 2.45, 0.02), Vector3(X1 + 0.008, 1.225, arch_b + 0.005), reveal, Vector3.ZERO, false)
+	kit.box(root, "ArchRevealTop", Vector3(0.17, 0.02, 1.30), Vector3(X1 + 0.008, 2.44, 1.0), reveal, Vector3.ZERO, false)
+	kit.box(root, "Threshold", Vector3(0.20, 0.014, 1.30), Vector3(X1, 0.008, 1.0),
+		kit.mat("threshold_oak", "res://assets/textures/wood_dark.jpg", Vector2(0.6, 0.1), Color(0.52, 0.44, 0.37), 0.8, false, 0.8, 0.6), Vector3.ZERO, false)
 
-	# Skirting boards.
+	# Joiner's trim: a two-piece skirting on every wall (base + cap bead), broken
+	# where the arch and the front door actually interrupt it, plus a dado rail
+	# at wainscot height. Trim is the cheapest way to make a box room read as a
+	# built room: it draws the eye along the wall and gives the lamplight an edge
+	# to catch.
 	var skirt := kit.flat("skirting", Color(0.22, 0.18, 0.14), 0.85)
-	kit.box(root, "SkirtN", Vector3(X1 - X0, 0.14, 0.025), Vector3((X0 + X1) * 0.5, 0.07, Z0 + 0.012), skirt, Vector3.ZERO, false)
-	kit.box(root, "SkirtW", Vector3(0.025, 0.14, Z1 - Z0), Vector3(X0 + 0.012, 0.07, (Z0 + Z1) * 0.5), skirt, Vector3.ZERO, false)
+	var skirt_cap := kit.flat("skirting_cap", Color(0.27, 0.22, 0.17), 0.8)
+	var door_a := 0.02
+	var door_b := 1.09
+	var arch_a := 0.35
+	var arch_b := 1.65
+	_skirt_run(kit, root, "SkirtN", "x", Z0 + 0.014, X0, X1, skirt, skirt_cap)
+	_skirt_run(kit, root, "SkirtS", "x", Z1 - 0.014, X0, X1, skirt, skirt_cap)
+	_skirt_run(kit, root, "SkirtW1", "z", X0 + 0.014, Z0, door_a, skirt, skirt_cap)
+	_skirt_run(kit, root, "SkirtW2", "z", X0 + 0.014, door_b, Z1, skirt, skirt_cap)
+	_skirt_run(kit, root, "SkirtE1", "z", X1 - 0.014, Z0, arch_a, skirt, skirt_cap)
+	_skirt_run(kit, root, "SkirtE2", "z", X1 - 0.014, arch_b, Z1, skirt, skirt_cap)
+	# Dado rail on the two walls the player reads at eye height.
+	var dado := kit.flat("dado", Color(0.24, 0.19, 0.145), 0.8)
+	kit.box(root, "DadoN", Vector3(X1 - X0 - 0.06, 0.032, 0.028), Vector3((X0 + X1) * 0.5, 0.95, Z0 + 0.016), dado, Vector3.ZERO, false)
+	kit.box(root, "DadoS", Vector3(X1 - X0 - 0.06, 0.032, 0.028), Vector3((X0 + X1) * 0.5, 0.95, Z1 - 0.016), dado, Vector3.ZERO, false)
 
 	# Rug at the entrance.
 	var rug := kit.mat("rug", "res://assets/textures/rug.jpg", Vector2(1, 1), Color(0.78, 0.74, 0.70))
 	kit.box(root, "EntryRug", Vector3(1.3, 0.012, 1.1), Vector3(-7.75, 0.008, 0.9), rug, Vector3.ZERO, false)
+	# Wear is placed, not sprinkled: two scuff patches where the door is opened
+	# and the traffic line between the door and the arch. Everything else in this
+	# room stays clean, which is what makes the wear read.
+	var scuff := kit.flat("scuff", Color(0.115, 0.100, 0.088), 0.98)
+	kit.quad(root, "ScuffDoor", Vector2(0.46, 0.30), Vector3(X0 + 0.34, 0.005, 0.60), scuff, Vector3(-90, 0, 0))
+	kit.quad(root, "ScuffTraffic", Vector2(0.40, 0.55), Vector3(-6.86, 0.005, 1.02), scuff, Vector3(-90, 4, 0))
+	# A rubbed-down patch on the rug edge where the arch is stepped through.
+	kit.box(root, "RugWornEdge", Vector3(0.30, 0.003, 1.08), Vector3(-7.14, 0.0155, 0.9), kit.flat("rug_worn", Color(0.42, 0.38, 0.34), 1.0), Vector3.ZERO, false)
 
 	# South window: shared sash build (frame, mullions, cold exterior,
 	# light shaft + dust). The entrance pane is old and clear, so no glass.
 	var win := kit.window(root, "EntWindow", "x", Z1, -8.35, -7.45, 1.05, 2.45,
 		{"glass": false, "shaft": true, "ext_size": Vector2(4.6, 3.2), "ext_offset": 1.1})
+	# A projecting sill, and the daylight it actually throws: a soft cold pool on
+	# the boards in front of the window. This is the light the room is lit by, so
+	# the pool is placed where the window is, not in the middle of the floor.
+	var sill := kit.mat("sill_stone", "res://assets/textures/plaster_ceiling.jpg", Vector2(1.4, 0.3), Color(0.62, 0.62, 0.60), 0.7, false, 0.5, 0.4)
+	kit.box(root, "WindowSill", Vector3(0.95, 0.05, 0.14), Vector3(-7.90, 1.03, Z1 - 0.06), sill, Vector3.ZERO, false)
+	kit.floor_pool(root, "DaylightPool", Vector3(-7.90, 0.0, Z1 - 1.05), Vector2(1.55, 2.0), Color(0.58, 0.66, 0.82), 0.42)
+	kit.floor_pool(root, "SillSpill", Vector3(-7.90, 0.0, Z1 - 0.32), Vector2(1.05, 0.55), Color(0.60, 0.68, 0.84), 0.30)
 	# Window interactable.
 	w.make_flavor(win, "EntWindowInteractable", "Look", "Look out of the front window",
 		"Rain on the gravel sweep. The iron gate at the end of the drive is chained shut. No car, no lights, no road beyond that anyone would call a road.",
@@ -75,6 +115,11 @@ func _build_front_door(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	var panel := kit.flat("door_panel", Color(0.115, 0.085, 0.06), 0.85)
 	for py in [0.56, 1.46]:
 		kit.box(door, "Panel%d" % int(py * 100), Vector3(0.02, 0.66, 0.62), Vector3(0.035, py + 0.08, 0), panel, Vector3.ZERO, false)
+	# Door casing: jambs and head, matching the arch trim.
+	var casing := kit.flat("door_casing", Color(0.16, 0.13, 0.10), 0.82)
+	kit.box(door, "CasingL", Vector3(0.05, 2.26, 0.10), Vector3(0.05, 1.13, -0.575), casing, Vector3.ZERO, false)
+	kit.box(door, "CasingR", Vector3(0.05, 2.26, 0.10), Vector3(0.05, 1.13, 0.575), casing, Vector3.ZERO, false)
+	kit.box(door, "CasingHead", Vector3(0.05, 0.10, 1.25), Vector3(0.05, 2.31, 0.0), casing, Vector3.ZERO, false)
 	var brass := kit.flat("brass", Color(0.55, 0.45, 0.24), 0.4)
 	kit.cyl(door, "Knob", 0.035, 0.035, 0.07, Vector3(0.07, 1.02, 0.38), brass, Vector3(0, 0, 90), 10, false)
 	kit.box(door, "Bolt", Vector3(0.03, 0.06, 0.30), Vector3(0.05, 1.30, -0.15), kit.flat("iron", Color(0.18, 0.18, 0.19), 0.5))
@@ -195,9 +240,31 @@ func _build_dressing(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 
 
 func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
-	# Warm pool over the document table (casts shadows).
-	kit.omni(root, "EntTableLight", Vector3(-7.6, 1.55, -0.35), Color(1.0, 0.80, 0.56), 1.15, 4.4, 1.4, true)
-	# Cold wash from the south window.
-	kit.omni(root, "EntWindowLight", Vector3(-7.9, 1.9, 1.8), Color(0.66, 0.74, 0.90), 0.55, 4.6, 1.3)
-	# Faint ceiling fill so nothing is ever unreadable.
-	kit.omni(root, "EntFill", Vector3(-7.8, 2.6, 0.7), Color(0.62, 0.64, 0.72), 0.32, 5.2, 1.2)
+	# The table lamp is the room's one practical: its light sits at the shade, not
+	# floating above the table, and its warm spill is also painted on the boards
+	# right under it so the pool has a source.
+	kit.omni(root, "EntTableLight", Vector3(-7.06, 1.17, -0.68), Color(1.0, 0.80, 0.56), 1.20, 4.2, 1.5, true)
+	kit.floor_pool(root, "LampSpill", Vector3(-7.06, 0.0, -0.55), Vector2(1.5, 1.2), Color(0.95, 0.74, 0.46), 0.22)
+	# Cold wash from the south window, sitting just inside the revealed opening.
+	kit.omni(root, "EntWindowLight", Vector3(-7.90, 2.05, Z1 - 0.45), Color(0.66, 0.74, 0.90), 0.62, 4.8, 1.3)
+	# Faint ceiling fill so nothing is ever unreadable. Lowered now that the
+	# window and the lamp carry the picture: the room gains contrast without
+	# losing its dark, cold first impression.
+	kit.omni(root, "EntFill", Vector3(-7.8, 2.6, 0.7), Color(0.62, 0.64, 0.72), 0.26, 5.2, 1.2)
+
+
+## One full skirting run along a wall: base board plus a cap bead. `axis` is the
+## direction the run travels ("x" or "z"); `face` is the wall's inner coordinate.
+func _skirt_run(kit: WorldKit, root: Node3D, node_name: String, axis: String, face: float, a0: float, a1: float, base_mat: Material, cap_mat: Material) -> void:
+	var length := absf(a1 - a0)
+	if length < 0.04:
+		return
+	var mid := (a0 + a1) * 0.5
+	if axis == "x":
+		var z := face
+		kit.box(root, node_name + "_Base", Vector3(length, 0.115, 0.026), Vector3(mid, 0.0575, z), base_mat, Vector3.ZERO, false)
+		kit.box(root, node_name + "_Cap", Vector3(length, 0.022, 0.038), Vector3(mid, 0.126, z), cap_mat, Vector3.ZERO, false)
+	else:
+		var x := face
+		kit.box(root, node_name + "_Base", Vector3(0.026, 0.115, length), Vector3(x, 0.0575, mid), base_mat, Vector3.ZERO, false)
+		kit.box(root, node_name + "_Cap", Vector3(0.038, 0.022, length), Vector3(x, 0.126, mid), cap_mat, Vector3.ZERO, false)
