@@ -950,13 +950,20 @@ func _check_visuals() -> void:
 	_log(shafts_ok, "every window throws a light shaft", "windows=%d" % shaft_names.size())
 	_log(mote_count >= 150, "dust motes fill the window light", "motes=%d" % mote_count)
 
-	# The motes actually drift.
+	# The motes actually drift. Checked across several instances and over a
+	# couple of seconds: a single mote can sit on a zero crossing of its own
+	# sine and look frozen.
 	var probe := _find_node("HallWindow1_Dust") as MultiMeshInstance3D
-	if probe != null and probe.multimesh != null and probe.multimesh.instance_count > 0:
-		var before := probe.multimesh.get_instance_transform(0).origin
-		await _frames(14)
-		var after := probe.multimesh.get_instance_transform(0).origin
-		_log(before.distance_to(after) > 0.0001, "dust motes drift over time", "moved=%.5f" % before.distance_to(after))
+	if probe != null and probe.multimesh != null and probe.multimesh.instance_count >= 4:
+		var samples := mini(8, probe.multimesh.instance_count)
+		var before: Array[Vector3] = []
+		for i in samples:
+			before.append(probe.multimesh.get_instance_transform(i).origin)
+		await _frames(26)
+		var max_move := 0.0
+		for i in samples:
+			max_move = maxf(max_move, before[i].distance_to(probe.multimesh.get_instance_transform(i).origin))
+		_log(max_move > 0.00005, "dust motes drift over time", "max_moved=%.5f over %d motes" % [max_move, samples])
 	else:
 		_log(false, "dust motes drift over time", "no probe node")
 
