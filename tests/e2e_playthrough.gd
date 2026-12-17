@@ -16,6 +16,7 @@ extends Node
 ## completion, settings persistence, save/load round-trip, audio records tab.
 
 const SHOT_DIR := "res://ci_out/shots/"
+const PERF_FILE := "res://ci_out/perf.txt"
 const IN_GAME_CLOCK_LIMIT := 220.0
 
 var main: Node
@@ -859,6 +860,7 @@ func _run() -> void:
 	GameState.delete_save()
 	await _frames(4)
 
+	await _check_perf()
 	await _check_visuals()
 	await _check_title_status()
 
@@ -869,6 +871,60 @@ func _run() -> void:
 ## sizing, which omnis cast shadows, and the shared sash-window build (every
 ## window faces into its room, carries glass where it should, and owns a light
 ## shaft with drifting dust).
+## Frame-time probe (Phase 2.5.2). Five fixed player viewpoints, same route in
+## every run, so the numbers are comparable before and after a visual change.
+## These are SOFTWARE-RENDER measurements (CI runs Mesa llvmpipe under xvfb):
+## they say nothing about the target GPU, they only say whether a visual change
+## made the same route more or less expensive. TIME_PROCESS is the frame's own
+## CPU time; the draw/object/vram counters come from the renderer.
+const PERF_SPOTS := [
+	{"area": "entrance", "pos": Vector3(-7.8, 0.05, 1.55), "yaw": 0.0},
+	{"area": "hall", "pos": Vector3(-4.85, 0.05, 1.55), "yaw": -1.5708},
+	{"area": "study", "pos": Vector3(2.9, 0.05, 0.55), "yaw": -1.5708},
+	{"area": "family", "pos": Vector3(-1.4, 0.05, -1.5), "yaw": 0.0},
+	{"area": "room17", "pos": Vector3(-5.0, 0.05, -1.5), "yaw": 0.0},
+]
+
+
+func _check_perf() -> void:
+	var pl: Player = main.player
+	if pl == null:
+		_log(false, "perf probe has a player", "player is null")
+		return
+	pl.set_controls_enabled(false)
+	var lines: Array = []
+	var warm := 24
+	var sample_count := 90
+	for spot in PERF_SPOTS:
+		pl.teleport(spot["pos"], float(spot["yaw"]), 0.0)
+		await _frames(warm)
+		var samples: Array = []
+		for i in sample_count:
+			await get_tree().process_frame
+			samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		samples.sort()
+		var total := 0.0
+		for v in samples:
+			total += float(v)
+		var avg := total / float(samples.size())
+		var p95 := float(samples[clampi(int(samples.size() * 0.95), 0, samples.size() - 1)])
+		var mx := float(samples[samples.size() - 1])
+		var draws := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		var objs := int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+		var vram := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
+		var line := "PERF | %-8s | avg_ms=%6.2f p95_ms=%6.2f max_ms=%6.2f fps=%5.1f | draws=%4d objects=%5d vram_mb=%5.1f" % [
+			str(spot["area"]), avg, p95, mx, 1000.0 / maxf(avg, 0.001), draws, objs, vram]
+		lines.append(line)
+		print(line)
+		_log(true, "perf probe: %s" % str(spot["area"]),
+			"avg_ms=%.2f p95_ms=%.2f fps=%.1f draws=%d vram_mb=%.1f" % [avg, p95, 1000.0 / maxf(avg, 0.001), draws, vram])
+	pl.set_controls_enabled(true)
+	var f := FileAccess.open(PERF_FILE, FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(lines) + "\n")
+		f.close()
+
+
 func _check_visuals() -> void:
 	var we := _find_node("WorldEnvironment") as WorldEnvironment
 	var env: Environment = null if we == null else we.environment
