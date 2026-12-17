@@ -34,6 +34,9 @@ var _overlay_return_mode: Mode = Mode.PLAY
 @onready var title_screen: TitleScreen = $UI/TitleScreen
 @onready var settings_screen: SettingsScreen = $UI/SettingsScreen
 @onready var chapter_screen: ChapterCompleteScreen = $UI/ChapterCompleteScreen
+# Created in _ready (see the journal wiring): an overlay added last to the UI
+# layer, so it takes input before the screens it covers.
+var photo_viewer: PhotoViewer = null
 
 var settings: Dictionary = {}
 
@@ -61,6 +64,13 @@ func _ready() -> void:
 	journal.closed.connect(_on_journal_closed)
 	journal.open_document_requested.connect(_on_journal_open_document)
 	journal.compare_requested.connect(_on_journal_compare_requested)
+	# The photo viewer is created in code rather than in main.tscn so the scene
+	# file stays exactly as it was: it is a screen overlay, not a world node.
+	photo_viewer = PhotoViewer.new()
+	photo_viewer.name = "PhotoViewer"
+	$UI.add_child(photo_viewer)
+	photo_viewer.closed.connect(_on_photo_viewer_closed)
+	journal.photo_viewer_requested.connect(_open_photo_viewer)
 	comparison.closed.connect(_on_comparison_closed)
 	comparison.deduction_confirmed.connect(_on_deduction_confirmed)
 	reader.closed.connect(_on_reader_closed)
@@ -740,6 +750,20 @@ func _on_journal_open_document(doc_id: String) -> void:
 	_set_mode(Mode.READER)
 	reader.open(rec)
 	journal.visible = false
+
+
+func _open_photo_viewer(photo_id: String) -> void:
+	if not PhotoLibrary.has_photo(photo_id):
+		_say("That print is not in the archive yet.")
+		return
+	photo_viewer.open_photo(photo_id)
+
+
+func _on_photo_viewer_closed() -> void:
+	# Returns to whatever was underneath: the journal, which is where the player
+	# opened it. Mode is untouched, so the journal's own state survives.
+	if not journal.is_open():
+		_refresh_input_and_ui()
 
 
 func _on_journal_compare_requested(left_id: String, right_id: String) -> void:

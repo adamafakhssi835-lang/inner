@@ -872,6 +872,7 @@ func _run() -> void:
 	GameState.delete_save()
 	await _frames(4)
 
+	await _check_photo_viewer()
 	await _check_perf()
 	await _check_visuals()
 	await _check_title_status()
@@ -896,6 +897,71 @@ const PERF_SPOTS := [
 	{"area": "family", "pos": Vector3(-1.4, 0.05, -1.5), "yaw": 0.0},
 	{"area": "room17", "pos": Vector3(-5.0, 0.05, -1.5), "yaw": 0.0},
 ]
+
+
+## Phase 2.5.4 — the full-screen print viewer: open, zoom, pan clamp, browse,
+## and the return path. Timed here too, because it is a new full-screen surface.
+func _check_photo_viewer() -> void:
+	var photos: Array = PhotoLibrary.get_all()
+	if photos.is_empty():
+		_log(false, "viewer has a photograph to open", "archive empty")
+		return
+	var first: PhotoRecord = photos[0]
+	main._open_journal(Journal.TAB_PHOTOGRAPHS)
+	await _frames(4)
+	main._open_photo_viewer(first.id)
+	await _frames(6)
+	var v: PhotoViewer = main.photo_viewer
+	_log(v != null and v.is_open(), "the full-screen viewer opens on a print", "" if v == null else str(v.current_record().photo_name))
+	_log(main.mode == main.Mode.JOURNAL, "opening the viewer does not change the game mode", "mode=%s" % str(main.mode))
+	_log(v.zoom() == 1.0, "the viewer opens at fit-to-mount zoom", "zoom=%.1f" % v.zoom())
+	await _shot("photo_viewer")
+
+	# zoom
+	var size_before: Vector2 = v.get("_image").size
+	v.zoom_by(1)
+	await _frames(2)
+	_log(v.zoom() > 1.0 and v.get("_image").size.x > size_before.x, "zoom enlarges the print", "zoom=%.1f w=%.0f -> %.0f" % [v.zoom(), size_before.x, v.get("_image").size.x])
+
+	# pan must stay inside the mount, whatever the drag distance
+	v.pan_by(Vector2(100000, 100000))
+	await _frames(2)
+	var pan: Vector2 = v.get("_pan")
+	var overscan := v.get("_image").size * (v.zoom() - 1.0) * 0.5
+	_log(absf(pan.x) <= overscan.x + 0.5 and absf(pan.y) <= overscan.y + 0.5,
+		"panning is clamped to the print, so no control can leave the screen",
+		"pan=(%.0f, %.0f) limit=(%.0f, %.0f)" % [pan.x, pan.y, overscan.x, overscan.y])
+
+	# browse
+	var index_before: int = v.get("_index")
+	v.step(1)
+	await _frames(2)
+	var moved: int = v.get("_index")
+	v.step(-1)
+	await _frames(2)
+	_log(v.get("_index") == index_before, "browsing wraps round and returns to the same print",
+		"start=%d moved=%d back=%d of %d" % [index_before, moved, v.get("_index"), photos.size()])
+
+	# close returns to the journal
+	v.close()
+	await _frames(4)
+	_log(not v.is_open() and main.mode == main.Mode.JOURNAL and main.journal.is_open(),
+		"closing the viewer returns to the journal it was opened from", "mode=%s" % str(main.mode))
+
+	# timing while the viewer is up (software render, relative only)
+	main._open_photo_viewer(first.id)
+	await _frames(12)
+	var total := 0.0
+	for i in 40:
+		await get_tree().process_frame
+		total += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var avg := total / 40.0
+	_log(true, "viewer frame time (software render)", "avg_ms=%.2f draws=%d vram_mb=%.1f" % [avg, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	main.photo_viewer.close()
+	await _frames(3)
+	main.journal.close()
+	await _frames(4)
+	_log(main.mode == main.Mode.PLAY, "the journal closes after the viewer", "mode=%s" % str(main.mode))
 
 
 func _check_perf() -> void:

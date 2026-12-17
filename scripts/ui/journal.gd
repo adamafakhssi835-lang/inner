@@ -16,6 +16,7 @@ extends Control
 signal closed()
 signal open_document_requested(doc_id: String)
 signal compare_requested(left_id: String, right_id: String)
+signal photo_viewer_requested(photo_id: String)
 
 const TAB_PHOTOGRAPHS := "photographs"
 const TAB_DOCUMENTS := "documents"
@@ -291,6 +292,15 @@ func _show_photo_detail(rec: PhotoRecord) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	_right_pane.add_child(v)
+	# The pane is a contact sheet, not a light table: full size lives in the
+	# viewer (Phase 2.5.4), which the player opens from here or with [V].
+	var open_row := HBoxContainer.new()
+	open_row.add_theme_constant_override("separation", GameSettings.SP_S)
+	v.add_child(open_row)
+	var b_full := UiTheme.text_button("VIEW FULL SIZE  [V]", GameSettings.FS_SMALL, GameSettings.COL_ACCENT)
+	b_full.pressed.connect(func() -> void: photo_viewer_requested.emit(rec.id))
+	open_row.add_child(b_full)
+	open_row.add_child(UiTheme.spacer())
 	var tex := _load_photo_texture(rec)
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", GameSettings.make_panel_style(Color(0.03, 0.03, 0.035, 1.0), GameSettings.COL_BORDER, 1, 6))
