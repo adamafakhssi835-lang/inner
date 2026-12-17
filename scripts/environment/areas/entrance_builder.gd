@@ -244,14 +244,14 @@ func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# The table lamp is the room's one practical: its light sits at the shade, not
 	# floating above the table, and its warm spill is also painted on the boards
 	# right under it so the pool has a source.
-	kit.omni(root, "EntTableLight", Vector3(-7.06, 1.17, -0.68), Color(1.0, 0.80, 0.56), 1.20, 4.2, 1.5, true)
+	kit.omni(root, "EntTableLight", Vector3(-7.06, 1.17, -0.68), Color(1.0, 0.80, 0.56), 1.30, 4.4, 1.5, true)
 	kit.floor_pool(root, "LampSpill", Vector3(-7.06, 0.0, -0.55), Vector2(1.5, 1.2), Color(0.95, 0.74, 0.46), 0.22)
 	# Cold wash from the south window, sitting just inside the revealed opening.
-	kit.omni(root, "EntWindowLight", Vector3(-7.90, 2.05, Z1 - 0.45), Color(0.66, 0.74, 0.90), 0.62, 4.8, 1.3)
+	kit.omni(root, "EntWindowLight", Vector3(-7.90, 2.05, Z1 - 0.45), Color(0.66, 0.74, 0.90), 0.82, 5.0, 1.3)
 	# Faint ceiling fill so nothing is ever unreadable. Lowered now that the
 	# window and the lamp carry the picture: the room gains contrast without
 	# losing its dark, cold first impression.
-	kit.omni(root, "EntFill", Vector3(-7.8, 2.6, 0.7), Color(0.62, 0.64, 0.72), 0.26, 5.2, 1.2)
+	kit.omni(root, "EntFill", Vector3(-7.8, 2.6, 0.7), Color(0.62, 0.64, 0.72), 0.42, 5.2, 1.2)
 
 
 ## One full skirting run along a wall: base board plus a cap bead. `axis` is the
