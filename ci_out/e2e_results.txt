@@ -1,7 +1,8 @@
-checks=156 failed=0
+checks=162 failed=0
 PASS | boots to title screen | mode=0
 PASS | five areas defined in order | ["entrance", "main_hall", "photo_study", "family_room", "room17"]
 PASS | fresh boot has no evidence or photographs | 
+PASS | title controls line wraps inside the 1280 px canvas | x=1184.0 wrap=3 text=WASD move  ·  MOUSE look  ·  E interact  ·  F camera  ·  LMB capture  ·  RMB lower camera  ·  TAB journal  ·  ESC pause
 PASS | settings load with defaults | ["mouse_sensitivity", "master_volume", "ambience_volume", "sfx_volume", "fullscreen", "show_hints"]
 PASS | settings open from title | mode=0
 PASS | settings persist to user://settings.cfg | { "mouse_sensitivity": 1.4, "master_volume": 0.55, "ambience_volume": 0.85, "sfx_volume": 0.9, "fullscreen": false, "show_hints": true }
@@ -51,6 +52,7 @@ PASS | wall inspection surfaces pending evidence O1 |
 PASS | markings note closes | mode=2
 PASS | hidden door stays sealed before the deduction | 
 PASS | F raises the camera | mode=4
+PASS | HUD corner line is hidden behind the viewfinder letterbox | visible=false
 PASS | viewfinder ray hits the hall capture point | focus=cp_hall
 PASS | wrong viewing position shows the reposition hint | REPOSITION — Step back toward the entrance and frame the wall as the 1974 print did.
 PASS | capturing from the wrong position is refused | 
@@ -63,9 +65,11 @@ PASS | comparison nudge shows while interaction hints are on | Two pictures of t
 PASS | interaction hints setting silences the comparison nudge | 
 PASS | re-shooting a point does not duplicate the exposure | count=2
 PASS | RMB lowers the camera | mode=2
+PASS | HUD corner line returns once the camera is lowered | visible=true
 PASS | comparison opens from the journal pair | mode=6
 PASS | comparison resolves the missing-door case file | 
 PASS | missing-door puzzle declares the locked-right hint | You have no exposure of the hall yet. Stand back by the entrance, raise the camera [F] and photograph the hall wall.
+PASS | comparison detail rows wrap instead of clipping | clip=false wrap=3
 PASS | a wrong detail is ruled out and the puzzle stays open | 
 PASS | the hidden door stays sealed after a wrong detail | 
 PASS | a ruled-out detail leaves its verdict on screen | title=NOT PROVEN — THE CAST-IRON RADIATOR body=The same radiator, in the same place, with the same ribs, in both frames. Nothing has changed there.
@@ -85,7 +89,7 @@ PASS | reopened solved comparison does not ask for ticks | This comparison is al
 PASS | [E] reads the filed deduction back | title=DEDUCTION CONFIRMED — THE DOOR LEFT OF THE RADIATOR
 PASS | closing the journal returns to gameplay | mode=2
 PASS | room17_open flag is set by the deduction | 
-PASS | the hidden door splits open | waited=2450ms
+PASS | the hidden door splits open | waited=2356ms
 PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -0.943889)
 PASS | walking back out returns to the hall | main_hall
 PASS | entering the study sets the area | photo_study
@@ -117,9 +121,11 @@ PASS | archive box opens an observation note + pending evidence O2 | mode=3
 PASS | P1 1974 studio print joins the gallery | mode=3
 PASS | plate camera is not ready before file + recording | 
 PASS | examining the plate camera early gives the not-ready note | mode=3
+PASS | plate camera note names the missing folder and recording | A wooden plate camera on a tripod, aimed at the door you came in by. The dark slide is drawn and one unexposed plate sits in the back. The counter on the side is set to its last notch: 1. There is a folder missing from your file, and a voice you have not heard to the end. Room 17 keeps its records on the workbench. 
 PASS | E008 Adrian's file is read | mode=7
 PASS | Adrian's file surfaces pending evidence E008 | 
 PASS | plate camera still not ready before the final recording | 
+PASS | plate camera note drops the folder line once the file is read | A wooden plate camera on a tripod, aimed at the door you came in by. The dark slide is drawn and one unexposed plate sits in the back. The counter on the side is set to its last notch: 1. There is a voice you have not heard to the end — the spool recorder on the workbench in Room 17. 
 PASS | A2 final recording is played | mode=7
 PASS | both audio records are kept in the journal | n=2
 PASS | final recording surfaces pending evidence A2 | 
@@ -131,12 +137,12 @@ PASS | taking the last frame shows the closing note | mode=3
 PASS | chapter completion flag is set | 
 PASS | chapter-complete screen is shown | mode=10
 PASS | both comparison puzzles are on record | solved=2
-PASS | play time is tracked | t=20.1
+PASS | play time is tracked | t=22.3
 PASS | save writes a file | true
 PASS | load restores puzzles, gallery, documents, recordings and flags | p=true photos=7
 PASS | load restores evidence states | C2=true A2=true E8=true
 PASS | load restores player reliability judgements | contradicted
-PASS | load restores play time | t=20.1
+PASS | load restores play time | t=22.3
 PASS | loading a completed chapter returns to the completion card | mode=10
 PASS | load restores the open hidden door | 
 PASS | CONTINUE from a fresh launch restores the completed chapter | mode=10
@@ -147,15 +153,15 @@ PASS | restart clears chapter state |
 PASS | deduction is solved before the door-split timer fires | flag=false
 PASS | a save can be written inside the door-split window | 
 PASS | loading the window save returns to gameplay | mode=2
-PASS | loading a save from the door-split window still opens the wall | waited=3197ms
+PASS | loading a save from the door-split window still opens the wall | waited=3115ms
 PASS | ESC opens the pause menu | mode=8
 PASS | pause keeps the HUD and viewfinder processing | paused=true vf=true xh=true
-PASS | viewfinder and crosshair keep ticking while paused | vf=4.861 xh=4.861
+PASS | viewfinder and crosshair keep ticking while paused | vf=4.940 xh=4.940
 PASS | a HUD message animates while paused | a=1.00
 PASS | pause LOAD is disabled without a save | disabled=true
 PASS | pause menu SAVE writes the save file | 
 PASS | pause LOAD becomes available right after saving | disabled=false
-PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-16 21:30:32
+PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-17 13:45:31
 PASS | settings open from the pause menu | mode=9
 PASS | closing settings returns to the pause menu | mode=8
 PASS | pause menu resumes the game | mode=2
