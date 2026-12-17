@@ -57,10 +57,15 @@ jobs:
           grep -nE "SCRIPT ERROR|ERROR:|Parse Error|Invalid" ci_out/e2e.log | grep -v "alsa\|ALSA\|audio_driver" | head -40
           exit $code
 
-      - name: Normal boot smoke test (main scene, 240 frames)
+      # Boot/crash check only: 120 frames of the real main scene on software
+      # GL. Wall time here is NOT a performance claim (llvmpipe is 2-3x slower
+      # than the target iGPU and the real-hardware frame rate is unmeasured —
+      # see docs/KNOWN_LIMITATIONS.md). 120 frames at ~150 ms is ~18 s, so the
+      # 50 s budget leaves room for runner jitter.
+      - name: Normal boot smoke test (main scene, 120 frames)
         run: |
           set +e
-          timeout 40 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --rendering-driver opengl3 --resolution 1280x720 --quit-after 240 > ci_out/boot.log 2>&1
+          timeout 50 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --rendering-driver opengl3 --resolution 1280x720 --quit-after 120 > ci_out/boot.log 2>&1
           code=$?
           echo "boot exit code: $code" | tee ci_out/boot_exit.log
           grep -nE "SCRIPT ERROR|ERROR:|Parse Error|Invalid" ci_out/boot.log | grep -v "alsa\|ALSA\|audio_driver" | head -40

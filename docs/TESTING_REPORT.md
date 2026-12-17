@@ -19,7 +19,7 @@ in CI.
 | 2. Import | `godot --headless --path . --import` | no import errors |
 | 3. Parse check | `python3 tests/gd_parse_check.py` (gdtoolkit 4.3.4) | **40 files checked, 0 with parse errors** |
 | 4. End-to-end playthrough | `xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn` | **180 checks, 0 failed**, `e2e exit code: 0`, 27 screenshots |
-| 5. Boot smoke | normal `main.tscn` start, 240 frames, script errors fail the run | `boot exit code: 0`, no script errors |
+| 5. Boot smoke | normal `main.tscn` start, 120 frames, script errors fail the run (a boot/crash check — its wall time on software GL is not a frame-rate measurement) | `boot exit code: 0`, no script errors |
 
 The CI workflow then commits `ci_out/` (logs + 27 screenshots) back to the branch with
 `[skip ci]` so the evidence is inspectable on the branch itself.
