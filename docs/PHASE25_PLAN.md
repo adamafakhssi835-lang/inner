@@ -42,6 +42,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | 3 | Surface relief, entrance rebuild, light balance (Phase 2.5.2) | done — CI run `50147313821`: 195 checks, 0 failed — see §4 |
 | 4 | UI & typography redesign (Phase 2.5.3) | done — 195 checks, 0 failed — see §5 |
 | 5 | Photography presentation (Phase 2.5.4) | viewer done — 204 checks, 0 failed — see §6 |
+| 6 | Audio & atmosphere (Phase 2.5.5) | mixer done — 212 checks, 0 failed — see §7 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -454,3 +455,76 @@ are software rendering and say nothing about frame rate on real hardware.
    left untouched rather than layered with unverified recordings.
 5. Pan via arrow keys is wired but only drag/wheel is exercised by the automated
    checks.
+
+---
+
+## 7. Phase 2.5.5 — audio, atmosphere, animation
+
+### 7.1 What went in
+
+**The mixer was the real gap.** The project shipped with a single Master bus:
+ambience, interface and handling sounds could not be mixed or attenuated apart,
+and nothing stopped a door, three footsteps and a shutter landing in the same
+frame from clipping.
+
+- Buses **Ambient / SFX / UI / Voice**, created in code so they are testable in
+  CI and cannot drift from a `.tres`. Master carries an `AudioEffectLimiter`
+  (-0.5 dB ceiling, -3 dB threshold). Ambient carries a damped indoor reverb;
+  UI stays dry so it stays legible.
+- `bus_for()` routes by kind: `ui_*` → UI, `rec_*`/`voice_*` → Voice,
+  `ambience*`/`wind*` → Ambient, everything else → SFX. The pool and the step
+  voices follow it.
+- **Room acoustics**: per-area wind level, room tone, reverb wet and room size,
+  with a 1.2 s tail crossfade when the player crosses a threshold. Driven by the
+  existing `GameState.area_changed` signal, so "which room am I in" has one
+  definition in the codebase.
+- **Rare unattributed events**: latch, knock and clock tick at -27 dB with 42–76 s
+  gaps, one voice at a time, never while paused. Two of those samples were the
+  unused files the audit flagged (T24). `hush()` drops the wind for a few seconds
+  and brings it back.
+- **Mixing honesty**: the volume sliders now drive the buses, and **0 mutes**
+  instead of leaving a quiet bed playing. Recordings follow the louder of the two
+  sliders, so a quiet room can never bury evidence.
+- `stop_all()` for teardown.
+
+### 7.2 Verified (automated, in-game)
+
+212 checks, 0 failed. The eight assertions that cover this phase:
+
+| Assertion | Result |
+|---|---|
+| the mixer has Ambient / SFX / UI / Voice buses | PASS — amb=1 sfx=2 ui=3 voice=4 |
+| Master carries a limiter | PASS — effects=1 |
+| ambience carries indoor reverberation | PASS — effects=1 |
+| sounds route to the bus their kind belongs on | PASS — UI / SFX |
+| each room has its own acoustic profile | PASS — hall −20 dB, study −25 dB |
+| only one unattributed sound is ever in flight | PASS — clock_tick.wav, then none |
+| the ambience slider actually silences the bus | PASS — muted at 0, restored above |
+| room acoustics resolve to a known profile for every area | PASS — main_hall → hall |
+
+Ambience continuity across save/load is covered by the existing CONTINUE tests,
+which re-enter the areas after a fresh load; the audio and animation state was
+not separately diffed before/after a load.
+
+### 7.3 Performance
+
+No measurable frame-time change: the probe reports the same figures as Phase
+2.5.2 within the runner's ±12% noise. Audio voices are bounded by construction —
+6-voice pool + 3 step voices + 2 ambience layers + 1 event voice = **12 players
+maximum**. The audio thread was **not** profiled; there is no mixer CPU figure to
+quote, and the "no stuck loops" property is asserted by construction (single
+event voice, `stop_all()`) rather than by an automated drain test.
+
+### 7.4 What this phase did **not** deliver
+
+1. **No new audio assets.** Every sound used here already existed. Nothing was
+   synthesised or recorded, so "wooden structure sounds" and "distant
+   environmental noises" are represented by the latch/knock/clock samples the
+   project already had — a real sound design pass needs new recordings.
+2. **Animation**: viewfinder flash, door split-open, camera FOV transitions and
+   head bob were left as they were. No new animation work landed in this phase.
+3. **Environmental motion**: curtains and light variation untouched; the dust
+   motes keep their existing throttle.
+4. **Interaction audio** (door, camera handling, document, journal navigation)
+   keeps its previous samples and volumes; only their bus routing changed.
+5. A **hush** event exists but is not triggered by any story beat yet.
