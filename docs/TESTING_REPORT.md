@@ -13,12 +13,12 @@ in CI.
 
 ## 1. Pipeline
 
-| Step | What it does | Result of the final run (`49909003927`) |
+| Step | What it does | Result of the final run (`50067029736`) |
 |---|---|---|
 | 1. Engine | `godot --version` | `4.3.stable.official.77dcf97d8` |
 | 2. Import | `godot --headless --path . --import` | no import errors |
-| 3. Parse check | `python3 tests/gd_parse_check.py` (gdtoolkit 4.3.4) | **41 files checked, 0 with parse errors** |
-| 4. End-to-end playthrough | `xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn` | **156 checks, 0 failed**, `e2e exit code: 0`, 27 screenshots |
+| 3. Parse check | `python3 tests/gd_parse_check.py` (gdtoolkit 4.3.4) | **40 files checked, 0 with parse errors** |
+| 4. End-to-end playthrough | `xvfb-run godot --path . --rendering-driver opengl3 --resolution 1280x720 res://tests/e2e_playthrough.tscn` | **162 checks, 0 failed**, `e2e exit code: 0`, 27 screenshots |
 | 5. Boot smoke | normal `main.tscn` start, 240 frames, script errors fail the run | `boot exit code: 0`, no script errors |
 
 The CI workflow then commits `ci_out/` (logs + 27 screenshots) back to the branch with
@@ -26,7 +26,7 @@ The CI workflow then commits `ci_out/` (logs + 27 screenshots) back to the branc
 
 ---
 
-## 2. End-to-end playthrough — what the 156 checks cover
+## 2. End-to-end playthrough — what the 162 checks cover
 
 `tests/e2e_playthrough.gd` is a scene-based test that instantiates the **real**
 `res://scenes/main/main.tscn` and drives it through the same public API the player uses:
@@ -39,16 +39,16 @@ failure. The complete PASS list is `docs/verification/e2e_results.txt`.
 
 | # | Group | Checks | Covered |
 |---|---|---|---|
-| 1 | Boot & settings | 10 | boots to title; five areas defined (`entrance, main_hall, photo_study, family_room, room17`); fresh boot has no evidence/photos; settings defaults; settings open from title; changes persist to `user://settings.cfg`; sensitivity applies to the player; "Interaction hints" toggle gates the comparison nudge; closes back to title |
+| 1 | Boot & settings | 11 | boots to title; five areas defined (`entrance, main_hall, photo_study, family_room, room17`); fresh boot has no evidence/photos; settings defaults; settings open from title; changes persist to `user://settings.cfg`; sensitivity applies to the player; "Interaction hints" toggle gates the comparison nudge; closes back to title; title controls line wraps inside the 1280 px canvas |
 | 2 | New game & movement | 9 | intro card → gameplay; player starts in entrance; documents/recordings load from `data/`; unread documents hidden until read; WASD moves; walls block; mouse look rotates |
 | 3 | Entrance evidence | 9 | E001 opens in reader and surfaces pending evidence; E002 blueprint; A1 dictaphone → audio transcript + audio record; front door → observation note; TAB opens/closes journal; journal opens on CONNECTIONS; `focus_evidence` selects a record |
 | 3b | Journal / comparison regressions | 8 | VIEW ORIGINAL opens the reader and closing it returns to the journal; a ruled-out detail keeps its verdict on screen and inspecting another detail does not wipe it; solved comparison hides the tick hint and locks CONFIRMED; reopening a solved pair shows it as filed and `[E]` reads the deduction back; `[E]` on the filed portrait contradiction keeps `CONTRADICTION RECORDED` |
 | 4 | Journal & reliability | 9 | NEW evidence defaults to `unresolved`; viewing files it; **nothing is marked manipulated automatically**; the player can explicitly mark a record `manipulated`; DOCUMENTS tab; AUDIO RECORDS tab; CONTRADICTIONS tab starts empty; PHOTOGRAPHS tab starts empty |
-| 5 | Hall | 18 | entering hall sets area + entrance visited; 1974 print taken (E003, removed from table, description note); `hidden door panel exists`; wall markings O1; hidden door sealed before deduction; F raises camera; capture ray hits `cp_hall`; wrong position → `REPOSITION — …`; capture from wrong position refused; capture from required position adds E004; E004 evidence registered pending; C1 surfaced; viewfinder names the subject from the correct position; re-shooting a point does not duplicate (count stays 2); RMB lowers camera |
-| 6 | Comparison — missing door | 13 | opens from journal pair; puzzle resolves the case file; `locked_right` hint shown when no exposure exists; wrong detail ruled out and puzzle stays open; hidden door stays sealed after a wrong detail; correct deduction `door_ajars` solves it; D1 filed; screen reports `DEDUCTION CONFIRMED`; close returns to journal → gameplay; `room17_open` set; hidden door splits open (`~3.1 s` observed); player walks through into `room17`; walking back out returns to `main_hall` |
+| 5 | Hall | 20 | entering hall sets area + entrance visited; 1974 print taken (E003, removed from table, description note); HUD corner line is hidden behind the viewfinder letterbox and comes back when the camera is lowered; `hidden door panel exists`; wall markings O1; hidden door sealed before deduction; F raises camera; capture ray hits `cp_hall`; wrong position → `REPOSITION — …`; capture from wrong position refused; capture from required position adds E004; E004 evidence registered pending; C1 surfaced; viewfinder names the subject from the correct position; re-shooting a point does not duplicate (count stays 2); RMB lowers camera |
+| 6 | Comparison — missing door | 14 | opens from journal pair; detail rows wrap instead of clipping; puzzle resolves the case file; `locked_right` hint shown when no exposure exists; wrong detail ruled out and puzzle stays open; hidden door stays sealed after a wrong detail; correct deduction `door_ajars` solves it; D1 filed; screen reports `DEDUCTION CONFIRMED`; close returns to journal → gameplay; `room17_open` set; hidden door splits open (`~3.1 s` observed); player walks through into `room17`; walking back out returns to `main_hall` |
 | 7 | Photography study | 7 | area set; N1 operating card; N2 photography note; `cp_photo_study` required position lies inside the study; P3 study exposure added (gallery count 3); P3 evidence (`ev_study_ready`) surfaced |
 | 8 | Family room & portraits | 14 | area set; E005 left portrait note + photograph + pending evidence; note behind frame revealed; E007 read + pending; E006 right portrait + pending; portrait pair resolves its case file; screen reports **`CONTRADICTION RECORDED`** (not a solved crime); C2 surfaced; **neither portrait marked false, C2 stays `unresolved`**; verdict text states the pair does not say which was altered; CONTRADICTIONS tab lists both C1 and C2 |
-| 9 | Room 17 & chapter end | 18 | re-entry possible; archive box O2; P1 1974 studio print in gallery; plate camera not ready before file + recording (early interaction gives the not-ready note); E008 read; still not ready before final recording; A2 played, 2 audio records kept; ready once both examined; `cp_room17` unlocked; P2 exposure added after the room opens (gallery count 7); C3 surfaced; last frame → closing note; `chapter_completed` flag; completion screen (mode 10); both puzzles on record (`solved=2`); play time tracked |
+| 9 | Room 17 & chapter end | 20 | re-entry possible; archive box O2; P1 1974 studio print in gallery; plate camera not ready before file + recording (early interaction gives the not-ready note naming the folder and the recording); E008 read; still not ready before final recording (the note now names only the recording); A2 played, 2 audio records kept; ready once both examined; `cp_room17` unlocked; P2 exposure added after the room opens (gallery count 7); C3 surfaced; last frame → closing note; `chapter_completed` flag; completion screen (mode 10); both puzzles on record (`solved=2`); play time tracked |
 | 10 | Save / load / restart | 15 | save file written; load restores puzzles, gallery (7 photos), documents, recordings, flags; evidence states; player reliability judgement (`contradicted`); play time; loading a completed chapter returns to the completion card; **open hidden door restored**; fresh-launch CONTINUE restores the completed chapter + open door and keeps a taken print off the table; new chapter restarts cleanly; restart clears chapter state; a save written inside the door-split window still opens the wall on load |
 | 11 | Pause & settings | 11 | ESC opens pause; **HUD, viewfinder and crosshair keep processing while the tree is paused** (toast animates, timers tick); LOAD disabled without a save and enabled right after SAVE, status line kept; SAVE writes the file; settings open from pause; closing settings returns to pause; resume returns to gameplay |
 

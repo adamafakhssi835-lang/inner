@@ -36,7 +36,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 
 | # | Stage | Status |
 |---|---|---|
-| 1 | Technical audit & bug fixes | done — see §1 |
+| 1 | Technical audit & bug fixes | done — CI run `50067029736`: 162 checks, 0 failed — see §1 |
 | 2 | Environment & lighting (materials, five areas, light sources) | pending |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
@@ -61,7 +61,7 @@ CI logs (`ci_out/`) read. Findings and disposition:
 | 6 | **`AudioManager.play_step()` ignores the Effects volume setting** and `set_wind_level()` double-applies the ambience multiplier (stores an already-scaled value as the base). | Fixed: footsteps scale with `sfx_volume`; `set_wind_level()` stores the true base level. |
 | 7 | `main.gd _on_reader_closed` sets `mode = Mode.JOURNAL` twice and then calls `_set_mode`. | Tidied (single `_set_mode`). |
 | 8 | `docs/KNOWN_LIMITATIONS.md` §1 says "unshadowed-free point/omni lights". | Corrected. |
-| 9 | `DustMotes` script exists but no builder instantiates it. | Kept for Stage 2 (cheap MultiMesh motes in the window light). |
+| 9 | `DustMotes` script exists but no builder instantiates it (it was only in `tool/`-side scratch; the first rendered inspection at the end of Stage 1 shows the surfaces are noise-blobby and flat). | Stage 2. |
 | 10 | `assets/audio/knock.wav` and `clock_tick.wav` are shipped but never played. | Kept for Stage 5 (purposeful cues: mantel clock in the family room, knock at the front door). |
 
 Not defects (checked and confirmed correct): `FlavorInteractable.alt_text/alt_flag` are
