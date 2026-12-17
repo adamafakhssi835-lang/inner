@@ -6,7 +6,9 @@ SCRIPT ERROR: Compile Error:
           at: GDScript::reload (res://scripts/main/main.gd:-1)
 ERROR: Failed to load script "res://scripts/main/main.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "overscan" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://tests/e2e_playthrough.gd:930)
+SCRIPT ERROR: Parse Error: Identifier "NOTIFICATION_SORT_CHILDREN" not declared in the current scope.
+          at: GDScript::reload (res://scripts/ui/photo_viewer.gd:246)
+SCRIPT ERROR: Compile Error: 
+          at: GDScript::reload (res://tests/e2e_playthrough.gd:-1)
 ERROR: Failed to load script "res://tests/e2e_playthrough.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript.cpp:2936)
