@@ -286,6 +286,13 @@ The ~8% cost is the extra texture fetch per fragment. That is the worst case: a
 software rasterizer is per-pixel bound, while a GPU pays a fraction of it. **The
 hardware number is unmeasured.**
 
+Read that delta with its error bars: a third run of the *same* after-build measured
+entrance at 166.72 ms and hall at 155.71 ms, i.e. the runner varies by ~12% between
+identical runs. The honest conclusion is therefore "no large regression" rather
+than "8%". The counters that do not depend on timing -- draw calls, scene objects,
+video memory -- are stable across runs (706 / 555 / 43.6 MB in both after-runs) and
+are the reliable part of this table.
+
 ### 4.5 Tonal balance (measured mean luma of the same screenshots)
 
 | Area | Before | After |
