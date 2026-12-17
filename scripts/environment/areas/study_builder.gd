@@ -222,7 +222,7 @@ func _build_capture_point(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 
 func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# Green desk lamp pool over the camera (casts shadows).
-	kit.omni(root, "StudyDeskLight", Vector3(5.30, 1.25, -1.10), Color(1.0, 0.82, 0.56), 1.25, 4.6, 1.4, true)
+	kit.omni(root, "StudyDeskLight", Vector3(5.30, 1.25, -1.10), Color(1.0, 0.82, 0.56), 1.10, 4.6, 1.4, true)
 	# Cold window light from the east.
 	kit.omni(root, "StudyWindowLight", Vector3(5.7, 1.85, 0.25), Color(0.64, 0.74, 0.90), 0.58, 5.0, 1.3)
 	# Ceiling fill.

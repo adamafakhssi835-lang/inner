@@ -209,7 +209,7 @@ func _build_furniture(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 
 func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# Warm wash on the portrait wall so both frames read clearly.
-	kit.omni(root, "FamPortraitWallLight", Vector3(-0.92, 2.30, -3.55), Color(1.0, 0.82, 0.60), 1.05, 6.0, 1.3, true)
+	kit.omni(root, "FamPortraitWallLight", Vector3(-0.92, 2.30, -3.55), Color(1.0, 0.82, 0.60), 0.92, 6.0, 1.3, true)
 	# Floor lamp pool.
 	kit.omni(root, "FamLampLight", Vector3(-2.45, 1.70, -1.55), Color(1.0, 0.78, 0.54), 0.80, 4.8, 1.4)
 	# Cold window light from the east.

@@ -249,7 +249,7 @@ func _build_capture_point(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 
 func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# Single bare bulb over the studio (warm pool on the camera + archive box).
-	var bulb := kit.omni(root, "R17BulbLight", Vector3(-4.6, 2.30, -2.55), Color(1.0, 0.80, 0.55), 1.40, 6.4, 1.3, true)
+	var bulb := kit.omni(root, "R17BulbLight", Vector3(-4.6, 2.30, -2.55), Color(1.0, 0.80, 0.55), 1.15, 6.4, 1.3, true)
 	w.room17_light = bulb
 	# A faint cold fill so the archive box and bench read clearly.
 	kit.omni(root, "R17BenchLight", Vector3(X0 + 0.75, 1.55, -3.05), Color(0.74, 0.74, 0.78), 0.62, 3.4, 1.4)

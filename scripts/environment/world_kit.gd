@@ -245,7 +245,7 @@ func shaft_mat() -> StandardMaterial3D:
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = tex(SHAFT_TEX)
-	m.albedo_color = Color(1.0, 0.96, 0.88, 0.30)
+	m.albedo_color = Color(1.0, 0.96, 0.88, 0.22)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_mats["shaft"] = m
@@ -341,7 +341,7 @@ func window(parent: Node, node_name: String, axis: String, face: float, a0: floa
 func _light_shaft(win: Node3D, node_name: String, axis: String, face: float, ac: float, yc: float, wdt: float) -> void:
 	var into := Vector3(0, 0, -1) if axis == "x" else Vector3(-1, 0, 0)
 	var start := Vector3(ac, yc, face) if axis == "x" else Vector3(face, yc, ac)
-	var end := start + into * 1.6 + Vector3.DOWN * 1.3
+	var end := start + into * 1.25 + Vector3.DOWN * 1.05
 	var y_axis := (start - end).normalized()
 	var width_dir := Vector3.RIGHT if axis == "x" else Vector3.BACK
 	var x_axis := (width_dir - y_axis * width_dir.dot(y_axis)).normalized()
@@ -350,7 +350,7 @@ func _light_shaft(win: Node3D, node_name: String, axis: String, face: float, ac:
 	var shaft := MeshInstance3D.new()
 	shaft.name = node_name + "_Shaft"
 	var qm := QuadMesh.new()
-	qm.size = Vector2(wdt * 0.92, length)
+	qm.size = Vector2(wdt * 0.80, length)
 	qm.material = shaft_mat()
 	shaft.mesh = qm
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
