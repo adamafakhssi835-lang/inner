@@ -237,14 +237,15 @@ func shaft_mat() -> StandardMaterial3D:
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = tex(SHAFT_TEX)
-	m.albedo_color = Color(1.0, 0.96, 0.88, 0.55)
+	m.albedo_color = Color(1.0, 0.96, 0.88, 0.30)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_mats["shaft"] = m
 	return m
 
 
-## Tiny additive dots for the drifting dust motes.
+## Tiny additive dots for the drifting dust motes (kept barely-there: they
+## add depth in the shaft, they must never read as snow).
 func dust_mat() -> StandardMaterial3D:
 	if _mats.has("dust"):
 		return _mats["dust"] as StandardMaterial3D
@@ -252,7 +253,7 @@ func dust_mat() -> StandardMaterial3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.97, 0.90, 0.38)
+	m.albedo_color = Color(1.0, 0.97, 0.90, 0.13)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mats["dust"] = m
 	return m
@@ -281,7 +282,7 @@ func window(parent: Node, node_name: String, axis: String, face: float, a0: floa
 	var ext_off := float(opts.get("ext_offset", 1.15))
 	# Exterior backdrop: unshaded dusk, facing INTO the room. (The old study
 	# window faced outward and was back-face culled — a black hole.)
-	var ext_mat := mat("exterior", EXTERIOR_TEX, Vector2(1, 1), Color(1.1, 1.1, 1.15), 1.0, true)
+	var ext_mat := mat("exterior", EXTERIOR_TEX, Vector2(1, 1), Color(1.0, 1.0, 1.05), 1.0, true)
 	if axis == "x":
 		box(win, "FrameL", Vector3(0.07, hgt, 0.13), Vector3(a0 + 0.035, yc, face + 0.02), frame_mat)
 		box(win, "FrameR", Vector3(0.07, hgt, 0.13), Vector3(a1 - 0.035, yc, face + 0.02), frame_mat)
@@ -354,18 +355,20 @@ func _light_shaft(win: Node3D, node_name: String, axis: String, face: float, ac:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	var dm := SphereMesh.new()
-	dm.radius = 0.01
-	dm.height = 0.02
+	dm.radius = 0.006
+	dm.height = 0.012
 	dm.radial_segments = 6
 	dm.rings = 3
 	dm.material = dust_mat()
 	mm.mesh = dm
-	var count := 46
+	var count := 34
 	mm.instance_count = count
 	for i in count:
-		var p := start.lerp(end, rng.randf_range(0.08, 0.92))
-		p += x_axis * rng.randf_range(-wdt * 0.38, wdt * 0.38)
-		p += z_axis * rng.randf_range(-0.12, 0.12)
+		# Spread through the shaft *volume*, not along the plane between the
+		# window and the floor (that read as a streak of snow from the side).
+		var p := start.lerp(end, rng.randf())
+		p += x_axis * rng.randf_range(-wdt * 0.42, wdt * 0.42)
+		p += z_axis * rng.randf_range(-0.42, 0.42)
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p))
 	var motes := (load(DUST_SCRIPT) as GDScript).new() as MultiMeshInstance3D
 	motes.name = node_name + "_Dust"

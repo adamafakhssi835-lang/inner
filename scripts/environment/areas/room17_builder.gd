@@ -255,21 +255,6 @@ func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	kit.omni(root, "R17BenchLight", Vector3(X0 + 0.75, 1.55, -3.05), Color(0.74, 0.74, 0.78), 0.62, 3.4, 1.4)
 	# Ceiling fill so nothing in the studio is lost to darkness.
 	kit.omni(root, "R17Fill", Vector3(-4.4, 2.65, -1.6), Color(0.60, 0.62, 0.70), 0.36, 5.6, 1.2)
-	# A faint shaft of hall light spilling through the open hidden door — the
-	# studio has no window, so this is the only "daylight" it ever gets.
-	var spill := MeshInstance3D.new()
-	spill.name = "R17DoorSpill"
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.86, 1.9)
-	qm.material = kit.shaft_mat()
-	spill.mesh = qm
-	spill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Local +Y points back at the doorway (light travelling north into the room).
-	var spill_y := Vector3(0.12, 0.86, -0.5).normalized()
-	var spill_x := (Vector3.RIGHT - spill_y * Vector3.RIGHT.dot(spill_y)).normalized()
-	var spill_z := spill_x.cross(spill_y).normalized()
-	spill.transform = Transform3D(Basis(spill_x, spill_y, spill_z), Vector3(-4.85, 1.05, -1.85))
-	root.add_child(spill)
 	# Bare bulb visual (small emissive sphere).
 	kit.cyl(root, "BareBulb", 0.035, 0.035, 0.07, Vector3(-4.6, 2.62, -2.55), kit.flat("bulb_glow", Color(1.0, 0.9, 0.7), 0.4, Color(1.0, 0.82, 0.55), 1.6), Vector3.ZERO, 10, false)
 	kit.cyl(root, "BulbCord", 0.006, 0.006, 0.36, Vector3(-4.6, 2.83, -2.55), kit.flat("cord", Color(0.08, 0.08, 0.08), 0.8), Vector3.ZERO, 6, false)

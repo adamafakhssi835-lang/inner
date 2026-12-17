@@ -164,7 +164,7 @@ func _build_environment() -> void:
 	env.background_color = Color(0.012, 0.014, 0.02)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.42, 0.44, 0.52)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.62
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.12
 	env.tonemap_white = 1.15
@@ -186,10 +186,10 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = Color(0.030, 0.028, 0.026)
-	env.fog_depth_begin = 4.5
-	env.fog_depth_end = 15.0
+	env.fog_depth_begin = 5.5
+	env.fog_depth_end = 16.0
 	env.fog_depth_curve = 1.6
-	env.fog_density = 0.30
+	env.fog_density = 0.20
 	we.environment = env
 	add_child(we)
 

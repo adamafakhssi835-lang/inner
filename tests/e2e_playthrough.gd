@@ -948,7 +948,7 @@ func _check_visuals() -> void:
 		if shaft_mi == null or not basis_ok or n_motes <= 0:
 			shafts_ok = false
 	_log(shafts_ok, "every window throws a light shaft", "windows=%d" % shaft_names.size())
-	_log(mote_count >= 200, "dust motes fill the window light", "motes=%d" % mote_count)
+	_log(mote_count >= 150, "dust motes fill the window light", "motes=%d" % mote_count)
 
 	# The motes actually drift.
 	var probe := _find_node("HallWindow1_Dust") as MultiMeshInstance3D
