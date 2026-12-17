@@ -17,17 +17,15 @@ ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
 WARNING: All audio drivers failed, falling back to the dummy driver.
      at: initialize (servers/audio_server.cpp:247)
 
-SCRIPT ERROR: Parse Error: Cannot find member "DETAIL_UV_LAYER_UV2" in base "BaseMaterial3D".
-          at: GDScript::reload (res://scripts/environment/world_kit.gd:73)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/house_world.gd:-1)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://tests/e2e_playthrough.gd:-1)
-ERROR: Failed to load script "res://tests/e2e_playthrough.gd" with error "Compilation failed".
-   at: load (modules/gdscript/gdscript.cpp:2936)
 E2E BEGIN
+SCRIPT ERROR: Parse Error: Identifier "arch_a" not declared in the current scope.
+          at: GDScript::reload (res://scripts/environment/areas/entrance_builder.gd:50)
+SCRIPT ERROR: Parse Error: Identifier "arch_b" not declared in the current scope.
+          at: GDScript::reload (res://scripts/environment/areas/entrance_builder.gd:51)
+ERROR: Failed to load script "res://scripts/environment/areas/entrance_builder.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript.cpp:2936)
 SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
-          at: HouseWorld._ready (res://scripts/environment/house_world.gd:52)
+          at: HouseWorld._run_builder (res://scripts/environment/house_world.gd:70)
 E2E PASS: boots to title screen
 E2E PASS: five areas defined in order
 E2E PASS: fresh boot has no evidence or photographs
@@ -47,7 +45,7 @@ E2E PASS: documents + recordings load from data/
 E2E PASS: unread documents are hidden until read
 E2E SHOT: res://ci_out/shots/04_entrance_spawn.png err=0
 E2E PASS: WASD moves the player
-E2E FAIL: walls block the player :: z=4.86
+E2E FAIL: walls block the player :: z=4.51
 E2E PASS: mouse motion rotates the view
 E2E FAIL: interactable exists: AssignmentPickup :: not found
 E2E FAIL: E001 assignment opens in the reader :: mode=2
@@ -86,15 +84,197 @@ E2E PASS: TAB closes the journal
 E2E PASS: entering the hall sets the area
 E2E PASS: entrance visited flag set
 E2E SHOT: res://ci_out/shots/11_hall.png err=0
-E2E FAIL: interactable exists: Hall1974PrintPickup :: not found
-E2E FAIL: taking the print adds E003 to the gallery :: mode=2
-E2E FAIL: 1974 print surfaces pending evidence E003 :: 
-E2E FAIL: picked-up print shows its description note :: mode=2
+E2E PASS: taking the print adds E003 to the gallery
+E2E PASS: 1974 print surfaces pending evidence E003
+E2E PASS: picked-up print shows its description note
 E2E SHOT: res://ci_out/shots/12_photo_1974.png err=0
-SCRIPT ERROR: Cannot call method 'is_visible_in_tree' on a null value.
-          at: _run (res://tests/e2e_playthrough.gd:400)
-E2E FAIL: watchdog :: playthrough exceeded 220s of game clock
-E2E SUMMARY: 52 checks, 20 failed
+E2E PASS: taken print is removed from the table
+E2E PASS: hidden door panel exists in the hall
+E2E PASS: the hall wall opens the markings observation
+E2E PASS: wall inspection surfaces pending evidence O1
+E2E SHOT: res://ci_out/shots/13_wall_markings.png err=0
+E2E PASS: markings note closes
+E2E PASS: hidden door stays sealed before the deduction
+E2E PASS: F raises the camera
+E2E PASS: HUD corner line is hidden behind the viewfinder letterbox
+E2E PASS: viewfinder ray hits the hall capture point
+E2E PASS: wrong viewing position shows the reposition hint
+E2E PASS: capturing from the wrong position is refused
+E2E SHOT: res://ci_out/shots/14_viewfinder_reposition.png err=0
+E2E PASS: capture input sent for cp_hall from the required position
+E2E PASS: E004 exposure is added to the gallery
+E2E PASS: E004 evidence is registered
+E2E PASS: C1 door contradiction is surfaced
+E2E PASS: viewfinder names the subject from the correct position
+E2E SHOT: res://ci_out/shots/15_viewfinder_target.png err=0
+E2E PASS: comparison nudge shows while interaction hints are on
+E2E PASS: interaction hints setting silences the comparison nudge
+E2E PASS: re-shooting a point does not duplicate the exposure
+E2E PASS: RMB lowers the camera
+E2E PASS: HUD corner line returns once the camera is lowered
+E2E PASS: comparison opens from the journal pair
+E2E PASS: comparison resolves the missing-door case file
+E2E PASS: missing-door puzzle declares the locked-right hint
+E2E SHOT: res://ci_out/shots/16_compare_hall.png err=0
+E2E PASS: comparison detail rows wrap instead of clipping
+E2E PASS: a wrong detail is ruled out and the puzzle stays open
+E2E PASS: the hidden door stays sealed after a wrong detail
+E2E PASS: a ruled-out detail leaves its verdict on screen
+E2E PASS: inspecting another detail does not wipe a standing verdict
+E2E PASS: correct deduction solves the missing-door puzzle
+E2E PASS: deduction D1 is filed as evidence
+E2E PASS: comparison reports the confirmed deduction
+E2E PASS: solved comparison no longer asks for details to be ticked
+E2E PASS: solved comparison locks the confirm button
+E2E SHOT: res://ci_out/shots/17_compare_deduction.png err=0
+E2E PASS: closing the comparison returns to the journal
+E2E PASS: reopening a solved comparison shows it as filed
+E2E PASS: reopened solved comparison does not ask for ticks
+E2E PASS: [E] reads the filed deduction back
+E2E PASS: closing the journal returns to gameplay
+E2E PASS: room17_open flag is set by the deduction
+E2E PASS: the hidden door splits open
+E2E SHOT: res://ci_out/shots/18_hidden_door_open.png err=0
+E2E PASS: the player can walk through the hidden door into Room 17
+E2E SHOT: res://ci_out/shots/19_room17_entered.png err=0
+E2E PASS: walking back out returns to the hall
+E2E PASS: entering the study sets the area
+E2E SHOT: res://ci_out/shots/20_study.png err=0
+E2E PASS: N1 operating card is read
+E2E PASS: operating card surfaces pending evidence N1
+E2E PASS: N2 photography note is read
+E2E PASS: photography note surfaces pending evidence N2
+E2E PASS: cp_photo_study viewing position lies inside the study
+E2E PASS: P3 study exposure is added to the gallery
+E2E PASS: P3 study exposure surfaces its evidence
+E2E PASS: entering the family room sets the area
+E2E SHOT: res://ci_out/shots/21_family_room.png err=0
+E2E PASS: E005 left portrait opens an observation note
+E2E PASS: left portrait adds its photograph + pending evidence E005
+E2E PASS: examining the portrait reveals the note behind the frame
+E2E SHOT: res://ci_out/shots/22_portrait_four.png err=0
+E2E PASS: E007 note behind the portrait is read
+E2E PASS: note surfaces pending evidence E007
+E2E PASS: right portrait adds its photograph + pending evidence E006
+E2E PASS: portrait pair resolves the portraits case file
+E2E PASS: portraits comparison records the disagreement
+E2E PASS: comparison reports 'contradiction recorded', not a solved crime
+E2E PASS: C2 contradiction is surfaced
+E2E PASS: neither portrait is marked false; the contradiction stays unresolved
+E2E PASS: verdict states the pair does not say which portrait is false
+E2E SHOT: res://ci_out/shots/23_contrast_portraits.png err=0
+E2E PASS: reading the filed contradiction back keeps its wording
+E2E PASS: reading the filed contradiction back keeps its verdict text
+E2E PASS: Contradictions tab lists both recorded contradictions
+E2E SHOT: res://ci_out/shots/24_journal_contradictions.png err=0
+E2E PASS: re-entering Room 17 is possible
+E2E SHOT: res://ci_out/shots/25_room17.png err=0
+E2E PASS: archive box opens an observation note + pending evidence O2
+E2E PASS: P1 1974 studio print joins the gallery
+E2E PASS: plate camera is not ready before file + recording
+E2E PASS: examining the plate camera early gives the not-ready note
+E2E PASS: plate camera note names the missing folder and recording
+E2E PASS: E008 Adrian's file is read
+E2E PASS: Adrian's file surfaces pending evidence E008
+E2E PASS: plate camera still not ready before the final recording
+E2E PASS: plate camera note drops the folder line once the file is read
+E2E PASS: A2 final recording is played
+E2E FAIL: both audio records are kept in the journal :: n=1
+E2E PASS: final recording surfaces pending evidence A2
+E2E PASS: plate camera is ready once file + recording are examined
+E2E PASS: cp_room17 is unlocked once Room 17 is open
+E2E PASS: P2 Room 17 exposure is added after the room opens
+E2E PASS: C3 camera-turned contradiction is surfaced
+E2E PASS: taking the last frame shows the closing note
+E2E PASS: chapter completion flag is set
+E2E PASS: chapter-complete screen is shown
+E2E SHOT: res://ci_out/shots/26_chapter_complete.png err=0
+E2E PASS: both comparison puzzles are on record
+E2E PASS: play time is tracked
+E2E PASS: save writes a file
+E2E PASS: load restores puzzles, gallery, documents, recordings and flags
+E2E PASS: load restores evidence states
+E2E PASS: load restores player reliability judgements
+E2E PASS: load restores play time
+E2E PASS: loading a completed chapter returns to the completion card
+E2E PASS: load restores the open hidden door
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: HouseWorld._run_builder (res://scripts/environment/house_world.gd:70)
+E2E PASS: CONTINUE from a fresh launch restores the completed chapter
+E2E PASS: the open hidden door is restored on a fresh launch
+E2E PASS: a taken print stays off the table after a fresh launch
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: HouseWorld._run_builder (res://scripts/environment/house_world.gd:70)
+E2E PASS: a new chapter restarts cleanly after save-load
+E2E PASS: restart clears chapter state
+E2E PASS: deduction is solved before the door-split timer fires
+E2E PASS: a save can be written inside the door-split window
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: HouseWorld._run_builder (res://scripts/environment/house_world.gd:70)
+E2E PASS: loading the window save returns to gameplay
+E2E PASS: loading a save from the door-split window still opens the wall
+E2E PASS: ESC opens the pause menu
+E2E PASS: pause keeps the HUD and viewfinder processing
+E2E PASS: viewfinder and crosshair keep ticking while paused
+E2E PASS: a HUD message animates while paused
+E2E SHOT: res://ci_out/shots/27_pause.png err=0
+E2E PASS: pause LOAD is disabled without a save
+E2E PASS: pause menu SAVE writes the save file
+E2E PASS: pause LOAD becomes available right after saving
+E2E PASS: pause menu keeps its saved status line
+E2E PASS: settings open from the pause menu
+E2E PASS: closing settings returns to the pause menu
+E2E PASS: pause menu resumes the game
+E2E PASS: a written save is loadable
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+E2E PASS: an unreadable save exists but is not reported as loadable
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+E2E PASS: pause LOAD is disabled when the only save is unreadable
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+E2E PASS: LOAD refuses an unreadable save without leaving the pause menu
+E2E PASS: the refused load is explained on the pause status line
+E2E PASS: the player can resume after a refused load
+ERROR: Parse JSON failed. Error at line 0: Expected 'true','false' or 'null', got 'garbage'.
+   at: parse_string (core/io/json.cpp:576)
+E2E PASS: a corrupt live save falls back to the backup copy
+E2E PASS: reader reveal tweens are released on close
+E2E PASS: a refused exposure fires no flash
+PERF | entrance | avg_ms=106.63 p95_ms=108.57 max_ms=108.79 fps=  9.4 | draws= 422 objects=  354 vram_mb= 39.9
+E2E PASS: perf probe: entrance
+PERF | hall     | avg_ms=154.62 p95_ms=158.73 max_ms=158.73 fps=  6.5 | draws= 587 objects=  466 vram_mb= 39.9
+E2E PASS: perf probe: hall
+PERF | study    | avg_ms=128.93 p95_ms=131.59 max_ms=131.59 fps=  7.8 | draws= 175 objects=  191 vram_mb= 39.9
+E2E PASS: perf probe: study
+PERF | family   | avg_ms=137.77 p95_ms=147.93 max_ms=147.93 fps=  7.3 | draws= 105 objects=  121 vram_mb= 39.9
+E2E PASS: perf probe: family
+PERF | room17   | avg_ms=137.85 p95_ms=140.55 max_ms=140.55 fps=  7.3 | draws= 142 objects=  124 vram_mb= 39.9
+E2E PASS: perf probe: room17
+E2E PASS: environment adds screen-blended glow
+E2E PASS: environment runs depth fog
+E2E PASS: filmic tonemap runs at the brighter exposure
+E2E PASS: shadow atlas is sized for cube shadows
+E2E FAIL: only the five hero lights cast shadows :: casting=["FamPortraitWallLight", "HallPendantLight", "R17BulbLight", "StudyDeskLight"] of 16 omnis
+E2E FAIL: EntWindow exists :: missing
+E2E PASS: HallWindow1 quads face into the room
+E2E PASS: HallWindow1 glass layer matches its design
+E2E PASS: HallWindow2 quads face into the room
+E2E PASS: HallWindow2 glass layer matches its design
+E2E PASS: StuWindow quads face into the room
+E2E PASS: StuWindow glass layer matches its design
+E2E PASS: FamWindow quads face into the room
+E2E PASS: FamWindow glass layer matches its design
+E2E FAIL: every window throws a light shaft :: windows=5
+E2E FAIL: dust motes fill the window light :: motes=136
+E2E PASS: dust motes drift over time
+E2E PASS: title-screen messages reach a visible status line
+E2E SUMMARY: 198 checks, 20 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 2 resources still in use at exit (run with --verbose for details).

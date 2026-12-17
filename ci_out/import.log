@@ -6,31 +6,3 @@ SCRIPT ERROR: Parse Error: Identifier "arch_b" not declared in the current scope
           at: GDScript::reload (res://scripts/environment/areas/entrance_builder.gd:51)
 ERROR: Failed to load script "res://scripts/environment/areas/entrance_builder.gd" with error "Parse error".
    at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Parse Error: Cannot find member "DETAIL_UV_LAYER_UV2" in base "BaseMaterial3D".
-          at: GDScript::reload (res://scripts/environment/world_kit.gd:73)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/house_world.gd:-1)
-SCRIPT ERROR: Parse Error: Cannot find member "DETAIL_UV_LAYER_UV2" in base "BaseMaterial3D".
-          at: GDScript::reload (res://scripts/environment/world_kit.gd:73)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/areas/family_builder.gd:-1)
-ERROR: Failed to load script "res://scripts/environment/areas/family_builder.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Parse Error: Cannot find member "DETAIL_UV_LAYER_UV2" in base "BaseMaterial3D".
-          at: GDScript::reload (res://scripts/environment/world_kit.gd:73)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/areas/hall_builder.gd:-1)
-ERROR: Failed to load script "res://scripts/environment/areas/hall_builder.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Parse Error: Cannot find member "DETAIL_UV_LAYER_UV2" in base "BaseMaterial3D".
-          at: GDScript::reload (res://scripts/environment/world_kit.gd:73)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/areas/room17_builder.gd:-1)
-ERROR: Failed to load script "res://scripts/environment/areas/room17_builder.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)
-SCRIPT ERROR: Parse Error: Cannot find member "DETAIL_UV_LAYER_UV2" in base "BaseMaterial3D".
-          at: GDScript::reload (res://scripts/environment/world_kit.gd:73)
-SCRIPT ERROR: Compile Error: 
-          at: GDScript::reload (res://scripts/environment/areas/study_builder.gd:-1)
-ERROR: Failed to load script "res://scripts/environment/areas/study_builder.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript.cpp:2936)

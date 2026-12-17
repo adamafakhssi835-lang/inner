@@ -1,0 +1,5 @@
+PERF | entrance | avg_ms=106.63 p95_ms=108.57 max_ms=108.79 fps=  9.4 | draws= 422 objects=  354 vram_mb= 39.9
+PERF | hall     | avg_ms=154.62 p95_ms=158.73 max_ms=158.73 fps=  6.5 | draws= 587 objects=  466 vram_mb= 39.9
+PERF | study    | avg_ms=128.93 p95_ms=131.59 max_ms=131.59 fps=  7.8 | draws= 175 objects=  191 vram_mb= 39.9
+PERF | family   | avg_ms=137.77 p95_ms=147.93 max_ms=147.93 fps=  7.3 | draws= 105 objects=  121 vram_mb= 39.9
+PERF | room17   | avg_ms=137.85 p95_ms=140.55 max_ms=140.55 fps=  7.3 | draws= 142 objects=  124 vram_mb= 39.9
