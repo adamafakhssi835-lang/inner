@@ -91,7 +91,7 @@ PASS | Master carries a limiter so stacked one-shots cannot clip | effects=1
 PASS | ambience carries indoor reverberation | effects=1
 PASS | sounds route to the bus their kind belongs on | UI / SFX
 PASS | each room has its own acoustic profile | hall=-20 dB study=-25 dB
-PASS | only one unattributed sound is ever in flight | first=clock_tick.wav second=
+PASS | only one unattributed sound is ever in flight | first=knock.wav second=
 PASS | the ambience slider actually silences the bus | muted_at_zero=true restored=false
 PASS | room acoustics resolve to a known profile for every area | area=main_hall profile=hall
 PASS | the full-screen viewer opens on a print | The Hallway, 12 November 1974
@@ -101,7 +101,7 @@ PASS | zoom enlarges the print | zoom=1.5 w=800 -> 1200
 PASS | panning is clamped to the print, so no control can leave the screen | pan=(300, 225) limit=(300, 225)
 PASS | browsing wraps round and returns to the same print | start=0 moved=1 back=0 of 2
 PASS | closing the viewer returns to the journal it was opened from | mode=5
-PASS | viewer frame time (software render) | avg_ms=193.24 draws=794 vram_mb=53.1
+PASS | viewer frame time (software render) | avg_ms=197.99 draws=794 vram_mb=53.1
 PASS | the journal is still open after closing the viewer twice | mode=5
 PASS | closing the comparison returns to the journal | mode=5
 PASS | reopening a solved comparison shows it as filed | mode=6
@@ -173,15 +173,15 @@ PASS | restart clears chapter state |
 PASS | deduction is solved before the door-split timer fires | flag=false
 PASS | a save can be written inside the door-split window | 
 PASS | loading the window save returns to gameplay | mode=2
-PASS | loading a save from the door-split window still opens the wall | waited=2690ms
+PASS | loading a save from the door-split window still opens the wall | waited=2715ms
 PASS | ESC opens the pause menu | mode=8
 PASS | pause keeps the HUD and viewfinder processing | paused=true vf=true xh=true
-PASS | viewfinder and crosshair keep ticking while paused | vf=6.143 xh=6.143
+PASS | viewfinder and crosshair keep ticking while paused | vf=6.144 xh=6.144
 PASS | a HUD message animates while paused | a=1.00
 PASS | pause LOAD is disabled without a save | disabled=true
 PASS | pause menu SAVE writes the save file | 
 PASS | pause LOAD becomes available right after saving | disabled=false
-PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-17 23:17:08
+PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-17 23:37:10
 PASS | settings open from the pause menu | mode=9
 PASS | closing settings returns to the pause menu | mode=8
 PASS | pause menu resumes the game | mode=2
@@ -194,11 +194,11 @@ PASS | the player can resume after a refused load | mode=2
 PASS | a corrupt live save falls back to the backup copy | world={ "stage": "one" }
 PASS | reader reveal tweens are released on close | before=8 after=0
 PASS | a refused exposure fires no flash | target='' flash=0.00
-PASS | perf probe: entrance | avg_ms=172.63 p95_ms=174.57 fps=5.8 draws=706 vram_mb=44.3
-PASS | perf probe: hall | avg_ms=163.28 p95_ms=168.04 fps=6.1 draws=648 vram_mb=44.3
-PASS | perf probe: study | avg_ms=140.22 p95_ms=146.62 fps=7.1 draws=207 vram_mb=44.3
-PASS | perf probe: family | avg_ms=146.62 p95_ms=153.18 fps=6.8 draws=105 vram_mb=44.3
-PASS | perf probe: room17 | avg_ms=147.21 p95_ms=150.35 fps=6.8 draws=142 vram_mb=44.3
+PASS | perf probe: entrance | avg_ms=178.20 p95_ms=181.04 fps=5.6 draws=706 vram_mb=44.3
+PASS | perf probe: hall | avg_ms=168.28 p95_ms=177.59 fps=5.9 draws=648 vram_mb=44.3
+PASS | perf probe: study | avg_ms=144.43 p95_ms=148.45 fps=6.9 draws=207 vram_mb=44.3
+PASS | perf probe: family | avg_ms=147.13 p95_ms=148.87 fps=6.8 draws=105 vram_mb=44.3
+PASS | perf probe: room17 | avg_ms=147.52 p95_ms=148.84 fps=6.8 draws=142 vram_mb=44.3
 PASS | environment adds screen-blended glow | glow=true blend=1 thr=0.75
 PASS | environment runs depth fog | begin=5.5 end=16.0 density=0.20
 PASS | filmic tonemap runs at the brighter exposure | exp=1.12 white=1.15
@@ -216,5 +216,5 @@ PASS | FamWindow quads face into the room | Exterior=1.00 Glass=1.00
 PASS | FamWindow glass layer matches its design | glass=true
 PASS | every window throws a light shaft | windows=5
 PASS | dust motes fill the window light | motes=170
-PASS | dust motes drift over time | max_moved=0.00116 over 8 motes
+PASS | dust motes drift over time | max_moved=0.00113 over 8 motes
 PASS | title-screen messages reach a visible status line | visible=true text=This save could not be read.
