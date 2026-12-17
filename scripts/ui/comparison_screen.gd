@@ -846,5 +846,8 @@ func _process(_delta: float) -> void:
 	# The view is four assignments; re-applying it each frame keeps zoom and pan
 	# correct after a texture swap, a resolution change or a picker close, which
 	# is cheaper and far more robust than signalling every one of those paths.
-	if _open and (_zoom_step > 0 or _pan != Vector2.ZERO):
+	# Unconditionally: the prints now live in clipped mounts, which do not size
+	# themselves from their texture the way a bare TextureRect did. Without this
+	# running every frame after a texture swap the mounts render black.
+	if _open:
 		_apply_view()
