@@ -37,7 +37,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | # | Stage | Status |
 |---|---|---|
 | 1 | Technical audit & bug fixes | done — CI run `50067029736`: 162 checks, 0 failed — see §1 |
-| 2 | Environment & lighting (materials, five areas, light sources) | implemented — see §2 |
+| 2 | Environment & lighting (materials, five areas, light sources) | done — CI run `50079044601`: 180 checks, 0 failed — see §2 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -168,3 +168,29 @@ New e2e assertions (all in `tests/e2e_playthrough.gd`):
    the entrance;
 5. every window has a light shaft with a non-degenerate basis, ≥ 200 motes total;
 6. the motes actually move between frames.
+
+### 2.7 What the rendered frames changed
+
+Stage 2 took four CI runs, because design intent and pixels disagree. Each round was
+judged on the fresh `docs/screenshots/` and on mean/std/p99 luminance against the Stage 1
+baselines:
+
+| Round | Run | What the frames showed | Fix |
+|---|---|---|---|
+| 1 | `50075561921` | e2e script did not compile (two typed-inference errors: `world` is a local of `_run()`, and `want_glass`/`n_motes` were inferred from `Variant`) — run timed out at 240 s | `main.world`, explicit types |
+| 2 | `50076148443` | dust read as **snow** (all 46 motes in one plane, 1 cm, alpha 0.38); the Room 17 "doorway spill" quad sat in the plate camera's line of sight and blew the studio to mean luma **0.54** (were 0.19); hall far end unreadable | motes 34/window spread through the shaft volume, 6 mm, alpha 0.13; spill quad removed; ambient 0.55 → 0.62, fog density 0.30 → 0.20 |
+| 3 | `50077790883` | frames good, but the boot smoke test overran 25 s — Stage 2 had doubled software-GL frame time (66 → ~145 ms) | small meshes (< 0.35 m) stop casting shadows (30 shadow passes draw them for nothing); boot budget 25 → 40 s |
+| 4 | `50079044601` | shafts crossed the hall like laser beams; Room 17 paper blew out to white; dust-drift assertion flaked on a single mote's zero crossing | shafts 1.6 → 1.25 m, alpha .22; `R17BulbLight` 1.40 → 1.15, `FamPortraitWallLight` 1.05 → 0.92, `StudyDeskLight` 1.25 → 1.10; drift asserted across 8 motes |
+
+Final numbers (mean RGB / std / p99 against the Stage 1 baseline): hall
+0.080/0.063/0.040 (was 0.093/0.068/0.039) with p99 0.34 (was 0.26) — slightly darker,
+clearly more contrast; entrance 0.154 (was 0.127); study 0.230 (was 0.155) with the window
+now showing the dusk instead of a black hole; family room 0.279 (was 0.202); Room 17 0.269
+(was 0.191) with the plate camera, archive box and backdrop reading clearly.
+
+Cost: e2e 46 s → 62 s, boot 240 frames 16 s → 25 s on llvmpipe. The target laptop remains
+unmeasured (see `docs/KNOWN_LIMITATIONS.md`); the shadow-pass reduction is the part that
+also helps real hardware, where draw-call submission — not fill rate — is the cost.
+
+Known cosmetic residue: a thin warm specular streak on the hall's south wall where the
+smooth mirror glass catches the pendant at a grazing angle. Physically plausible, left as is.

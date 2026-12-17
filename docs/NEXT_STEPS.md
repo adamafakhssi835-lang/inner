@@ -2,7 +2,7 @@
 
 Chapter 01 "The Assignment" is a complete chapter: 5 connected rooms, 21 evidence items,
 3 capture points, 2 comparison puzzles, reliability judged by the player, save/load v2,
-settings, pause, chapter completion — verified end to end in CI (162 checks). The list
+settings, pause, chapter completion — verified end to end in CI (180 checks). The list
 below is ordered by value per hour for a small team. Items marked **[verify first]**
 address the gaps that could not be closed in CI (see `docs/KNOWN_LIMITATIONS.md` §1).
 
