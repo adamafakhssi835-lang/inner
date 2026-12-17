@@ -126,8 +126,8 @@ E2E PASS: panning is clamped to the print, so no control can leave the screen
 E2E PASS: browsing wraps round and returns to the same print
 E2E PASS: closing the viewer returns to the journal it was opened from
 E2E PASS: viewer frame time (software render)
-E2E PASS: the journal closes after the viewer
-E2E FAIL: closing the comparison returns to the journal :: mode=2
+E2E PASS: the journal is still open after closing the viewer twice
+E2E PASS: closing the comparison returns to the journal
 E2E PASS: reopening a solved comparison shows it as filed
 E2E PASS: reopened solved comparison does not ask for ticks
 E2E PASS: [E] reads the filed deduction back
@@ -240,15 +240,15 @@ ERROR: Parse JSON failed. Error at line 0: Expected 'true','false' or 'null', go
 E2E PASS: a corrupt live save falls back to the backup copy
 E2E PASS: reader reveal tweens are released on close
 E2E PASS: a refused exposure fires no flash
-PERF | entrance | avg_ms=162.90 p95_ms=165.27 max_ms=165.27 fps=  6.1 | draws= 706 objects=  555 vram_mb= 44.3
+PERF | entrance | avg_ms=104.74 p95_ms=106.88 max_ms=106.88 fps=  9.5 | draws= 706 objects=  555 vram_mb= 44.3
 E2E PASS: perf probe: entrance
-PERF | hall     | avg_ms=151.93 p95_ms=154.49 max_ms=154.49 fps=  6.6 | draws= 648 objects=  495 vram_mb= 44.3
+PERF | hall     | avg_ms= 97.79 p95_ms=100.24 max_ms=100.24 fps= 10.2 | draws= 648 objects=  495 vram_mb= 44.3
 E2E PASS: perf probe: hall
-PERF | study    | avg_ms=128.45 p95_ms=130.41 max_ms=130.41 fps=  7.8 | draws= 207 objects=  191 vram_mb= 44.3
+PERF | study    | avg_ms= 86.64 p95_ms= 94.58 max_ms= 94.58 fps= 11.5 | draws= 207 objects=  191 vram_mb= 44.3
 E2E PASS: perf probe: study
-PERF | family   | avg_ms=135.92 p95_ms=146.44 max_ms=146.44 fps=  7.4 | draws= 105 objects=  121 vram_mb= 44.3
+PERF | family   | avg_ms= 88.24 p95_ms= 90.51 max_ms= 90.51 fps= 11.3 | draws= 105 objects=  121 vram_mb= 44.3
 E2E PASS: perf probe: family
-PERF | room17   | avg_ms=136.81 p95_ms=140.18 max_ms=140.18 fps=  7.3 | draws= 142 objects=  124 vram_mb= 44.3
+PERF | room17   | avg_ms= 89.66 p95_ms= 90.88 max_ms= 90.88 fps= 11.2 | draws= 142 objects=  124 vram_mb= 44.3
 E2E PASS: perf probe: room17
 E2E PASS: environment adds screen-blended glow
 E2E PASS: environment runs depth fog
@@ -269,7 +269,7 @@ E2E PASS: every window throws a light shaft
 E2E PASS: dust motes fill the window light
 E2E PASS: dust motes drift over time
 E2E PASS: title-screen messages reach a visible status line
-E2E SUMMARY: 204 checks, 1 failed
+E2E SUMMARY: 204 checks, 0 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 2 resources still in use at exit (run with --verbose for details).
