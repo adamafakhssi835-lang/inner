@@ -22,6 +22,15 @@ const PAL_BURGUNDY := Color(0.408, 0.267, 0.267)   # #684444
 ## silhouette cast, unless the caller explicitly asks for it.
 const SHADOW_MIN_SIZE := 0.35
 
+# Surface maps (Phase 2.5.2). Derived from the existing albedo textures by
+# tools/make_material_maps.py: a tiling normal map per surface, plus one
+# low-frequency grunge tile used as a detail multiply so two walls of the same
+# wallpaper do not age by the same pixels.
+const NORMAL_SUFFIX := "_n"
+const GRUNGE_TEX := "res://assets/textures/grunge_detail.jpg"
+const WALL_NORMAL := 0.85
+const WALL_GRUNGE := 1.0
+
 
 func tex(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
@@ -30,8 +39,8 @@ func tex(path: String) -> Texture2D:
 
 
 ## Textured material with a UV scale, tint and roughness. Cached by key.
-func mat(name: String, tex_path: String, uv_scale: Vector2, tint: Color = Color.WHITE, rough: float = 0.95, unshaded: bool = false) -> StandardMaterial3D:
-	var key := "m|" + name + "|" + str(uv_scale) + "|" + str(tint) + "|" + str(rough) + "|" + str(unshaded)
+func mat(name: String, tex_path: String, uv_scale: Vector2, tint: Color = Color.WHITE, rough: float = 0.95, unshaded: bool = false, normal_strength: float = 0.0, grunge: float = 0.0) -> StandardMaterial3D:
+	var key := "m|" + name + "|" + str(uv_scale) + "|" + str(tint) + "|" + str(rough) + "|" + str(unshaded) + "|" + str(normal_strength) + "|" + str(grunge)
 	if _mats.has(key):
 		return _mats[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
@@ -45,8 +54,41 @@ func mat(name: String, tex_path: String, uv_scale: Vector2, tint: Color = Color.
 	if unshaded:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Relief: without it every plane is a colour field and raking lamplight has
+	# nothing to catch.
+	if normal_strength > 0.0 and tex_path != "":
+		var n_path := tex_path.get_basename() + NORMAL_SUFFIX + ".png"
+		if ResourceLoader.exists(n_path):
+			m.normal_enabled = true
+			m.normal_texture = tex(n_path)
+			m.normal_scale = snappedf(normal_strength, 0.05)
+	# Age: a large-scale multiply on UV2, offset per material so neighbouring
+	# walls never show the same patch of grime.
+	if grunge > 0.0:
+		var g := tex(GRUNGE_TEX)
+		if g != null:
+			m.detail_enabled = true
+			m.detail_albedo = g
+			m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+			m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+			var jitter := float(absi(name.hash()) % 100) / 100.0
+			m.uv2_scale = Vector3(grunge, grunge, 1.0)
+			m.uv2_offset = Vector3(jitter, fposmod(jitter * 3.7, 1.0), 0.0)
 	_mats[key] = m
 	return m
+
+
+## Deterministic per-surface tint drift: two panels of the same wallpaper are
+## never the same age. `amount` is the fraction of tint variation (+-3%).
+func variant_tint(tint: Color, seed_name: String, amount: float = 0.035) -> Color:
+	var h := float(absi(seed_name.hash()) % 1000) / 1000.0
+	var k := 1.0 + (h - 0.5) * 2.0 * amount
+	return Color(clampf(tint.r * k, 0.0, 1.0), clampf(tint.g * k, 0.0, 1.0), clampf(tint.b * k, 0.0, 1.0), tint.a)
+
+
+func variant_rough(base: float, seed_name: String, amount: float = 0.04) -> float:
+	var h := float(absi(seed_name.hash() * 7) % 1000) / 1000.0
+	return clampf(base + (h - 0.5) * 2.0 * amount, 0.05, 1.0)
 
 
 ## Flat colour material, optional emission.
@@ -245,11 +287,41 @@ func shaft_mat() -> StandardMaterial3D:
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_texture = tex(SHAFT_TEX)
-	m.albedo_color = Color(1.0, 0.96, 0.88, 0.22)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# A crossed pair of additive quads seen edge-on used to stack into a hard
+	# white sliver (audit T3): back faces are culled so only one face of the pair
+	# can ever accumulate, the alpha is lower, and the quad writes no depth.
+	m.albedo_color = Color(1.0, 0.96, 0.88, 0.14)
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_mats["shaft"] = m
 	return m
+
+
+## A soft elliptical pool of light on a surface (window daylight on the boards,
+## the spill under a table lamp). Additive and texture-masked, so it reads as a
+## gradient rather than a bright rectangle, and it costs one quad.
+func glow_pool_mat(tint: Color, alpha: float) -> StandardMaterial3D:
+	var key := "pool|" + str(tint) + "|" + str(alpha)
+	if _mats.has(key):
+		return _mats[key] as StandardMaterial3D
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = tex("res://assets/textures/dust_mote.png")
+	m.albedo_color = Color(tint.r, tint.g, tint.b, alpha)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_mats[key] = m
+	return m
+
+
+## Lays a soft pool flat on the floor (XZ plane) at `pos`.
+func floor_pool(parent: Node, node_name: String, pos: Vector3, size: Vector2, tint: Color, alpha: float) -> MeshInstance3D:
+	var m := glow_pool_mat(tint, alpha)
+	return quad(parent, node_name, size, Vector3(pos.x, pos.y + 0.004, pos.z), m, Vector3(-90, 0, 0))
 
 
 ## Tiny additive dots for the drifting dust motes (kept barely-there: they
@@ -393,15 +465,21 @@ const WALL_TEX := "res://assets/textures/wallpaper.jpg"
 const WALL_TILE := 1.9   # metres covered by one wallpaper tile
 
 
-func _wall_mat(tex_path: String, length: float, height: float, tint: Color) -> StandardMaterial3D:
-	return mat("wall_" + tex_path + "_" + str(int(length * 20)) + "_" + str(int(height * 20)) + "_" + str(tint),
-		tex_path, Vector2(maxf(length, 0.2) / WALL_TILE, maxf(height, 0.2) / WALL_TILE), tint)
+func _wall_mat(tex_path: String, length: float, height: float, tint: Color, seed_name: String = "") -> StandardMaterial3D:
+	var t := tint
+	var rough := 0.95
+	if seed_name != "":
+		t = variant_tint(tint, seed_name)
+		rough = variant_rough(0.95, seed_name)
+	return mat("wall_" + tex_path + "_" + str(int(length * 20)) + "_" + str(int(height * 20)) + "_" + str(t),
+		tex_path, Vector2(maxf(length, 0.2) / WALL_TILE, maxf(height, 0.2) / WALL_TILE), t, rough, false,
+		WALL_NORMAL, WALL_GRUNGE)
 
 
 func _solid_x(parent: Node, node_name: String, z: float, xa: float, xb: float, ya: float, yb: float, t: float, tex_path: String, tint: Color, collide: bool) -> void:
 	var size := Vector3(xb - xa, yb - ya, t)
 	var pos := Vector3((xa + xb) * 0.5, (ya + yb) * 0.5, z)
-	box(parent, node_name, size, pos, _wall_mat(tex_path, xb - xa, yb - ya, tint))
+	box(parent, node_name, size, pos, _wall_mat(tex_path, xb - xa, yb - ya, tint, node_name))
 	if collide:
 		static_box(parent, node_name + "_Col", size, pos)
 
@@ -409,7 +487,7 @@ func _solid_x(parent: Node, node_name: String, z: float, xa: float, xb: float, y
 func _solid_z(parent: Node, node_name: String, x: float, za: float, zb: float, ya: float, yb: float, t: float, tex_path: String, tint: Color, collide: bool) -> void:
 	var size := Vector3(t, yb - ya, zb - za)
 	var pos := Vector3(x, (ya + yb) * 0.5, (za + zb) * 0.5)
-	box(parent, node_name, size, pos, _wall_mat(tex_path, zb - za, yb - ya, tint))
+	box(parent, node_name, size, pos, _wall_mat(tex_path, zb - za, yb - ya, tint, node_name))
 	if collide:
 		static_box(parent, node_name + "_Col", size, pos)
 
