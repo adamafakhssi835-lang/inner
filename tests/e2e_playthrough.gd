@@ -927,7 +927,8 @@ func _check_photo_viewer() -> void:
 	v.pan_by(Vector2(100000, 100000))
 	await _frames(2)
 	var pan: Vector2 = v.get("_pan")
-	var overscan := v.get("_image").size * (v.zoom() - 1.0) * 0.5
+	var img_now: Vector2 = v.get("_image").size
+	var overscan: Vector2 = img_now * (v.zoom() - 1.0) * 0.5
 	_log(absf(pan.x) <= overscan.x + 0.5 and absf(pan.y) <= overscan.y + 0.5,
 		"panning is clamped to the print, so no control can leave the screen",
 		"pan=(%.0f, %.0f) limit=(%.0f, %.0f)" % [pan.x, pan.y, overscan.x, overscan.y])
