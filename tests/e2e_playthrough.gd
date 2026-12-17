@@ -854,7 +854,110 @@ func _run() -> void:
 	GameState.delete_save()
 	await _frames(4)
 
+	await _check_visuals()
+
 	_finish()
+
+
+## Stage 2 visual checks: environment (glow/fog/exposure), the shadow atlas
+## sizing, which omnis cast shadows, and the shared sash-window build (every
+## window faces into its room, carries glass where it should, and owns a light
+## shaft with drifting dust).
+func _check_visuals() -> void:
+	var we := _find_node("WorldEnvironment") as WorldEnvironment
+	var env: Environment = null if we == null else we.environment
+	_log(env != null and env.glow_enabled and env.glow_blend_mode == Environment.GLOW_BLEND_MODE_SCREEN,
+		"environment adds screen-blended glow", "" if env == null else "glow=%s blend=%d thr=%.2f" % [str(env.glow_enabled), int(env.glow_blend_mode), env.glow_hdr_threshold])
+	_log(env != null and env.fog_enabled and env.fog_depth_end > env.fog_depth_begin,
+		"environment runs depth fog", "" if env == null else "begin=%.1f end=%.1f density=%.2f" % [env.fog_depth_begin, env.fog_depth_end, env.fog_density])
+	_log(env != null and env.tonemap_mode == Environment.TONE_MAPPER_FILMIC and env.tonemap_exposure >= 1.10,
+		"filmic tonemap runs at the brighter exposure", "" if env == null else "exp=%.2f white=%.2f" % [env.tonemap_exposure, env.tonemap_white])
+
+	# Positional shadow atlas: quadrants sized so 1024px cube faces fit.
+	var got: Array = []
+	for i in 4:
+		got.append(int(ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/atlas_quadrant_%d_subdiv" % i, -1)))
+	_log(got == [1, 1, 2, 2], "shadow atlas quadrants are sized for cube shadows", "got=%s" % str(got))
+
+	# Exactly the five hero omnis cast shadows; the rest stay cheap.
+	var want := ["EntTableLight", "HallPendantLight", "StudyDeskLight", "FamPortraitWallLight", "R17BulbLight"]
+	var casting: Array = []
+	var total_omni := 0
+	var stack: Array = [world]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is OmniLight3D:
+			total_omni += 1
+			if (n as OmniLight3D).shadow_enabled:
+				casting.append(String(n.name))
+		for c in n.get_children():
+			stack.append(c)
+	casting.sort()
+	var want_sorted := want.duplicate()
+	want_sorted.sort()
+	_log(casting == want_sorted, "only the five hero lights cast shadows", "casting=%s of %d omnis" % [str(casting), total_omni])
+
+	# Shared window build: quads face INTO the room (the old study window was
+	# back-face culled and rendered as a black hole).
+	var rooms := {
+		"EntWindow": Vector3(0, 0, -1),
+		"HallWindow1": Vector3(0, 0, -1),
+		"HallWindow2": Vector3(0, 0, -1),
+		"StuWindow": Vector3(-1, 0, 0),
+		"FamWindow": Vector3(-1, 0, 0),
+	}
+	for wn in rooms:
+		var win := _find_node(wn)
+		if win == null:
+			_log(false, "%s exists" % wn, "missing")
+			continue
+		var into: Vector3 = rooms[wn]
+		var details := ""
+		var faces_ok := true
+		var has_glass := false
+		for c in win.get_children():
+			if not (c is MeshInstance3D):
+				continue
+			var mi := c as MeshInstance3D
+			var nm := String(mi.name)
+			if nm == "Glass":
+				has_glass = true
+			if nm.begins_with("Exterior") or nm == "Glass":
+				var d := mi.global_transform.basis.z.dot(into)
+				details += "%s=%.2f " % [nm, d]
+				if d < 0.5:
+					faces_ok = false
+		_log(faces_ok, "%s quads face into the room" % wn, details.strip_edges())
+		# Every window except the (clear-paned) entrance has faint glass.
+		var want_glass := wn != "EntWindow"
+		_log(has_glass == want_glass, "%s glass layer matches its design" % wn, "glass=%s" % str(has_glass))
+
+	# Light shafts + dust motes, and metallic/roughness sanity on the floor.
+	var shaft_names := ["EntWindow", "HallWindow1", "HallWindow2", "StuWindow", "FamWindow"]
+	var shafts_ok := true
+	var mote_count := 0
+	for wn in shaft_names:
+		var win := _find_node(wn)
+		var shaft := null if win == null else win.get_node_or_null(wn + "_Shaft")
+		var dust := null if win == null else win.get_node_or_null(wn + "_Dust") as MultiMeshInstance3D
+		var shaft_mi := shaft as MeshInstance3D
+		var basis_ok := shaft_mi != null and absf(shaft_mi.transform.basis.determinant()) > 0.9
+		var n_motes := 0 if dust == null or dust.multimesh == null else dust.multimesh.instance_count
+		mote_count += n_motes
+		if shaft_mi == null or not basis_ok or n_motes <= 0:
+			shafts_ok = false
+	_log(shafts_ok, "every window throws a light shaft", "windows=%d" % shaft_names.size())
+	_log(mote_count >= 200, "dust motes fill the window light", "motes=%d" % mote_count)
+
+	# The motes actually drift.
+	var probe := _find_node("HallWindow1_Dust") as MultiMeshInstance3D
+	if probe != null and probe.multimesh != null and probe.multimesh.instance_count > 0:
+		var before := probe.multimesh.get_instance_transform(0).origin
+		await _frames(14)
+		var after := probe.multimesh.get_instance_transform(0).origin
+		_log(before.distance_to(after) > 0.0001, "dust motes drift over time", "moved=%.5f" % before.distance_to(after))
+	else:
+		_log(false, "dust motes drift over time", "no probe node")
 
 
 func _doc_ids(list: Array) -> Array[String]:

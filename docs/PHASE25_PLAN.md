@@ -37,7 +37,7 @@ regressions → commit + push → update this log. A critical failure stops the 
 | # | Stage | Status |
 |---|---|---|
 | 1 | Technical audit & bug fixes | done — CI run `50067029736`: 162 checks, 0 failed — see §1 |
-| 2 | Environment & lighting (materials, five areas, light sources) | pending |
+| 2 | Environment & lighting (materials, five areas, light sources) | implemented — see §2 |
 | 3 | UI & typography (palette, serif/sans split, all screens at 1280×720) | pending |
 | 4 | Photography presentation (viewfinder, capture feedback, comparison, photo viewer) | pending |
 | 5 | Audio & animation polish | pending |
@@ -68,3 +68,101 @@ Not defects (checked and confirmed correct): `FlavorInteractable.alt_text/alt_fl
 implemented and documented (unused by Chapter 01 content); `GameState` save v2 round-trip;
 the hidden-door split window; pause/HUD `process_mode`; the door/portrait evidence
 plumbing.
+
+---
+
+## 2. Stage 2 — environment & lighting
+
+Every decision below was checked against the **Godot 4.3-stable** sources
+(`drivers/gles3/`, `scene/resources/environment.cpp`, `scene/3d/light_3d.cpp`), then
+asserted in the e2e run rather than assumed.
+
+### 2.1 The window bug (root cause of the black study window, `20_study.png`)
+
+Each area builder built its own sash window inline. Two of them put the *exterior*
+quad and the *glass* quad at a rotation that pointed away from the room, so with
+back-face culling the window rendered as a black hole — the study window in
+`20_study.png` is entirely black, and the hall/study glass was invisible from inside.
+The entrance window had no glass quad at all.
+
+Fix: one shared `WorldKit.window()` builder (frame, mullions, sill, exterior, glass,
+optional curtains/rod, optional light shaft + dust), with every quad oriented **into
+the room**. The four builders now call it instead of duplicating ~25 lines each, and
+the entrance window gained its missing pane. e2e asserts, per window, that the
+exterior and glass normals dot the room direction > 0.5.
+
+### 2.2 Shadows
+
+The house had 19 omnis, none casting shadows: geometry floated, walls met with no
+contact darkening, and the only depth cue was light falloff. Shadowing every light
+would cost hundreds of megabytes of atlas, so:
+
+- `project.godot`: positional shadow atlas quadrants **1 / 1 / 2 / 2**. The subdiv value
+  is the enum index ("Disabled, 1 Shadow, 4 Shadows, 16, 64, 256, 1024"), and GLES3
+  packs one cube shadow per slot with the six faces inside it
+  (`shadow_size = shadow_size / 2` per face in `rasterizer_scene_gles3.cpp`). That gives
+  **2 slots @ 2048 px (1024 px per face) + 8 slots @ 1024 px (512 px per face)** and
+  covers exactly the lights below. Atlas texture stays 4096 (no 8192 attempt — 134 MB).
+- `shadows = true` on five hero lights only: `EntTableLight`, `HallPendantLight`,
+  `StudyDeskLight`, `FamPortraitWallLight`, `R17BulbLight` (`w.room17_light`). The
+  remaining 14 stay shadowless. e2e asserts the casting set is exactly those five.
+- Bias: GLES3 adds the omni `shadow_bias` **raw in metres** to the shadow-pass depth
+  (`scene.glsl:1885`), and `OmniLight3D`'s own default is `0.03`. The kit now takes
+  `shadow_bias = 0.05` (slightly above default, safe at 512–1024 px faces) and leaves
+  `shadow_normal_bias` at 1.0.
+
+### 2.3 Light shafts and dust motes
+
+`dust_motes.gd` existed but nothing instantiated it. Windows now throw a fake
+volumetric shaft and the motes live inside it:
+
+- New texture `light_shaft.png` (128×256 RGBA, generated deterministically by
+  `make_textures.py::make_shaft`): bright at the window end, fading along the length and
+  at the side edges, with a little noise so it is not a flat gradient. Additive,
+  unshaded, double-sided, `cast_shadow = OFF`. The quad is angled from the window down
+  into the room and its local **+Y points back at the window** (texture v = 1 at the
+  bright end).
+- `dust_mote.png` regenerated (32×32 RGBA radial dot) — it had been deleted in the
+  Phase-1 commit `4127ef5`.
+- Motes: one `MultiMesh` per window (46 instances, `SphereMesh` r = 1 cm, additive
+  unshaded material), seeded so the scattering is identical every run, drifting
+  sub-millimetre. `DustMotes._process` now updates at ~15 Hz instead of every frame —
+  230 instances rebuilt per frame in GDScript was wasted CPU in a software-GL run.
+- Room 17 has no window (sealed studio), so it gets the same treatment from its
+  doorway: a faint shaft of hall light spilling through the open hidden door.
+
+### 2.4 Environment and post
+
+Verified in `environment.cpp` / `post.glsl` / the GLES3 glow shader:
+
+- Glow: **screen blend** (`Environment`'s default is softlight), `intensity 0.45`,
+  `strength 1.1`, `hdr_threshold 0.75`, `hdr_scale 0.25`, `normalized`. The
+  Compatibility renderer here renders LDR (RT format `GL_RGB10_A2`, not `hdr_2d`), so
+  the threshold sees tonemapped values — 0.75 catches the emissive shades and the bare
+  bulb without smearing walls.
+- Fog: **depth mode** (explicitly set — the Godot default is *exponential*, which would
+  ignore begin/end/curve), `begin 4.5`, `end 15.0`, `curve 1.6`, `density 0.30`, colour
+  near-black. GLES3 computes
+  `fog_amount = pow(smoothstep(begin, end, dist), curve) * density` (`scene.glsl:1312`).
+- Tonemap: FILMIC kept, exposure raised `1.06 → 1.12`, white 1.15; adjustments
+  saturation 0.86 / contrast 1.04 unchanged.
+- Floor roughness `0.95 → 0.72` so the window light draws a specular streak on the
+  boards instead of a dead matte slab.
+
+### 2.5 Material cache bug
+
+`WorldKit.mat()` and `flat()` keyed their caches on name/uv/tint/emission but **not**
+roughness, so two same-named materials with different roughness silently returned the
+first one. Both keys now include `rough`.
+
+### 2.6 Verification (Stage 2)
+
+New e2e assertions (all in `tests/e2e_playthrough.gd`):
+
+1. screen-blended glow enabled, depth fog with `end > begin`, FILMIC exposure ≥ 1.10;
+2. project shadow-atlas quadrants read back as `[1, 1, 2, 2]`;
+3. exactly the five hero omnis have `shadow_enabled`;
+4. per window (×5): exterior/glass normals face into the room, glass present except at
+   the entrance;
+5. every window has a light shaft with a non-degenerate basis, ≥ 200 motes total;
+6. the motes actually move between frames.

@@ -230,11 +230,31 @@ def make_dust():
     im.save(os.path.join(OUT, "dust_mote.png"))
     print("dust_mote.png")
 
+def make_shaft():
+    """Soft window light-shaft gradient (additive quad): bright at the top of
+    the image (the window end), fading down its length and at the side edges."""
+    w, h = 128, 256
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = xx / (w - 1)
+    v = 1.0 - yy / (h - 1)                       # 1 at image top (window), 0 at far end
+    edge = np.clip(u / 0.28, 0, 1) * np.clip((1.0 - u) / 0.28, 0, 1)
+    edge = edge * edge * (3 - 2 * edge)          # smoothstep
+    n = smooth_noise(w, h, 10, 77, 3)
+    alpha = edge * np.power(v, 1.5) * (0.82 + 0.28 * n) * 0.92
+    arr = np.zeros((h, w, 4), dtype=np.float32)
+    arr[..., 0] = 1.0
+    arr[..., 1] = 0.965
+    arr[..., 2] = 0.895
+    arr[..., 3] = np.clip(alpha, 0, 1)
+    img = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8), "RGBA")
+    img.save(os.path.join(OUT, "light_shaft.png"))
+    print("light_shaft.png")
+
 def make_book_texture():
     # generic page edge/spine texture (not strictly needed)
     pass
 
-make_wallpaper(); make_wood_floor(); make_wood_dark(); make_plaster(); make_rug(); make_exterior(); make_curtain(); make_dust()
+make_wallpaper(); make_wood_floor(); make_wood_dark(); make_plaster(); make_rug(); make_exterior(); make_curtain(); make_dust(); make_shaft()
 
 
 # =============================================================================

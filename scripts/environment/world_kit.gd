@@ -7,6 +7,15 @@ extends RefCounted
 
 var _mats: Dictionary = {}
 
+# Approved Chapter 01 palette (see docs/PHASE25_PLAN.md): shared trim, frame
+# and paper tones derive from these so the house reads as one palette.
+const PAL_CHARCOAL := Color(0.090, 0.098, 0.106)   # #17191B
+const PAL_SLATE := Color(0.204, 0.231, 0.251)      # #343B40
+const PAL_WOOD := Color(0.341, 0.271, 0.220)       # #574538
+const PAL_PAPER := Color(0.769, 0.725, 0.624)      # #C4B99F
+const PAL_IVORY := Color(0.871, 0.843, 0.784)      # #DED7C8
+const PAL_BURGUNDY := Color(0.408, 0.267, 0.267)   # #684444
+
 
 func tex(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
@@ -16,7 +25,7 @@ func tex(path: String) -> Texture2D:
 
 ## Textured material with a UV scale, tint and roughness. Cached by key.
 func mat(name: String, tex_path: String, uv_scale: Vector2, tint: Color = Color.WHITE, rough: float = 0.95, unshaded: bool = false) -> StandardMaterial3D:
-	var key := "m|" + name + "|" + str(uv_scale) + "|" + str(tint) + "|" + str(unshaded)
+	var key := "m|" + name + "|" + str(uv_scale) + "|" + str(tint) + "|" + str(rough) + "|" + str(unshaded)
 	if _mats.has(key):
 		return _mats[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
@@ -36,7 +45,7 @@ func mat(name: String, tex_path: String, uv_scale: Vector2, tint: Color = Color.
 
 ## Flat colour material, optional emission.
 func flat(name: String, color: Color, rough: float = 0.9, emission: Color = Color.BLACK, emission_energy: float = 0.0, unshaded: bool = false) -> StandardMaterial3D:
-	var key := "f|" + name + "|" + str(color) + "|" + str(emission) + "|" + str(emission_energy) + "|" + str(unshaded)
+	var key := "f|" + name + "|" + str(color) + "|" + str(rough) + "|" + str(emission) + "|" + str(emission_energy) + "|" + str(unshaded)
 	if _mats.has(key):
 		return _mats[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
@@ -177,8 +186,10 @@ func capture_point(parent: Node, node_name: String, point_id: String, label: Str
 	return cp
 
 
-## Omni light (shadowless by default — cheap).
-func omni(parent: Node, node_name: String, pos: Vector3, color: Color, energy: float, radius: float, attenuation: float = 1.3, shadows: bool = false) -> OmniLight3D:
+## Omni light (shadowless by default — cheap). With `shadows` on, the light
+## renders a cube shadow map (one positional-atlas slot); the bias values are
+## tuned for the GLES3 omni path, where the bias is used raw (no range scale).
+func omni(parent: Node, node_name: String, pos: Vector3, color: Color, energy: float, radius: float, attenuation: float = 1.3, shadows: bool = false, shadow_bias: float = 0.05, shadow_normal_bias: float = 1.0) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.name = node_name
 	l.position = pos
@@ -187,9 +198,179 @@ func omni(parent: Node, node_name: String, pos: Vector3, color: Color, energy: f
 	l.omni_range = radius
 	l.omni_attenuation = attenuation
 	l.shadow_enabled = shadows
+	if shadows:
+		l.shadow_bias = shadow_bias
+		l.shadow_normal_bias = shadow_normal_bias
 	l.light_specular = 0.2
 	parent.add_child(l)
 	return l
+
+
+# =============================================================================
+# Sash windows (shared by all area builders)
+# =============================================================================
+
+const EXTERIOR_TEX := "res://assets/textures/exterior_dusk.jpg"
+const SHAFT_TEX := "res://assets/textures/light_shaft.png"
+const DUST_SCRIPT := "res://scripts/environment/dust_motes.gd"
+
+
+## Shared faint window glass (10% blue-grey sheen, catches a specular streak).
+func glass_mat() -> StandardMaterial3D:
+	if _mats.has("glass"):
+		return _mats["glass"] as StandardMaterial3D
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.72, 0.78, 0.84, 0.10)
+	m.roughness = 0.1
+	m.metallic = 0.0
+	_mats["glass"] = m
+	return m
+
+
+## Additive, unshaded material for the fake light shafts (soft gradient).
+func shaft_mat() -> StandardMaterial3D:
+	if _mats.has("shaft"):
+		return _mats["shaft"] as StandardMaterial3D
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = tex(SHAFT_TEX)
+	m.albedo_color = Color(1.0, 0.96, 0.88, 0.55)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_mats["shaft"] = m
+	return m
+
+
+## Tiny additive dots for the drifting dust motes.
+func dust_mat() -> StandardMaterial3D:
+	if _mats.has("dust"):
+		return _mats["dust"] as StandardMaterial3D
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.97, 0.90, 0.38)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mats["dust"] = m
+	return m
+
+
+## Builds a sash window in a wall opening and returns its root node (placed at
+## the world origin, like the old per-area code, so interactables parented to
+## it keep world coordinates).
+##   axis  "x": wall runs along X at z = face (south/north walls)
+##         "z": wall runs along Z at x = face (east/west walls)
+##   face  inner-face coordinate of the wall; the room is on the low side
+##   a0, a1  opening span along the wall; y0, y1  opening height span
+## opts: glass (bool, default true), curtain_a / curtain_b (bool),
+##       rod (bool), shaft (bool: light shaft + dust motes),
+##       ext_size (Vector2), ext_offset (float)
+func window(parent: Node, node_name: String, axis: String, face: float, a0: float, a1: float, y0: float, y1: float, opts: Dictionary = {}) -> Node3D:
+	var win := Node3D.new()
+	win.name = node_name
+	parent.add_child(win)
+	var frame_mat := flat("win_frame", PAL_WOOD * 0.5, 0.8)
+	var ac := (a0 + a1) * 0.5
+	var yc := (y0 + y1) * 0.5
+	var wdt := a1 - a0
+	var hgt := y1 - y0
+	var ext_size: Vector2 = opts.get("ext_size", Vector2(5.0, 3.4))
+	var ext_off := float(opts.get("ext_offset", 1.15))
+	# Exterior backdrop: unshaded dusk, facing INTO the room. (The old study
+	# window faced outward and was back-face culled — a black hole.)
+	var ext_mat := mat("exterior", EXTERIOR_TEX, Vector2(1, 1), Color(1.1, 1.1, 1.15), 1.0, true)
+	if axis == "x":
+		box(win, "FrameL", Vector3(0.07, hgt, 0.13), Vector3(a0 + 0.035, yc, face + 0.02), frame_mat)
+		box(win, "FrameR", Vector3(0.07, hgt, 0.13), Vector3(a1 - 0.035, yc, face + 0.02), frame_mat)
+		box(win, "FrameT", Vector3(wdt, 0.07, 0.13), Vector3(ac, y1 - 0.035, face + 0.02), frame_mat)
+		box(win, "FrameB", Vector3(wdt + 0.2, 0.08, 0.24), Vector3(ac, y0 - 0.02, face - 0.02), frame_mat)
+		box(win, "MullionV", Vector3(0.035, hgt - 0.1, 0.05), Vector3(ac, yc, face + 0.02), frame_mat, Vector3.ZERO, false)
+		box(win, "MullionH", Vector3(wdt - 0.1, 0.035, 0.05), Vector3(ac, yc, face + 0.02), frame_mat, Vector3.ZERO, false)
+		quad(win, "ExteriorView", ext_size, Vector3(ac, yc + 0.05, face + ext_off), ext_mat, Vector3(0, 180, 0))
+		if bool(opts.get("glass", true)):
+			quad(win, "Glass", Vector2(wdt - 0.12, hgt - 0.14), Vector3(ac, yc, face - 0.005), glass_mat(), Vector3(0, 180, 0))
+	else:
+		box(win, "FrameA", Vector3(0.13, hgt, 0.07), Vector3(face + 0.02, yc, a0 + 0.035), frame_mat)
+		box(win, "FrameB", Vector3(0.13, hgt, 0.07), Vector3(face + 0.02, yc, a1 - 0.035), frame_mat)
+		box(win, "FrameT", Vector3(0.13, 0.07, wdt), Vector3(face + 0.02, y1 - 0.035, ac), frame_mat)
+		box(win, "FrameBtm", Vector3(0.24, 0.08, wdt + 0.2), Vector3(face, y0 - 0.02, ac), frame_mat)
+		box(win, "MullionV", Vector3(0.05, hgt - 0.1, 0.035), Vector3(face + 0.02, yc, ac), frame_mat, Vector3.ZERO, false)
+		box(win, "MullionH", Vector3(0.05, 0.035, wdt - 0.1), Vector3(face + 0.02, yc, ac), frame_mat, Vector3.ZERO, false)
+		quad(win, "Exterior", ext_size, Vector3(face + ext_off, yc + 0.05, ac), ext_mat, Vector3(0, -90, 0))
+		if bool(opts.get("glass", true)):
+			quad(win, "Glass", Vector2(wdt - 0.12, hgt - 0.14), Vector3(face - 0.03, yc, ac), glass_mat(), Vector3(0, -90, 0))
+	# Curtains hang just inside the room, beyond the opening's edges.
+	var curtain_a := bool(opts.get("curtain_a", false))
+	var curtain_b := bool(opts.get("curtain_b", false))
+	if curtain_a or curtain_b:
+		var curtain := mat("curtain", "res://assets/textures/curtain.jpg", Vector2(1.0, 1.0), Color(0.50, 0.46, 0.44))
+		if axis == "x":
+			if curtain_a:
+				box(win, "CurtainA", Vector3(0.46, hgt + 0.4, 0.08), Vector3(a0 - 0.22, yc + 0.14, face - 0.15), curtain, Vector3(0, 0, 2.0), false)
+			if curtain_b:
+				box(win, "CurtainB", Vector3(0.46, hgt + 0.4, 0.08), Vector3(a1 + 0.22, yc + 0.14, face - 0.15), curtain, Vector3(0, 0, -2.0), false)
+			if bool(opts.get("rod", false)):
+				cyl(win, "CurtainRod", 0.02, 0.02, wdt + 0.9, Vector3(ac, y1 + 0.23, face - 0.14), flat("brass_dim", Color(0.36, 0.30, 0.18), 0.5), Vector3(0, 0, 90), 8, false)
+		else:
+			if curtain_a:
+				box(win, "CurtainA", Vector3(0.08, hgt + 0.4, 0.46), Vector3(face - 0.15, yc + 0.14, a0 - 0.22), curtain, Vector3(0, 0, -2.0), false)
+			if curtain_b:
+				box(win, "CurtainB", Vector3(0.08, hgt + 0.4, 0.46), Vector3(face - 0.15, yc + 0.14, a1 + 0.22), curtain, Vector3(0, 0, 2.0), false)
+			if bool(opts.get("rod", false)):
+				cyl(win, "CurtainRod", 0.02, 0.02, wdt + 0.9, Vector3(face - 0.14, y1 + 0.23, ac), flat("brass_dim", Color(0.36, 0.30, 0.18), 0.5), Vector3(90, 0, 0), 8, false)
+	if bool(opts.get("shaft", false)):
+		_light_shaft(win, node_name, axis, face, ac, yc, wdt)
+	return win
+
+
+## Fake volumetric shaft from the window into the room: one additive gradient
+## quad angled down to the floor, with drifting dust motes inside it. The
+## quad's local +Y (texture v = 1, the bright end) points back at the window.
+func _light_shaft(win: Node3D, node_name: String, axis: String, face: float, ac: float, yc: float, wdt: float) -> void:
+	var into := Vector3(0, 0, -1) if axis == "x" else Vector3(-1, 0, 0)
+	var start := Vector3(ac, yc, face) if axis == "x" else Vector3(face, yc, ac)
+	var end := start + into * 1.6 + Vector3.DOWN * 1.3
+	var y_axis := (start - end).normalized()
+	var width_dir := Vector3.RIGHT if axis == "x" else Vector3.BACK
+	var x_axis := (width_dir - y_axis * width_dir.dot(y_axis)).normalized()
+	var z_axis := x_axis.cross(y_axis).normalized()
+	var length := start.distance_to(end)
+	var shaft := MeshInstance3D.new()
+	shaft.name = node_name + "_Shaft"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(wdt * 0.92, length)
+	qm.material = shaft_mat()
+	shaft.mesh = qm
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shaft.transform = Transform3D(Basis(x_axis, y_axis, z_axis), (start + end) * 0.5)
+	win.add_child(shaft)
+	# Dust motes scattered through the shaft volume (seeded, so the drift
+	# pattern is the same every run).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1974 + int(ac * 100.0) + int(face * 100.0)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var dm := SphereMesh.new()
+	dm.radius = 0.01
+	dm.height = 0.02
+	dm.radial_segments = 6
+	dm.rings = 3
+	dm.material = dust_mat()
+	mm.mesh = dm
+	var count := 46
+	mm.instance_count = count
+	for i in count:
+		var p := start.lerp(end, rng.randf_range(0.08, 0.92))
+		p += x_axis * rng.randf_range(-wdt * 0.38, wdt * 0.38)
+		p += z_axis * rng.randf_range(-0.12, 0.12)
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p))
+	var motes := (load(DUST_SCRIPT) as GDScript).new() as MultiMeshInstance3D
+	motes.name = node_name + "_Dust"
+	motes.multimesh = mm
+	win.add_child(motes)
 
 
 # =============================================================================

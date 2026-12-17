@@ -59,34 +59,10 @@ func _build_walls(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	var rug := kit.mat("rug", "res://assets/textures/rug.jpg", Vector2(1.4, 1.1), Color(0.74, 0.70, 0.66))
 	kit.box(root, "FamilyRug", Vector3(2.4, 0.012, 1.8), Vector3(-0.9, 0.008, -2.7), rug, Vector3.ZERO, false)
 
-	# East window: frame, mullions, exterior, glass, sill.
-	var win := Node3D.new()
-	win.name = "FamWindow"
-	root.add_child(win)
-	var frame_mat := kit.flat("win_frame", Color(0.16, 0.13, 0.10), 0.8)
-	var wz0 := -3.20
-	var wz1 := -2.10
-	var wy0 := 1.00
-	var wy1 := 2.45
-	var wzc := (wz0 + wz1) * 0.5
-	var wyc := (wy0 + wy1) * 0.5
-	kit.box(win, "FrameA", Vector3(0.13, wy1 - wy0, 0.07), Vector3(X1 - 0.02, wyc, wz0 + 0.035), frame_mat)
-	kit.box(win, "FrameB", Vector3(0.13, wy1 - wy0, 0.07), Vector3(X1 - 0.02, wyc, wz1 - 0.035), frame_mat)
-	kit.box(win, "FrameT", Vector3(0.13, 0.07, wz1 - wz0), Vector3(X1 - 0.02, wy1 - 0.035, wzc), frame_mat)
-	kit.box(win, "FrameBtm", Vector3(0.24, 0.08, wz1 - wz0 + 0.2), Vector3(X1, wy0 - 0.02, wzc), frame_mat)
-	kit.box(win, "MullionV", Vector3(0.05, wy1 - wy0 - 0.1, 0.035), Vector3(X1 - 0.02, wyc, wzc), frame_mat, Vector3.ZERO, false)
-	kit.box(win, "MullionH", Vector3(0.05, 0.035, wz1 - wz0 - 0.1), Vector3(X1 - 0.02, wyc, wzc), frame_mat, Vector3.ZERO, false)
-	var ext_mat := kit.mat("exterior", "res://assets/textures/exterior_dusk.jpg", Vector2(1, 1), Color(1, 1, 1), 1.0, true)
-	kit.quad(win, "Exterior", Vector2(5.0, 3.4), Vector3(X1 + 1.15, wyc + 0.05, wzc), ext_mat, Vector3(0, -90, 0))
-	var glass := StandardMaterial3D.new()
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color = Color(0.72, 0.78, 0.84, 0.10)
-	glass.roughness = 0.1
-	kit.quad(win, "Glass", Vector2(wz1 - wz0 - 0.12, wy1 - wy0 - 0.14), Vector3(X1 - 0.03, wyc, wzc), glass, Vector3(0, -90, 0))
-	var curtain := kit.mat("curtain", "res://assets/textures/curtain.jpg", Vector2(1.0, 1.0), Color(0.50, 0.46, 0.44))
-	kit.box(win, "CurtainA", Vector3(0.08, wy1 - wy0 + 0.4, 0.46), Vector3(X1 - 0.15, wyc + 0.14, wz0 - 0.22), curtain, Vector3(0, 0, -2.0), false)
-	kit.box(win, "CurtainB", Vector3(0.08, wy1 - wy0 + 0.4, 0.46), Vector3(X1 - 0.15, wyc + 0.14, wz1 + 0.22), curtain, Vector3(0, 0, 2.0), false)
-
+	# East window: frame, mullions, exterior, glass, sill, two curtains,
+	# light shaft + dust.
+	var win := kit.window(root, "FamWindow", "z", X1, -3.20, -2.10, 1.00, 2.45,
+		{"curtain_a": true, "curtain_b": true, "shaft": true})
 
 func _build_portraits(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# Two large framed portraits on the north wall, side by side, at eye height.
@@ -233,7 +209,7 @@ func _build_furniture(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 
 func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# Warm wash on the portrait wall so both frames read clearly.
-	kit.omni(root, "FamPortraitWallLight", Vector3(-0.92, 2.30, -3.55), Color(1.0, 0.82, 0.60), 1.05, 6.0, 1.3)
+	kit.omni(root, "FamPortraitWallLight", Vector3(-0.92, 2.30, -3.55), Color(1.0, 0.82, 0.60), 1.05, 6.0, 1.3, true)
 	# Floor lamp pool.
 	kit.omni(root, "FamLampLight", Vector3(-2.45, 1.70, -1.55), Color(1.0, 0.78, 0.54), 0.80, 4.8, 1.4)
 	# Cold window light from the east.

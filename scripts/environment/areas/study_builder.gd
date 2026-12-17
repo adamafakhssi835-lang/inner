@@ -60,39 +60,16 @@ func _build_walls(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	var rug := kit.mat("rug", "res://assets/textures/rug.jpg", Vector2(1, 1), Color(0.58, 0.56, 0.54))
 	kit.box(root, "StudyRug", Vector3(1.9, 0.012, 1.5), Vector3(4.85, 0.008, 0.1), rug, Vector3.ZERO, false)
 
-	# East window: frame, mullions, exterior, glass, sill.
-	var win := Node3D.new()
-	win.name = "StuWindow"
-	root.add_child(win)
-	var frame_mat := kit.flat("win_frame", Color(0.16, 0.13, 0.10), 0.8)
-	var wz0 := -0.30
-	var wz1 := 0.80
-	var wy0 := 1.05
-	var wy1 := 2.45
-	var wzc := (wz0 + wz1) * 0.5
-	var wyc := (wy0 + wy1) * 0.5
-	kit.box(win, "FrameA", Vector3(0.13, wy1 - wy0, 0.07), Vector3(X1 + 0.02, wyc, wz0 + 0.035), frame_mat)
-	kit.box(win, "FrameB", Vector3(0.13, wy1 - wy0, 0.07), Vector3(X1 + 0.02, wyc, wz1 - 0.035), frame_mat)
-	kit.box(win, "FrameT", Vector3(0.13, 0.07, wz1 - wz0), Vector3(X1 + 0.02, wy1 - 0.035, wzc), frame_mat)
-	kit.box(win, "FrameBtm", Vector3(0.24, 0.08, wz1 - wz0 + 0.2), Vector3(X1 + 0.0, wy0 - 0.02, wzc), frame_mat)
-	kit.box(win, "MullionV", Vector3(0.05, wy1 - wy0 - 0.1, 0.035), Vector3(X1 + 0.02, wyc, wzc), frame_mat, Vector3.ZERO, false)
-	kit.box(win, "MullionH", Vector3(0.05, 0.035, wz1 - wz0 - 0.1), Vector3(X1 + 0.02, wyc, wzc), frame_mat, Vector3.ZERO, false)
-	var ext_mat := kit.mat("exterior", "res://assets/textures/exterior_dusk.jpg", Vector2(1, 1), Color(1, 1, 1), 1.0, true)
-	kit.quad(win, "Exterior", Vector2(5.0, 3.4), Vector3(X1 + 1.15, wyc + 0.05, wzc), ext_mat, Vector3(0, 90, 0))
-	var glass := StandardMaterial3D.new()
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color = Color(0.72, 0.78, 0.84, 0.10)
-	glass.roughness = 0.1
-	kit.quad(win, "Glass", Vector2(wz1 - wz0 - 0.12, wy1 - wy0 - 0.14), Vector3(X1 + 0.03, wyc, wzc), glass, Vector3(0, 90, 0))
-
-	# Hanging darkroom curtain beside the window (cloth, cheap).
-	var curtain := kit.mat("curtain", "res://assets/textures/curtain.jpg", Vector2(1.0, 1.0), Color(0.40, 0.36, 0.34))
-	kit.box(win, "Curtain", Vector3(0.08, 1.9, 0.5), Vector3(X1 - 0.14, 1.7, wz0 - 0.34), curtain, Vector3(0, 0, 2.0), false)
-	kit.cyl(win, "CurtainRod", 0.02, 0.02, 1.9, Vector3(X1 - 0.14, 2.68, wzc), kit.flat("brass_dim", Color(0.36, 0.30, 0.18), 0.5), Vector3(90, 0, 0), 8, false)
+	# East window: shared sash build (frame, mullions, exterior, glass, sill,
+	# hanging darkroom curtain + rod, light shaft + dust). The old inline build
+	# faced the exterior quad away from the room, so the window read as a black
+	# hole — the helper now orients every quad into the room.
+	var win := kit.window(root, "StuWindow", "z", X1, -0.30, 0.80, 1.05, 2.45,
+		{"curtain_a": true, "rod": true, "shaft": true})
 
 	w.make_flavor(win, "StuWindowInteractable", "Look", "Look out of the study window",
 		"The same rain, the same lawn, the same chained gate — seen from the side of the house. The path below is wet, and empty, and stays empty while you watch it.",
-		Vector3(X1 - 0.18, wyc, wzc), Vector3(0.3, 1.3, 1.0), {"sound": "paper_rattle.wav"})
+		Vector3(X1 - 0.18, 1.75, 0.25), Vector3(0.3, 1.3, 1.0), {"sound": "paper_rattle.wav"})
 
 
 func _build_desk_and_camera(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
@@ -244,8 +221,8 @@ func _build_capture_point(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 
 
 func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
-	# Green desk lamp pool over the camera.
-	kit.omni(root, "StudyDeskLight", Vector3(5.30, 1.25, -1.10), Color(1.0, 0.82, 0.56), 1.25, 4.6, 1.4)
+	# Green desk lamp pool over the camera (casts shadows).
+	kit.omni(root, "StudyDeskLight", Vector3(5.30, 1.25, -1.10), Color(1.0, 0.82, 0.56), 1.25, 4.6, 1.4, true)
 	# Cold window light from the east.
 	kit.omni(root, "StudyWindowLight", Vector3(5.7, 1.85, 0.25), Color(0.64, 0.74, 0.90), 0.58, 5.0, 1.3)
 	# Ceiling fill.

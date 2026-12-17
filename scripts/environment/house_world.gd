@@ -146,7 +146,7 @@ func _build_shell() -> void:
 	shell.name = "Shell"
 	add_child(shell)
 	# One floor slab under the whole first floor.
-	var floor_mat := kit.mat("floor", "res://assets/textures/wood_floor.jpg", Vector2(7.2, 3.6), Color(0.80, 0.78, 0.76))
+	var floor_mat := kit.mat("floor", "res://assets/textures/wood_floor.jpg", Vector2(7.2, 3.6), Color(0.80, 0.78, 0.76), 0.72)
 	var cx := -1.3
 	var cz := -1.05
 	kit.box(shell, "Floor", Vector3(16.4, 0.1, 7.6), Vector3(cx, -0.05, cz), floor_mat, Vector3.ZERO, false)
@@ -166,11 +166,30 @@ func _build_environment() -> void:
 	env.ambient_light_color = Color(0.42, 0.44, 0.52)
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.06
+	env.tonemap_exposure = 1.12
 	env.tonemap_white = 1.15
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.86
 	env.adjustment_contrast = 1.04
+	# Subtle bloom so lamp shades and the bare bulb catch a halo. GLES3 here
+	# renders LDR (tonemapped), so the threshold works on tonemapped values:
+	# 0.75 catches the emissive fixtures without smearing the walls.
+	env.glow_enabled = true
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_intensity = 0.45
+	env.glow_strength = 1.1
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 0.75
+	env.glow_hdr_scale = 0.25
+	env.glow_normalized = true
+	# Gentle depth fog: the far end of the hall falls off into darkness.
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.030, 0.028, 0.026)
+	env.fog_depth_begin = 4.5
+	env.fog_depth_end = 15.0
+	env.fog_depth_curve = 1.6
+	env.fog_density = 0.30
 	we.environment = env
 	add_child(we)
 

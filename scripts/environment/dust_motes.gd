@@ -4,6 +4,7 @@ extends MultiMeshInstance3D
 var _base: Array[Transform3D] = []
 var _phase: Array[float] = []
 var _t: float = 0.0
+var _acc: float = 0.0
 
 
 func _ready() -> void:
@@ -20,6 +21,12 @@ func _process(delta: float) -> void:
 	_t += delta
 	if multimesh == null or _base.is_empty():
 		return
+	# Update at ~15 Hz: the drift is sub-millimetre, so a per-frame rebuild of
+	# 46 transforms per window is wasted CPU in the software-GL test run.
+	_acc += delta
+	if _acc < 0.066:
+		return
+	_acc = 0.0
 	for i in _base.size():
 		var b: Transform3D = _base[i]
 		var ph: float = _phase[i]

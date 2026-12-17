@@ -54,29 +54,14 @@ func _build_shell(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	var rug := kit.mat("rug", "res://assets/textures/rug.jpg", Vector2(1, 1), Color(0.78, 0.74, 0.70))
 	kit.box(root, "EntryRug", Vector3(1.3, 0.012, 1.1), Vector3(-7.75, 0.008, 0.9), rug, Vector3.ZERO, false)
 
-	# South window: frame, mullions, cold exterior, glass.
-	var win := Node3D.new()
-	win.name = "EntWindow"
-	root.add_child(win)
-	var frame_mat := kit.flat("win_frame", Color(0.16, 0.13, 0.10), 0.8)
-	var wx0 := -8.35
-	var wx1 := -7.45
-	var wy0 := 1.05
-	var wy1 := 2.45
-	var wxc := (wx0 + wx1) * 0.5
-	var wyc := (wy0 + wy1) * 0.5
-	kit.box(win, "FrameL", Vector3(0.07, wy1 - wy0, 0.12), Vector3(wx0 + 0.035, wyc, Z1 + 0.02), frame_mat)
-	kit.box(win, "FrameR", Vector3(0.07, wy1 - wy0, 0.12), Vector3(wx1 - 0.035, wyc, Z1 + 0.02), frame_mat)
-	kit.box(win, "FrameT", Vector3(wx1 - wx0, 0.07, 0.12), Vector3(wxc, wy1 - 0.035, Z1 + 0.02), frame_mat)
-	kit.box(win, "FrameB", Vector3(wx1 - wx0 + 0.18, 0.08, 0.2), Vector3(wxc, wy0 - 0.02, Z1 - 0.02), frame_mat)
-	kit.box(win, "MullionV", Vector3(0.035, wy1 - wy0 - 0.1, 0.05), Vector3(wxc, wyc, Z1 + 0.02), frame_mat, Vector3.ZERO, false)
-	kit.box(win, "MullionH", Vector3(wx1 - wx0 - 0.1, 0.035, 0.05), Vector3(wxc, wyc, Z1 + 0.02), frame_mat, Vector3.ZERO, false)
-	var ext_mat := kit.mat("exterior", "res://assets/textures/exterior_dusk.jpg", Vector2(1, 1), Color(1, 1, 1), 1.0, true)
-	kit.quad(win, "ExteriorView", Vector2(4.6, 3.2), Vector3(wxc, wyc + 0.05, Z1 + 1.1), ext_mat, Vector3(0, 180, 0))
+	# South window: shared sash build (frame, mullions, cold exterior,
+	# light shaft + dust). The entrance pane is old and clear, so no glass.
+	var win := kit.window(root, "EntWindow", "x", Z1, -8.35, -7.45, 1.05, 2.45,
+		{"glass": false, "shaft": true, "ext_size": Vector2(4.6, 3.2), "ext_offset": 1.1})
 	# Window interactable.
 	w.make_flavor(win, "EntWindowInteractable", "Look", "Look out of the front window",
 		"Rain on the gravel sweep. The iron gate at the end of the drive is chained shut. No car, no lights, no road beyond that anyone would call a road.",
-		Vector3(wxc, wyc, Z1 - 0.14), Vector3(0.86, 1.3, 0.24), {"sound": "paper_rattle.wav"})
+		Vector3(-7.90, 1.75, Z1 - 0.14), Vector3(0.86, 1.3, 0.24), {"sound": "paper_rattle.wav"})
 
 
 func _build_front_door(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
@@ -210,8 +195,8 @@ func _build_dressing(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 
 
 func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
-	# Warm pool over the document table.
-	kit.omni(root, "EntTableLight", Vector3(-7.6, 1.55, -0.35), Color(1.0, 0.80, 0.56), 1.15, 4.4, 1.4)
+	# Warm pool over the document table (casts shadows).
+	kit.omni(root, "EntTableLight", Vector3(-7.6, 1.55, -0.35), Color(1.0, 0.80, 0.56), 1.15, 4.4, 1.4, true)
 	# Cold wash from the south window.
 	kit.omni(root, "EntWindowLight", Vector3(-7.9, 1.9, 1.8), Color(0.66, 0.74, 0.90), 0.55, 4.6, 1.3)
 	# Faint ceiling fill so nothing is ever unreadable.

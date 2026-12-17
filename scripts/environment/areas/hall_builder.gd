@@ -60,31 +60,12 @@ func _build_walls(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 		{"a": STU_Z0, "b": STU_Z1, "y0": 0.0, "y1": DOOR_H},
 	])
 
-	# Sash windows on the south wall (frames, mullions, exterior, glass, sill).
-	var frame_mat := kit.flat("win_frame", Color(0.16, 0.13, 0.10), 0.8)
-	var ext_mat := kit.mat("exterior", "res://assets/textures/exterior_dusk.jpg", Vector2(1, 1), Color(1, 1, 1), 1.0, true)
-	var glass := StandardMaterial3D.new()
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color = Color(0.72, 0.78, 0.84, 0.10)
-	glass.roughness = 0.1
+	# Sash windows on the south wall: shared sash build (frame, mullions,
+	# exterior, glass, sill, light shaft + dust).
 	for n in 2:
 		var wx0 := -3.35 if n == 0 else 0.55
 		var wx1 := -2.15 if n == 0 else 1.75
-		var wy0 := 1.00
-		var wy1 := 2.45
-		var wxc := (wx0 + wx1) * 0.5
-		var wyc := (wy0 + wy1) * 0.5
-		var wn := Node3D.new()
-		wn.name = "HallWindow%d" % (n + 1)
-		root.add_child(wn)
-		kit.box(wn, "FrameL", Vector3(0.07, wy1 - wy0, 0.13), Vector3(wx0 + 0.035, wyc, Z1 + 0.02), frame_mat)
-		kit.box(wn, "FrameR", Vector3(0.07, wy1 - wy0, 0.13), Vector3(wx1 - 0.035, wyc, Z1 + 0.02), frame_mat)
-		kit.box(wn, "FrameT", Vector3(wx1 - wx0, 0.07, 0.13), Vector3(wxc, wy1 - 0.035, Z1 + 0.02), frame_mat)
-		kit.box(wn, "FrameB", Vector3(wx1 - wx0 + 0.2, 0.08, 0.24), Vector3(wxc, wy0 - 0.02, Z1 - 0.02), frame_mat)
-		kit.box(wn, "MullionV", Vector3(0.035, wy1 - wy0 - 0.1, 0.05), Vector3(wxc, wyc, Z1 + 0.02), frame_mat, Vector3.ZERO, false)
-		kit.box(wn, "MullionH", Vector3(wx1 - wx0 - 0.1, 0.035, 0.05), Vector3(wxc, wyc, Z1 + 0.02), frame_mat, Vector3.ZERO, false)
-		kit.quad(wn, "Exterior", Vector2(5.0, 3.4), Vector3(wxc, wyc + 0.05, Z1 + 1.15), ext_mat, Vector3(0, 180, 0))
-		kit.quad(wn, "Glass", Vector2(wx1 - wx0 - 0.12, wy1 - wy0 - 0.14), Vector3(wxc, wyc, Z1 - 0.005), glass)
+		kit.window(root, "HallWindow%d" % (n + 1), "x", Z1, wx0, wx1, 1.00, 2.45, {"shaft": true})
 
 	# Skirting along hall walls.
 	var skirt := kit.flat("skirting", Color(0.22, 0.18, 0.14), 0.85)
@@ -296,8 +277,8 @@ func _build_capture_point(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 func _build_lights(w: HouseWorld, kit: WorldKit, root: Node3D) -> void:
 	# Warm pool around the side table print.
 	kit.omni(root, "HallTableLight", Vector3(-0.62, 1.45, Z1 - 0.55), Color(1.0, 0.80, 0.56), 0.95, 4.4, 1.4)
-	# Pendant light mid-hall.
-	kit.omni(root, "HallPendantLight", Vector3(-1.9, 2.15, 0.7), Color(1.0, 0.82, 0.60), 0.95, 6.4, 1.3)
+	# Pendant light mid-hall (casts shadows).
+	kit.omni(root, "HallPendantLight", Vector3(-1.9, 2.15, 0.7), Color(1.0, 0.82, 0.60), 0.95, 6.4, 1.3, true)
 	# Cold daylight from the two south windows.
 	kit.omni(root, "HallWindowLight1", Vector3(-2.75, 1.9, 1.7), Color(0.66, 0.74, 0.90), 0.55, 5.0, 1.3)
 	kit.omni(root, "HallWindowLight2", Vector3(1.15, 1.9, 1.7), Color(0.66, 0.74, 0.90), 0.55, 5.0, 1.3)
