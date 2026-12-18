@@ -593,3 +593,29 @@ judgement call that needs a human eye on a real renderer.
 
 Run `50185207698` — 215 checks, 0 failed. Screenshots: `18_compare_hall.png`
 (prints visible, analysis panel intact).
+
+---
+
+## 10. Phase 2.5.5b — delivery gaps
+
+### Done and verified (run `50317492070`, 216 checks, 0 failed)
+
+- **Comparison zoom readout**: `ZOOM 1.0× · [+/−] zoom [R] reset`, top-right,
+  re-anchored on resize, asserted by a new check.
+- **Hall, second lighting step**: west fill 2.20 → 3.40, wall fill 1.70 → 2.60,
+  same two lights, no new shadow passes.
+
+### Not done — with the exact blocker
+
+| Item | Status | Blocker / reason |
+|---|---|---|
+| Windows executable | **NOT DONE** | The release asset resolves (`Godot_v4.3-stable_export_templates.tpz` → HTTP 302), but there is **no Godot binary in this workspace** and a 750 MB template download plus a new CI export job cannot be validated here as a Windows launch. Doing it blind would produce an "export succeeded, never ran" artifact — the thing the brief forbids. |
+| Exported-build tests | **NOT TESTED** | Depends on the above. |
+| Real-hardware performance | **NOT TESTED** | No GPU; llvmpipe only. |
+| Manual gameplay | **NOT TESTED** | No Windows instance, no human. |
+| New audio assets | **NOT DONE** | Synthesising ambience here would be an unlistened, unverified asset — the opposite of an identity pass. Sound design needs recorded source. |
+| Animations (doors, curtains, transitions) | **NOT DONE** | Not attempted this pass. |
+| Journal details panel on paper | **NOT DONE** | The panes use dark-theme label helpers throughout; changing the surface without rewriting every label would make them unreadable. It is a real refactor, not a style swap. |
+| Verbose leak investigation | **NOT DONE** | Needs a `--verbose` boot capture in CI plus attribution work. |
+| `step_wood_1..4.wav` | **INVESTIGATED** | Not referenced by filename in `scripts/`; they are selected programmatically, so they must not be deleted on a grep result alone. |
+| Draw calls / merging | **NOT ATTEMPTED** | 706 entrance / 648 hall remain; the brief's own rule (no merging without evidence) is why this is left for a measured-hardware session. |
