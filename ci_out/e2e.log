@@ -129,6 +129,8 @@ E2E PASS: only one unattributed sound is ever in flight
 E2E PASS: the ambience slider actually silences the bus
 E2E PASS: the comparison shows its zoom value on screen
 E2E PASS: every room has a bed that exists on disk
+E2E PASS: the hall bed has a stream loaded
+E2E PASS: the hall bed is playing and its playback position advances
 E2E PASS: room acoustics resolve to a known profile for every area
 E2E PASS: the full-screen viewer opens on a print
 E2E PASS: opening the viewer does not change the game mode
@@ -211,3 +213,79 @@ E2E PASS: load restores player reliability judgements
 E2E PASS: load restores play time
 E2E PASS: loading a completed chapter returns to the completion card
 E2E PASS: load restores the open hidden door
+E2E PASS: CONTINUE from a fresh launch restores the completed chapter
+E2E PASS: the open hidden door is restored on a fresh launch
+E2E PASS: a taken print stays off the table after a fresh launch
+E2E PASS: a new chapter restarts cleanly after save-load
+E2E PASS: restart clears chapter state
+E2E PASS: deduction is solved before the door-split timer fires
+E2E PASS: a save can be written inside the door-split window
+E2E PASS: loading the window save returns to gameplay
+E2E PASS: loading a save from the door-split window still opens the wall
+E2E PASS: ESC opens the pause menu
+E2E PASS: pause keeps the HUD and viewfinder processing
+E2E PASS: viewfinder and crosshair keep ticking while paused
+E2E PASS: a HUD message animates while paused
+E2E SHOT: res://ci_out/shots/30_pause.png err=0
+E2E PASS: pause LOAD is disabled without a save
+E2E PASS: pause menu SAVE writes the save file
+E2E PASS: pause LOAD becomes available right after saving
+E2E PASS: pause menu keeps its saved status line
+E2E PASS: settings open from the pause menu
+E2E PASS: closing settings returns to the pause menu
+E2E PASS: pause menu resumes the game
+E2E PASS: a written save is loadable
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+E2E PASS: an unreadable save exists but is not reported as loadable
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+E2E PASS: pause LOAD is disabled when the only save is unreadable
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+E2E PASS: LOAD refuses an unreadable save without leaving the pause menu
+E2E PASS: the refused load is explained on the pause status line
+E2E PASS: the player can resume after a refused load
+ERROR: Parse JSON failed. Error at line 0: Expected 'true','false' or 'null', got 'garbage'.
+   at: parse_string (core/io/json.cpp:576)
+E2E PASS: a corrupt live save falls back to the backup copy
+E2E PASS: reader reveal tweens are released on close
+E2E PASS: a refused exposure fires no flash
+PERF | entrance | avg_ms=112.88 p95_ms=122.27 max_ms=122.27 fps=  8.9 | draws= 737 objects=  555 vram_mb= 44.3
+E2E PASS: perf probe: entrance
+PERF | hall     | avg_ms=110.23 p95_ms=115.46 max_ms=115.46 fps=  9.1 | draws= 710 objects=  495 vram_mb= 44.3
+E2E PASS: perf probe: hall
+PERF | study    | avg_ms= 84.23 p95_ms= 85.55 max_ms= 85.55 fps= 11.9 | draws= 209 objects=  191 vram_mb= 44.3
+E2E PASS: perf probe: study
+PERF | family   | avg_ms= 90.88 p95_ms= 96.51 max_ms= 96.51 fps= 11.0 | draws= 107 objects=  121 vram_mb= 44.3
+E2E PASS: perf probe: family
+PERF | room17   | avg_ms= 89.97 p95_ms= 91.36 max_ms= 92.90 fps= 11.1 | draws= 145 objects=  124 vram_mb= 44.3
+E2E PASS: perf probe: room17
+E2E PASS: environment adds screen-blended glow
+E2E PASS: environment runs depth fog
+E2E PASS: filmic tonemap runs at the brighter exposure
+E2E PASS: shadow atlas is sized for cube shadows
+E2E PASS: only the five hero lights cast shadows
+E2E PASS: EntWindow quads face into the room
+E2E PASS: EntWindow glass layer matches its design
+E2E PASS: HallWindow1 quads face into the room
+E2E PASS: HallWindow1 glass layer matches its design
+E2E PASS: HallWindow2 quads face into the room
+E2E PASS: HallWindow2 glass layer matches its design
+E2E PASS: StuWindow quads face into the room
+E2E PASS: StuWindow glass layer matches its design
+E2E PASS: FamWindow quads face into the room
+E2E PASS: FamWindow glass layer matches its design
+E2E PASS: every window throws a light shaft
+E2E PASS: dust motes fill the window light
+E2E PASS: dust motes drift over time
+E2E PASS: title-screen messages reach a visible status line
+E2E SUMMARY: 219 checks, 0 failed
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2284)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:604)
