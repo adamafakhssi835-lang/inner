@@ -151,6 +151,10 @@ func set_volumes(p_ambience: float, p_sfx: float) -> void:
 	_refresh_bus_volumes()
 	if _ambience != null:
 		_ambience.volume_db = _ambience_base_db + linear_to_db(maxf(ambience_volume, 0.001))
+	if not _bed_players.is_empty():
+		var bed_db := BED_DB + linear_to_db(maxf(ambience_volume, 0.001))
+		if _bed_players[_bed_active].playing and _bed_players[_bed_active].volume_db > -79.0:
+			_bed_players[_bed_active].volume_db = bed_db
 	if _wind != null:
 		_wind.volume_db = _wind_base_db + linear_to_db(maxf(ambience_volume, 0.001))
 
@@ -248,6 +252,7 @@ func set_room(area: String) -> void:
 	if area == _room and _ambience != null and _ambience.playing:
 		return
 	_room = area
+	_apply_room_bed(_room, 1.4)
 	var prof: Dictionary = ROOM_PROFILES[area]
 	_wind_base_db = float(prof["wind_db"])
 	_ambience_base_db = float(prof["tone_db"])
@@ -322,3 +327,85 @@ func stop_all() -> void:
 		var p := c as AudioStreamPlayer
 		if p != null:
 			p.stop()
+
+
+# =============================================================================
+# Per-room ambience beds (Phase 2.5.6 audio)
+# =============================================================================
+#
+# One recording per room, not one recording for the house. The entrance keeps the
+# exterior wind already in the project; the four interior rooms get the processed
+# beds described in docs/AUDIO_REPORT.md. Two players exist so a room change is a
+# crossfade, never a gap and never two beds at once: the outgoing player is
+# stopped at the end of the fade.
+
+const ROOM_BEDS := {
+	"entrance": "",
+	"hall": "ambience/main_hall.ogg",
+	"study": "ambience/photo_study.ogg",
+	"family": "ambience/family_room.ogg",
+	"room17": "ambience/room17.ogg",
+}
+
+## A bed sits at the room's own tone level, but never so loud that it fights an
+## interaction. -24 dBFS RMS is the measured level of the processed files.
+const BED_DB := -19.0
+
+var _bed_players: Array[AudioStreamPlayer] = []
+var _bed_active: int = 0
+var _bed_room: String = ""
+var _bed_tween: Tween
+
+
+func _ensure_bed_players() -> void:
+	if not _bed_players.is_empty():
+		return
+	for i in 2:
+		var p := AudioStreamPlayer.new()
+		p.bus = BUS_AMBIENT
+		p.volume_db = -80.0
+		add_child(p)
+		_bed_players.append(p)
+
+
+func bed_file_for(room_id: String) -> String:
+	return String(ROOM_BEDS.get(room_id, ""))
+
+
+func _apply_room_bed(room_id: String, fade: float = 1.4) -> void:
+	_ensure_bed_players()
+	var wanted := bed_file_for(room_id)
+	if room_id == _bed_room and (wanted == "" or _bed_players[_bed_active].playing):
+		return
+	_bed_room = room_id
+	var old := _bed_players[_bed_active]
+	_bed_active = 1 - _bed_active
+	var fresh := _bed_players[_bed_active]
+	# Kill any fade still running so two tweens can never fight over one player.
+	if _bed_tween != null and _bed_tween.is_valid():
+		_bed_tween.kill()
+	_bed_tween = create_tween()
+	_bed_tween.set_parallel(true)
+	if old.playing:
+		_bed_tween.tween_property(old, "volume_db", -80.0, fade)
+	if wanted == "":
+		fresh.stop()
+		return
+	var stream := _load_stream(wanted)
+	if stream == null:
+		# A missing bed must never break a room transition.
+		fresh.stop()
+		return
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	fresh.stream = stream
+	fresh.volume_db = -80.0
+	fresh.play()
+	_bed_tween.tween_property(fresh, "volume_db", BED_DB + linear_to_db(maxf(ambience_volume, 0.001)), fade)
+	_bed_tween.chain().tween_callback(old.stop)
+
+
+func active_bed_playing() -> bool:
+	if _bed_players.is_empty():
+		return false
+	return _bed_players[_bed_active].playing

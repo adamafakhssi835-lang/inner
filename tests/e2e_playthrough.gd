@@ -967,6 +967,16 @@ func _check_audio() -> void:
 	var zl: Label = main.comparison.get("_zoom_label")
 	_log(zl != null and zl.text.findn("×") >= 0, "the comparison shows its zoom value on screen",
 		"" if zl == null else zl.text)
+	var beds_ok := true
+	var bed_report := ""
+	for room_key in ["entrance", "hall", "study", "family", "room17"]:
+		var bf: String = AudioManager.bed_file_for(room_key)
+		if bf != "" and not ResourceLoader.exists("res://assets/audio/" + bf):
+			beds_ok = false
+			bed_report += room_key + ":missing "
+		else:
+			bed_report += room_key + ":" + ("wind" if bf == "" else bf.get_file().get_basename()) + " "
+	_log(beds_ok, "every room has a bed that exists on disk", bed_report.strip_edges())
 	var profile_ok: bool = AudioManager.ROOM_PROFILES.has(AudioManager.current_room())
 	_log(profile_ok, "room acoustics resolve to a known profile for every area",
 		"area=%s profile=%s" % [GameState.current_area, AudioManager.current_room()])
