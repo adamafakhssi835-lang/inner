@@ -408,6 +408,8 @@ func _apply_view() -> void:
 			limit = over
 		else:
 			limit = Vector2(minf(limit.x, over.x), minf(limit.y, over.y))
+	if _zoom_label != null:
+		_zoom_label.position = Vector2(maxf(0.0, size.x - 300.0), 12.0)
 	for pair in [[_left_mount, _left_image], [_right_mount, _right_image]]:
 		var mount: Control = pair[0]
 		var img: TextureRect = pair[1]
@@ -419,8 +421,13 @@ func _apply_view() -> void:
 			clampf(_pan.y, -maxf(limit.y, 0.0), maxf(limit.y, 0.0)))
 		img.size = shown
 		img.position = (mount.size - shown) * 0.5 + p
-	if _zoom_label != null:
-		_zoom_label.text = "%s   ·   %.1fx   ·   [R] reset" % ["", zoom()]
+	if _zoom_label == null or not is_instance_valid(_zoom_label):
+		_zoom_label = UiTheme.mono_label("", GameSettings.FS_MICRO, GameSettings.COL_TEXT_FAINT)
+		_zoom_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_zoom_label)
+	# Visible state, not just a working feature: the player has to be able to see
+	# what scale they are comparing at.
+	_zoom_label.text = "ZOOM %.1f×    ·    [+/−] zoom   [R] reset" % zoom()
 
 
 func _gui_input(event: InputEvent) -> void:

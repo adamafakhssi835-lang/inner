@@ -964,6 +964,9 @@ func _check_audio() -> void:
 	# ambience follows the player through areas
 	AudioManager.set_room(GameState.current_area)
 	await _frames(2)
+	var zl: Label = main.comparison.get("_zoom_label")
+	_log(zl != null and zl.text.findn("×") >= 0, "the comparison shows its zoom value on screen",
+		"" if zl == null else zl.text)
 	var profile_ok: bool = AudioManager.ROOM_PROFILES.has(AudioManager.current_room())
 	_log(profile_ok, "room acoustics resolve to a known profile for every area",
 		"area=%s profile=%s" % [GameState.current_area, AudioManager.current_room()])
