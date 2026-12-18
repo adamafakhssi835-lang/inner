@@ -127,6 +127,7 @@ E2E PASS: sounds route to the bus their kind belongs on
 E2E PASS: each room has its own acoustic profile
 E2E PASS: only one unattributed sound is ever in flight
 E2E PASS: the ambience slider actually silences the bus
+E2E PASS: the comparison shows its zoom value on screen
 E2E PASS: room acoustics resolve to a known profile for every area
 E2E PASS: the full-screen viewer opens on a print
 E2E PASS: opening the viewer does not change the game mode
@@ -251,15 +252,15 @@ ERROR: Parse JSON failed. Error at line 0: Expected 'true','false' or 'null', go
 E2E PASS: a corrupt live save falls back to the backup copy
 E2E PASS: reader reveal tweens are released on close
 E2E PASS: a refused exposure fires no flash
-PERF | entrance | avg_ms=105.10 p95_ms=121.56 max_ms=121.56 fps=  9.5 | draws= 706 objects=  555 vram_mb= 44.3
+PERF | entrance | avg_ms=122.99 p95_ms=135.67 max_ms=135.67 fps=  8.1 | draws= 737 objects=  555 vram_mb= 44.3
 E2E PASS: perf probe: entrance
-PERF | hall     | avg_ms= 97.28 p95_ms=103.47 max_ms=103.47 fps= 10.3 | draws= 648 objects=  495 vram_mb= 44.3
+PERF | hall     | avg_ms=118.38 p95_ms=126.41 max_ms=126.41 fps=  8.4 | draws= 710 objects=  495 vram_mb= 44.3
 E2E PASS: perf probe: hall
-PERF | study    | avg_ms= 80.21 p95_ms= 82.26 max_ms= 82.26 fps= 12.5 | draws= 207 objects=  191 vram_mb= 44.3
+PERF | study    | avg_ms= 92.69 p95_ms=104.26 max_ms=104.26 fps= 10.8 | draws= 209 objects=  191 vram_mb= 44.3
 E2E PASS: perf probe: study
-PERF | family   | avg_ms= 85.41 p95_ms=101.98 max_ms=101.98 fps= 11.7 | draws= 105 objects=  121 vram_mb= 44.3
+PERF | family   | avg_ms= 95.65 p95_ms=108.46 max_ms=108.46 fps= 10.5 | draws= 107 objects=  121 vram_mb= 44.3
 E2E PASS: perf probe: family
-PERF | room17   | avg_ms= 85.20 p95_ms= 87.09 max_ms= 87.09 fps= 11.7 | draws= 142 objects=  124 vram_mb= 44.3
+PERF | room17   | avg_ms= 95.07 p95_ms=101.23 max_ms=101.23 fps= 10.5 | draws= 145 objects=  124 vram_mb= 44.3
 E2E PASS: perf probe: room17
 E2E PASS: environment adds screen-blended glow
 E2E PASS: environment runs depth fog
@@ -280,7 +281,7 @@ E2E PASS: every window throws a light shaft
 E2E PASS: dust motes fill the window light
 E2E PASS: dust motes drift over time
 E2E PASS: title-screen messages reach a visible status line
-E2E SUMMARY: 215 checks, 0 failed
+E2E SUMMARY: 216 checks, 0 failed
 WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
      at: cleanup (core/object/object.cpp:2284)
 ERROR: 2 resources still in use at exit (run with --verbose for details).
