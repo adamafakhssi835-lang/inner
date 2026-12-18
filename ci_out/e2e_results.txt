@@ -91,7 +91,7 @@ PASS | Master carries a limiter so stacked one-shots cannot clip | effects=1
 PASS | ambience carries indoor reverberation | effects=1
 PASS | sounds route to the bus their kind belongs on | UI / SFX
 PASS | each room has its own acoustic profile | hall=-20 dB study=-25 dB
-PASS | only one unattributed sound is ever in flight | first=knock.wav second=
+PASS | only one unattributed sound is ever in flight | first=latch.wav second=
 PASS | the ambience slider actually silences the bus | muted_at_zero=true restored=false
 PASS | the comparison shows its zoom value on screen | ZOOM 1.0×    ·    [+/−] zoom   [R] reset
 PASS | room acoustics resolve to a known profile for every area | area=main_hall profile=hall
@@ -102,7 +102,7 @@ PASS | zoom enlarges the print | zoom=1.5 w=800 -> 1200
 PASS | panning is clamped to the print, so no control can leave the screen | pan=(300, 225) limit=(300, 225)
 PASS | browsing wraps round and returns to the same print | start=0 moved=1 back=0 of 2
 PASS | closing the viewer returns to the journal it was opened from | mode=5
-PASS | viewer frame time (software render) | avg_ms=198.83 draws=848 vram_mb=53.1
+PASS | viewer frame time (software render) | avg_ms=154.60 draws=848 vram_mb=53.1
 PASS | the journal is still open after closing the viewer twice | mode=5
 PASS | closing the comparison returns to the journal | mode=5
 PASS | reopening a solved comparison shows it as filed | mode=6
@@ -111,7 +111,7 @@ PASS | [E] reads the filed deduction back | title=DEDUCTION CONFIRMED — THE DO
 PASS | closing the journal returns to gameplay | mode=2
 PASS | room17_open flag is set by the deduction | 
 PASS | the hidden door splits open | waited=0ms
-PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -1.063889)
+PASS | the player can walk through the hidden door into Room 17 | area=room17 pos=(-4.85, 0.000833, -0.943889)
 PASS | walking back out returns to the hall | main_hall
 PASS | entering the study sets the area | photo_study
 PASS | N1 operating card is read | mode=7
@@ -158,12 +158,12 @@ PASS | taking the last frame shows the closing note | mode=3
 PASS | chapter completion flag is set | 
 PASS | chapter-complete screen is shown | mode=10
 PASS | both comparison puzzles are on record | solved=2
-PASS | play time is tracked | t=40.0
+PASS | play time is tracked | t=36.9
 PASS | save writes a file | true
 PASS | load restores puzzles, gallery, documents, recordings and flags | p=true photos=7
 PASS | load restores evidence states | C2=true A2=true E8=true
 PASS | load restores player reliability judgements | contradicted
-PASS | load restores play time | t=40.0
+PASS | load restores play time | t=36.9
 PASS | loading a completed chapter returns to the completion card | mode=10
 PASS | load restores the open hidden door | 
 PASS | CONTINUE from a fresh launch restores the completed chapter | mode=10
@@ -174,15 +174,15 @@ PASS | restart clears chapter state |
 PASS | deduction is solved before the door-split timer fires | flag=false
 PASS | a save can be written inside the door-split window | 
 PASS | loading the window save returns to gameplay | mode=2
-PASS | loading a save from the door-split window still opens the wall | waited=2973ms
+PASS | loading a save from the door-split window still opens the wall | waited=2213ms
 PASS | ESC opens the pause menu | mode=8
 PASS | pause keeps the HUD and viewfinder processing | paused=true vf=true xh=true
-PASS | viewfinder and crosshair keep ticking while paused | vf=6.137 xh=6.137
+PASS | viewfinder and crosshair keep ticking while paused | vf=6.131 xh=6.131
 PASS | a HUD message animates while paused | a=1.00
 PASS | pause LOAD is disabled without a save | disabled=true
 PASS | pause menu SAVE writes the save file | 
 PASS | pause LOAD becomes available right after saving | disabled=false
-PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-18 14:46:22
+PASS | pause menu keeps its saved status line | Investigation saved — 2026-12-18 15:27:14
 PASS | settings open from the pause menu | mode=9
 PASS | closing settings returns to the pause menu | mode=8
 PASS | pause menu resumes the game | mode=2
@@ -195,11 +195,11 @@ PASS | the player can resume after a refused load | mode=2
 PASS | a corrupt live save falls back to the backup copy | world={ "stage": "one" }
 PASS | reader reveal tweens are released on close | before=8 after=0
 PASS | a refused exposure fires no flash | target='' flash=0.00
-PASS | perf probe: entrance | avg_ms=186.72 p95_ms=189.04 fps=5.4 draws=737 vram_mb=44.3
-PASS | perf probe: hall | avg_ms=180.01 p95_ms=194.50 fps=5.6 draws=710 vram_mb=44.3
-PASS | perf probe: study | avg_ms=136.82 p95_ms=138.01 fps=7.3 draws=209 vram_mb=44.3
-PASS | perf probe: family | avg_ms=143.71 p95_ms=144.58 fps=7.0 draws=107 vram_mb=44.3
-PASS | perf probe: room17 | avg_ms=144.39 p95_ms=147.42 fps=6.9 draws=145 vram_mb=44.3
+PASS | perf probe: entrance | avg_ms=139.91 p95_ms=142.65 fps=7.1 draws=737 vram_mb=44.3
+PASS | perf probe: hall | avg_ms=133.78 p95_ms=137.47 fps=7.5 draws=710 vram_mb=44.3
+PASS | perf probe: study | avg_ms=102.03 p95_ms=103.97 fps=9.8 draws=209 vram_mb=44.3
+PASS | perf probe: family | avg_ms=109.00 p95_ms=111.16 fps=9.2 draws=107 vram_mb=44.3
+PASS | perf probe: room17 | avg_ms=110.23 p95_ms=112.43 fps=9.1 draws=145 vram_mb=44.3
 PASS | environment adds screen-blended glow | glow=true blend=1 thr=0.75
 PASS | environment runs depth fog | begin=5.5 end=16.0 density=0.20
 PASS | filmic tonemap runs at the brighter exposure | exp=1.12 white=1.15
@@ -217,5 +217,5 @@ PASS | FamWindow quads face into the room | Exterior=1.00 Glass=1.00
 PASS | FamWindow glass layer matches its design | glass=true
 PASS | every window throws a light shaft | windows=5
 PASS | dust motes fill the window light | motes=170
-PASS | dust motes drift over time | max_moved=0.00117 over 8 motes
+PASS | dust motes drift over time | max_moved=0.00091 over 8 motes
 PASS | title-screen messages reach a visible status line | visible=true text=This save could not be read.
