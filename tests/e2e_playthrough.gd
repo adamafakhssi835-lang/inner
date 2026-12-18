@@ -977,6 +977,14 @@ func _check_audio() -> void:
 		else:
 			bed_report += room_key + ":" + ("wind" if bf == "" else bf.get_file().get_basename()) + " "
 	_log(beds_ok, "every room has a bed that exists on disk", bed_report.strip_edges())
+	# Does it actually play? Ask the engine, after giving the fade time to run.
+	AudioManager._apply_room_bed("hall", 0.05)
+	OS.delay_msec(300)
+	var bed_state: Dictionary = AudioManager.bed_debug_state()
+	_log(bool(bed_state.get("has_stream", false)), "the hall bed has a stream loaded", str(bed_state))
+	_log(bool(bed_state.get("playing", false)) and float(bed_state.get("position", 0.0)) > 0.0,
+		"the hall bed is playing and its playback position advances",
+		"playing=%s pos=%.3f" % [bed_state.get("playing"), bed_state.get("position")])
 	var profile_ok: bool = AudioManager.ROOM_PROFILES.has(AudioManager.current_room())
 	_log(profile_ok, "room acoustics resolve to a known profile for every area",
 		"area=%s profile=%s" % [GameState.current_area, AudioManager.current_room()])

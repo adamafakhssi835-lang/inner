@@ -409,3 +409,19 @@ func active_bed_playing() -> bool:
 	if _bed_players.is_empty():
 		return false
 	return _bed_players[_bed_active].playing
+
+
+## Runtime evidence helper used by the end-to-end suite. It reports what the
+## engine is actually doing, not what the code intends: whether the active bed
+## player is running and how far into the stream it has advanced.
+func bed_debug_state() -> Dictionary:
+	_ensure_bed_players()
+	var p := _bed_players[_bed_active]
+	return {
+		"room": _bed_room,
+		"file": bed_file_for(_bed_room),
+		"playing": p.playing,
+		"position": p.get_playback_position(),
+		"db": p.volume_db,
+		"has_stream": p.stream != null,
+	}
