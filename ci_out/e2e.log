@@ -252,15 +252,15 @@ ERROR: Parse JSON failed. Error at line 0: Expected 'true','false' or 'null', go
 E2E PASS: a corrupt live save falls back to the backup copy
 E2E PASS: reader reveal tweens are released on close
 E2E PASS: a refused exposure fires no flash
-PERF | entrance | avg_ms=185.33 p95_ms=196.59 max_ms=196.59 fps=  5.4 | draws= 737 objects=  555 vram_mb= 44.3
+PERF | entrance | avg_ms=163.54 p95_ms=165.23 max_ms=165.23 fps=  6.1 | draws= 737 objects=  555 vram_mb= 44.3
 E2E PASS: perf probe: entrance
-PERF | hall     | avg_ms=177.64 p95_ms=205.05 max_ms=205.05 fps=  5.6 | draws= 710 objects=  495 vram_mb= 44.3
+PERF | hall     | avg_ms=156.99 p95_ms=160.92 max_ms=160.92 fps=  6.4 | draws= 710 objects=  495 vram_mb= 44.3
 E2E PASS: perf probe: hall
-PERF | study    | avg_ms=135.54 p95_ms=142.56 max_ms=142.56 fps=  7.4 | draws= 209 objects=  191 vram_mb= 44.3
+PERF | study    | avg_ms=121.29 p95_ms=127.83 max_ms=127.83 fps=  8.2 | draws= 209 objects=  191 vram_mb= 44.3
 E2E PASS: perf probe: study
-PERF | family   | avg_ms=142.36 p95_ms=150.60 max_ms=150.60 fps=  7.0 | draws= 107 objects=  121 vram_mb= 44.3
+PERF | family   | avg_ms=128.35 p95_ms=135.70 max_ms=135.70 fps=  7.8 | draws= 107 objects=  121 vram_mb= 44.3
 E2E PASS: perf probe: family
-PERF | room17   | avg_ms=141.35 p95_ms=144.00 max_ms=144.00 fps=  7.1 | draws= 145 objects=  124 vram_mb= 44.3
+PERF | room17   | avg_ms=128.77 p95_ms=131.09 max_ms=131.09 fps=  7.8 | draws= 145 objects=  124 vram_mb= 44.3
 E2E PASS: perf probe: room17
 E2E PASS: environment adds screen-blended glow
 E2E PASS: environment runs depth fog
