@@ -1,5 +1,5 @@
-PERF | entrance | avg_ms=139.91 p95_ms=142.65 max_ms=142.65 fps=  7.1 | draws= 737 objects=  555 vram_mb= 44.3
-PERF | hall     | avg_ms=133.78 p95_ms=137.47 max_ms=137.47 fps=  7.5 | draws= 710 objects=  495 vram_mb= 44.3
-PERF | study    | avg_ms=102.03 p95_ms=103.97 max_ms=103.97 fps=  9.8 | draws= 209 objects=  191 vram_mb= 44.3
-PERF | family   | avg_ms=109.00 p95_ms=111.16 max_ms=111.16 fps=  9.2 | draws= 107 objects=  121 vram_mb= 44.3
-PERF | room17   | avg_ms=110.23 p95_ms=112.43 max_ms=112.43 fps=  9.1 | draws= 145 objects=  124 vram_mb= 44.3
+PERF | entrance | avg_ms=167.24 p95_ms=179.31 max_ms=179.31 fps=  6.0 | draws= 737 objects=  555 vram_mb= 44.3
+PERF | hall     | avg_ms=164.03 p95_ms=183.73 max_ms=183.73 fps=  6.1 | draws= 710 objects=  495 vram_mb= 44.3
+PERF | study    | avg_ms=124.85 p95_ms=135.57 max_ms=135.57 fps=  8.0 | draws= 209 objects=  191 vram_mb= 44.3
+PERF | family   | avg_ms=129.33 p95_ms=134.82 max_ms=144.59 fps=  7.7 | draws= 107 objects=  121 vram_mb= 44.3
+PERF | room17   | avg_ms=127.93 p95_ms=131.23 max_ms=131.23 fps=  7.8 | draws= 145 objects=  124 vram_mb= 44.3
